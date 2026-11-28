@@ -15,6 +15,8 @@ export interface ScoreRow {
   dealer: number;
   players: number[];
   summary: string;
+  /** structured outcome, so clients can describe it in their own deck terminology */
+  result: HandResult;
   bock: boolean;
   deltas: Record<number, number>;
 }
@@ -36,6 +38,10 @@ export interface TableView {
   scores: ScoreRow[];
   totals: Record<number, number>;
   lastResult: { result: HandResult; players: number[] } | null;
+  /** players of the running hand who are offline */
+  waitingFor: number[];
+  /** epoch ms when the running hand is re-dealt without the offline players, null if it will just wait */
+  redealAt: number | null;
 }
 
 export interface TableSummary {
@@ -59,4 +65,5 @@ export type ClientMessage =
 export type ServerMessage =
   | { type: 'table'; table: TableView }
   | { type: 'error'; message: string }
-  | { type: 'left' };
+  | { type: 'left' }
+  | { type: 'notice'; message: string };

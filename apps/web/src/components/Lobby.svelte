@@ -2,15 +2,20 @@
   import { DEFAULT_SETTINGS, SCORING_MODES, type TableSettings, type TableSummary } from '@skat/engine';
   import { onMount } from 'svelte';
   import { api, type Me } from '../lib/api';
+  import Button from './Button.svelte';
+  import Dialog from './Dialog.svelte';
+  import PlayingCard from './PlayingCard.svelte';
 
-  let { me, onLogout }: { me: Me; onLogout: () => void } = $props();
-  let tables = $state<TableSummary[]>([]);
+  let { me }: { me: Me } = $props();
+  let tables = $state<TableSummary[] | null>(null);
+  let creating = $state(false);
   let name = $state('');
   let settings = $state<TableSettings>(structuredClone(DEFAULT_SETTINGS));
   let error = $state<string | null>(null);
+  let busy = $state(false);
 
   async function load() {
-    tables = await api<TableSummary[]>('/api/tables');
+    tables = await api<TableSummary[]>('/api/tables').catch(() => tables ?? []);
   }
 
   onMount(() => {
@@ -19,201 +24,324 @@
     return () => clearInterval(t);
   });
 
-  async function create(e: SubmitEvent) {
-    e.preventDefault();
+  async function create(e?: Event) {
+    e?.preventDefault();
     error = null;
+    busy = true;
     try {
       const { id } = await api<{ id: number }>('/api/tables', { name: name.trim() || `Tisch von ${me.username}`, settings });
       location.hash = `#/table/${id}`;
     } catch (err) {
       error = (err as Error).message;
+    } finally {
+      busy = false;
     }
   }
 
   const rules = (s: TableSettings) =>
-    [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean).join(', ') || 'Ohne Extras';
+    [s.ramsch && 'Ramsch', s.kontra && 'Kontra/Re', s.bock && 'Bockrunden'].filter(Boolean) as string[];
 </script>
 
-<header>
-  <h1>Skat am Stammtisch</h1>
-  <span class="me">{me.username}</span>
-  <button class="quiet" onclick={onLogout}>Abmelden</button>
-</header>
+<section class="lobby">
+  <header>
+    <div>
+      <h1>Tische</h1>
+      <p>Setz dich an einen offenen Tisch oder eröffne einen neuen für deine Runde.</p>
+    </div>
+    <Button variant="primary" onclick={() => (creating = true)}>Neuer Tisch</Button>
+  </header>
 
-<main>
-  <section class="tables">
-    <h2>Offene Tische</h2>
-    {#if tables.length === 0}
-      <p class="empty">Noch kein Tisch offen. Leg rechts einen an und schick den Link an deine Runde.</p>
-    {:else}
-      <ul>
-        {#each tables as t (t.id)}
-          <li>
-            <a href="#/table/{t.id}">
+  {#if tables === null}
+    <ul class="list" aria-busy="true">
+      {#each [0, 1] as i (i)}<li class="skeleton"></li>{/each}
+    </ul>
+  {:else if tables.length === 0}
+    <div class="empty">
+      <h2>Noch kein Tisch offen</h2>
+      <p>Eröffne einen Tisch und teile den Link. Sobald drei am Tisch sitzen, geht es los.</p>
+      <Button variant="secondary" onclick={() => (creating = true)}>Tisch eröffnen</Button>
+    </div>
+  {:else}
+    <ul class="list">
+      {#each tables as t (t.id)}
+        <li>
+          <a class="row" href="#/table/{t.id}">
+            <span class="felt-dot" class:live={t.status === 'playing'} aria-hidden="true"><PlayingCard size="xs" /></span>
+            <span class="info">
               <strong>{t.name}</strong>
-              <span>{t.members} am Tisch, Gastgeber {t.hostName}</span>
-              <span>{rules(t.settings)}</span>
-              <span class="status" class:live={t.status === 'playing'}>{t.status === 'playing' ? 'Spielt' : 'Wartet'}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </section>
+              <span>Gastgeber {t.hostName}</span>
+            </span>
+            <span class="tags">{#each rules(t.settings) as r (r)}<span>{r}</span>{/each}</span>
+            <span class="count"><strong>{t.members}</strong> am Tisch</span>
+            <span class="status" class:live={t.status === 'playing'}>{t.status === 'playing' ? 'Läuft' : 'Wartet'}</span>
+            <span class="go" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
 
-  <form class="create" onsubmit={create}>
-    <h2>Neuer Tisch</h2>
+<Dialog bind:open={creating} title="Neuer Tisch" width="30rem">
+  <form id="new-table" class="form" onsubmit={create}>
     <label class="field">
-      Name
+      <span class="field-label">Name des Tisches</span>
       <input bind:value={name} placeholder="Tisch von {me.username}" maxlength="40" />
     </label>
+
     <fieldset>
-      <legend>Regeln</legend>
-      <label><input type="checkbox" bind:checked={settings.ramsch} /> Ramsch, wenn alle passen</label>
-      <label><input type="checkbox" bind:checked={settings.kontra} /> Kontra und Re</label>
-      <label><input type="checkbox" bind:checked={settings.bock} /> Bockrunden</label>
+      <legend class="field-label">Regeln</legend>
+      <label class="opt">
+        <span><strong>Ramsch</strong><small>Wird gespielt, wenn alle passen.</small></span>
+        <input class="switch" type="checkbox" bind:checked={settings.ramsch} />
+      </label>
+      <label class="opt">
+        <span><strong>Kontra und Re</strong><small>Gegenspieler können das Spiel verdoppeln.</small></span>
+        <input class="switch" type="checkbox" bind:checked={settings.kontra} />
+      </label>
+      <label class="opt">
+        <span><strong>Bockrunden</strong><small>Eine Runde mit doppelten Werten nach besonderen Spielen.</small></span>
+        <input class="switch" type="checkbox" bind:checked={settings.bock} />
+      </label>
       {#if settings.bock}
-        <div class="sub">
-          <label><input type="checkbox" bind:checked={settings.bockTriggers.sixtySixty} /> nach 60:60</label>
-          <label><input type="checkbox" bind:checked={settings.bockTriggers.kontraLost} /> nach verlorenem Kontra-Spiel</label>
-          <label><input type="checkbox" bind:checked={settings.bockTriggers.value100} /> nach Spielwert ab 100</label>
+        <div class="triggers">
+          <span class="field-label">Bockrunde nach</span>
+          <label><input type="checkbox" bind:checked={settings.bockTriggers.sixtySixty} /> 60:60</label>
+          <label><input type="checkbox" bind:checked={settings.bockTriggers.kontraLost} /> verlorenem Kontra-Spiel</label>
+          <label><input type="checkbox" bind:checked={settings.bockTriggers.value100} /> Spielwert ab 100</label>
         </div>
       {/if}
     </fieldset>
+
     <label class="field">
-      Abrechnung
+      <span class="field-label">Abrechnung</span>
       <select bind:value={settings.scoringMode}>
-        {#each Object.values(SCORING_MODES) as m (m.id)}
-          <option value={m.id}>{m.name}</option>
-        {/each}
+        {#each Object.values(SCORING_MODES) as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
       </select>
     </label>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    <button type="submit">Tisch anlegen</button>
   </form>
-</main>
+  {#snippet footer()}
+    <Button variant="quiet" onclick={() => (creating = false)}>Abbrechen</Button>
+    <Button variant="primary" type="submit" form="new-table" disabled={busy}>Tisch eröffnen</Button>
+  {/snippet}
+</Dialog>
 
 <style>
+  .lobby {
+    display: grid;
+    gap: var(--sp-8);
+  }
   header {
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem clamp(1rem, 4vw, 2.5rem);
-    color: var(--paper);
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--sp-6);
   }
-  header h1 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    margin-right: auto;
-  }
-  .me {
-    color: #cfe0d8;
-  }
-  main {
+  header div {
     display: grid;
-    grid-template-columns: 1fr minmax(18rem, 24rem);
-    gap: 2rem;
-    padding: 1rem clamp(1rem, 4vw, 2.5rem) 3rem;
-    align-items: start;
-    max-width: 72rem;
+    gap: var(--sp-2);
   }
-  @media (max-width: 760px) {
-    main {
-      grid-template-columns: 1fr;
+  h1 {
+    font-size: var(--fs-3xl);
+    letter-spacing: var(--tracking-display);
+  }
+  header p,
+  .empty p {
+    color: var(--c-text-2);
+    line-height: var(--lh-body);
+  }
+  .list {
+    display: grid;
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--c-border);
+    box-shadow: inset 0 0 0 1px var(--c-border);
+  }
+  .skeleton {
+    height: 4.5rem;
+    background: linear-gradient(90deg, var(--c-surface), var(--c-surface-2), var(--c-surface));
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
     }
   }
-  h2 {
-    font-size: 1.2rem;
-    margin-bottom: 0.9rem;
-  }
-  .tables {
-    color: var(--paper);
-  }
-  .empty {
-    color: #cfe0d8;
-    max-width: 40ch;
-    line-height: 1.5;
-  }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+  .row {
     display: grid;
-    gap: 0.6rem;
-  }
-  li a {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.15rem 1rem;
-    padding: 0.9rem 1.1rem;
-    border-radius: var(--r-ui);
-    background: var(--baize);
-    border: 1px solid var(--baize-line);
-    color: inherit;
+    grid-template-columns: auto 1fr auto auto auto auto;
+    align-items: center;
+    gap: var(--sp-5);
+    padding: var(--sp-4) var(--sp-5);
+    background: var(--c-surface);
     text-decoration: none;
+    transition: background var(--dur-2);
   }
-  li a:hover {
-    border-color: var(--brass);
+  .row:hover {
+    background: var(--c-surface-2);
   }
-  li strong {
-    font-size: 1.1rem;
+  .felt-dot {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--r-md);
+    background: radial-gradient(circle at 50% 40%, var(--c-felt-700), var(--c-felt-900));
+    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.25);
   }
-  li span {
-    color: #cfe0d8;
-    font-size: 0.92rem;
-    grid-column: 1;
+  .felt-dot.live {
+    box-shadow: inset 0 0 0 1.5px var(--c-gold);
   }
-  li .status {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    align-self: center;
-    color: #cfe0d8;
+  .info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .info strong {
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-lg);
+  }
+  .info span,
+  .count {
+    color: var(--c-text-3);
+    font-size: var(--fs-sm);
+  }
+  .count strong {
+    color: var(--c-text);
+    font-weight: var(--fw-bold);
+  }
+  .tags {
+    display: flex;
+    gap: var(--sp-1);
+  }
+  .tags span {
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    background: var(--c-bg-raised);
+    color: var(--c-text-2);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+  }
+  .status {
+    min-width: 4.5rem;
+    text-align: center;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    color: var(--c-text-2);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    box-shadow: inset 0 0 0 1px var(--c-border-strong);
   }
   .status.live {
-    color: var(--brass);
-    font-weight: 600;
+    color: var(--c-gold);
+    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.5);
   }
-  .create {
+  .go {
+    color: var(--c-text-3);
+  }
+  .empty {
     display: grid;
-    gap: 1rem;
-    background: var(--paper);
-    padding: 1.4rem;
-    border-radius: 14px;
+    justify-items: start;
+    gap: var(--sp-3);
+    padding: var(--sp-10);
+    border-radius: var(--r-lg);
+    background: var(--c-surface);
+    box-shadow: inset 0 0 0 1px var(--c-border);
+  }
+  .empty h2 {
+    font-size: var(--fs-xl);
+  }
+  .empty :global(.btn) {
+    margin-top: var(--sp-2);
+  }
+
+  .form {
+    display: grid;
+    gap: var(--sp-6);
   }
   .field {
     display: grid;
-    gap: 0.3rem;
-    font-weight: 600;
+    gap: var(--sp-2);
   }
   fieldset {
-    border: 0;
-    padding: 0;
-    margin: 0;
     display: grid;
-    gap: 0.45rem;
+    gap: var(--sp-1);
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   legend {
-    font-weight: 600;
-    margin-bottom: 0.4rem;
+    margin-bottom: var(--sp-2);
+    padding: 0;
   }
-  fieldset label {
+  .opt {
     display: flex;
-    gap: 0.5rem;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid var(--c-border);
+    cursor: pointer;
   }
-  .sub {
+  .opt span {
     display: grid;
-    gap: 0.4rem;
-    padding-left: 1.6rem;
-    color: var(--muted);
+    gap: 2px;
   }
-  input[type='checkbox'] {
-    width: 1.1rem;
-    height: 1.1rem;
-    accent-color: var(--baize);
+  .opt strong {
+    font-weight: var(--fw-semibold);
+  }
+  .opt small {
+    color: var(--c-text-3);
+    font-size: var(--fs-sm);
+  }
+  .triggers {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+    padding: var(--sp-4);
+    border-radius: var(--r-md);
+    background: var(--c-bg-raised);
+  }
+  .triggers label {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--fs-md);
+    cursor: pointer;
+  }
+  .triggers input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--c-gold);
   }
   .error {
-    color: var(--ink-red);
-    margin: 0;
+    color: var(--c-danger);
+  }
+  @media (max-width: 860px) {
+    .row {
+      grid-template-columns: auto 1fr auto;
+    }
+    .tags,
+    .count,
+    .go {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    h1 {
+      font-size: var(--fs-2xl);
+    }
   }
 </style>

@@ -7,7 +7,7 @@ let app: Awaited<ReturnType<typeof buildApp>>;
 let base: string;
 
 beforeAll(async () => {
-  app = await buildApp({ dbPath: ':memory:' });
+  app = await buildApp({ dbPath: ':memory:', reconnectGraceMs: 300 });
   await app.listen({ port: 0, host: '127.0.0.1' });
   const addr = app.server.address() as { port: number };
   base = `127.0.0.1:${addr.port}`;
@@ -170,8 +170,11 @@ describe('server', () => {
     expect(rec.body.record.sittingOut).toEqual([users[1]!.id]);
 
     const stats = await api(`/api/users/${users[2]!.id}/stats`, users[0]!.cookie);
-    expect(stats.body.handsPlayed).toBe(2);
-    expect(stats.body.declarerGames).toBe(1);
+    expect(stats.body.summary.handsPlayed).toBe(2);
+    expect(stats.body.recent).toHaveLength(2);
+    expect(done2.scores[1]!.result.kind).toBe('ramsch');
+    expect(stats.body.summary.declarerGames).toBe(1);
+    expect(stats.body.byGame).toEqual([{ game: 'grand', games: 1, wins: r.kind === 'game' && r.won ? 1 : 0 }]);
 
     // a player in a running hand cannot leave; a sitting-out member can
     clients[3]!.send({ type: 'nextHand' });
@@ -185,6 +188,60 @@ describe('server', () => {
       (v) => v.members.length === 3 || clients[0] === out,
     );
 
+    for (const c of clients) c.ws.close();
+  });
+});
+
+describe('disconnects', () => {
+  async function table(names: string[]) {
+    const users = await Promise.all(names.map(register));
+    const clients = users.map((u) => new Client(u));
+    await Promise.all(clients.map((c) => c.open()));
+    const { body } = await api('/api/tables', users[0]!.cookie, { name: 'T' });
+    for (const c of clients) c.send({ type: 'join', tableId: body.id });
+    await clients[0]!.until((v) => v.members.length === names.length && v.members.every((m) => m.online));
+    clients[0]!.send({ type: 'start' });
+    await clients[0]!.until((v) => v.hand !== null);
+    return { users, clients, tableId: body.id as number };
+  }
+
+  it('re-deals without a disconnected player when 3 others are present', async () => {
+    const { users, clients, tableId } = await table(['erik', 'fritz', 'gerd', 'hans']);
+    const v = clients[0]!.view!;
+    const leaver = clients.find((c) => c.user.id === v.players[1])!;
+    const firstDealer = v.dealer;
+    leaver.ws.close();
+
+    const paused = await clients[0]!.until((nv) => nv.redealAt !== null);
+    expect(paused.status).toBe('paused');
+    expect(paused.waitingFor).toEqual([leaver.user.id]);
+
+    const redealt = await clients[0]!.until((nv) => nv.status === 'playing' && nv.waitingFor.length === 0);
+    expect(redealt.players).not.toContain(leaver.user.id);
+    expect(redealt.players).toHaveLength(3);
+    expect(redealt.dealer).toBe(firstDealer);
+    expect(redealt.redealAt).toBeNull();
+    expect(redealt.scores).toHaveLength(0);
+
+    // the leaver returns and is dealt in again from the next hand on
+    const back = new Client(leaver.user);
+    await back.open();
+    back.send({ type: 'join', tableId });
+    await clients[0]!.until((nv) => nv.members.every((m) => m.online));
+    expect(clients[0]!.view!.players).not.toContain(leaver.user.id);
+    expect(users).toHaveLength(4);
+    for (const c of [...clients, back]) c.ws.close();
+  });
+
+  it('waits instead of re-dealing when fewer than 3 would remain', async () => {
+    const { clients } = await table(['ida', 'jan', 'kai']);
+    const leaver = clients[1]!;
+    leaver.ws.close();
+    const v = await clients[0]!.until((nv) => nv.status === 'paused');
+    expect(v.redealAt).toBeNull();
+    await new Promise((r) => setTimeout(r, 500));
+    expect(clients[0]!.view!.status).toBe('paused');
+    expect(clients[0]!.view!.players).toContain(leaver.user.id);
     for (const c of clients) c.ws.close();
   });
 });

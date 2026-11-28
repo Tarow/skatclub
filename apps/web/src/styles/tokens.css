@@ -1,0 +1,140 @@
+/* Modern Skat Club: design tokens. Every colour, size and timing used by components comes from here. */
+:root {
+  /* app surfaces (dark) */
+  --c-bg: #111714;
+  --c-bg-raised: #151d19;
+  --c-surface: #1b2420;
+  --c-surface-2: #222d28;
+  --c-surface-3: #2a3631;
+  --c-border: rgb(255 255 255 / 0.08);
+  --c-border-strong: rgb(255 255 255 / 0.14);
+  --c-text: #eceee9;
+  --c-text-2: #a5afa8;
+  --c-text-3: #89958d;
+
+  /* table */
+  --c-felt-900: #123b30;
+  --c-felt-800: #194638;
+  --c-felt-700: #245844;
+  --c-felt-rim: #0d2a22;
+  --c-on-felt: #f2f0e9;
+  --c-on-felt-2: rgb(242 240 233 / 0.66);
+  --c-on-felt-3: rgb(242 240 233 / 0.42);
+  --c-felt-line: rgb(255 255 255 / 0.07);
+
+  /* paper */
+  --c-ivory: #f5f1e8;
+  --c-paper: #fafaf7;
+  --c-ink: #202722;
+  --c-ink-2: #5c665f;
+
+  /* accent & status */
+  --c-gold: #c6a66b;
+  --c-gold-strong: #d7bb83;
+  --c-gold-deep: #a88a52;
+  --c-gold-soft: rgb(198 166 107 / 0.16);
+  --c-on-gold: #231b0c;
+  --c-danger: #d65c52;
+  --c-danger-soft: rgb(214 92 82 / 0.16);
+  --c-success: #7cc39a;
+  --c-success-soft: rgb(124 195 154 / 0.14);
+
+  /* suits: French tournament deck */
+  --suit-kreuz: #23282a;
+  --suit-pik: #2d7a4c;
+  --suit-herz: #c63a3c;
+  --suit-karo: #d8891c;
+  /* suits: German deck */
+  --suit-eichel: #6e4724;
+  --suit-gruen: #3c7a35;
+  --suit-schellen: #cf9520;
+
+  /* typography */
+  --font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.375rem;
+  --fs-4xl: 3.25rem;
+  --fw-regular: 450;
+  --fw-medium: 560;
+  --fw-semibold: 650;
+  --fw-bold: 760;
+  --fw-heavy: 820;
+  --lh-tight: 1.15;
+  --lh-body: 1.5;
+  --tracking-tight: -0.02em;
+  --tracking-display: -0.035em;
+  --tracking-label: 0.01em;
+
+  /* spacing (4px grid) */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-10: 2.5rem;
+  --sp-14: 3.5rem;
+
+  /* radii */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* elevation */
+  --sh-1: 0 1px 2px rgb(0 0 0 / 0.25);
+  --sh-2: 0 8px 24px -12px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.2);
+  --sh-3: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 6px 18px rgb(0 0 0 / 0.25);
+  --sh-card: 0 0 0 0.5px rgb(32 39 34 / 0.22), 0 1px 1px rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.38);
+  --sh-card-lift: 0 0 0 0.5px rgb(32 39 34 / 0.22), 0 14px 26px -10px rgb(0 0 0 / 0.55);
+
+  /* cards (5:7.4 proportions, like a real Skat card) */
+  --card-ratio: 5 / 7.4;
+  --card-w-xs: 2.1rem;
+  --card-w-sm: 2.9rem;
+  --card-w-md: 5rem;
+  --card-w-lg: 6rem;
+  --card-radius: 0.1;
+
+  /* motion */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 520ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* layers */
+  --z-seat: 2;
+  --z-trick: 3;
+  --z-hand: 10;
+  --z-dock: 20;
+  --z-banner: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+    --dur-4: 0ms;
+  }
+}
+
+:root[data-motion='reduced'] {
+  --dur-1: 0ms;
+  --dur-2: 0ms;
+  --dur-3: 0ms;
+  --dur-4: 0ms;
+}

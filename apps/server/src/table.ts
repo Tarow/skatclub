@@ -58,6 +58,9 @@ export class Table {
   current: CurrentHand | null = null;
   scores: ScoreRow[] = [];
   closed = false;
+  /** set by the server; members without a connection are skipped when dealing */
+  isOnline: (userId: number) => boolean = () => true;
+  redealAt: number | null = null;
 
   constructor(
     private db: DB,
@@ -107,6 +110,7 @@ export class Table {
         players,
         bock: h.bock > 1,
         summary: this.summarize(JSON.parse(h.result_json), players),
+        result: JSON.parse(h.result_json),
         deltas,
       });
     }
@@ -169,8 +173,32 @@ export class Table {
       .run(active ? 1 : 0, this.id, userId);
   }
 
-  private activeMembers() {
-    return this.members.filter((m) => m.active);
+  /** members who take part in the next deal: active and connected */
+  available() {
+    return this.members.filter((m) => m.active && this.isOnline(m.userId));
+  }
+
+  offlinePlayers(): number[] {
+    if (!this.handInProgress) return [];
+    return this.current!.players.filter((p) => !this.isOnline(p));
+  }
+
+  /** Starts or clears the reconnect deadline for offline players of the running hand. */
+  updateRedeal(graceMs: number, now = Date.now()): number | null {
+    if (!this.offlinePlayers().length || this.available().length < 3) this.redealAt = null;
+    else this.redealAt ??= now + graceMs;
+    return this.redealAt;
+  }
+
+  /** Cancels the running hand and deals again among connected members once the deadline passed. */
+  redealIfDue(now = Date.now()): number[] | null {
+    if (this.redealAt === null || now < this.redealAt) return null;
+    this.redealAt = null;
+    const offline = this.offlinePlayers();
+    if (!offline.length || this.available().length < 3) return null;
+    this.dealerId = this.previousDealer;
+    this.deal();
+    return offline;
   }
 
   start(userId: number) {
@@ -196,8 +224,9 @@ export class Table {
   private previousDealer: number | null = null;
 
   private deal(seed = randomInt(2 ** 31)) {
-    const active = this.activeMembers();
-    if (active.length < 3) throw new TableError('Mindestens 3 aktive Spieler nötig');
+    const active = this.available();
+    if (active.length < 3) throw new TableError('Mindestens 3 anwesende Spieler nötig');
+    this.redealAt = null;
     this.previousDealer = this.dealerId;
     let dealerIdx = 0;
     if (this.dealerId !== null) {
@@ -328,6 +357,7 @@ export class Table {
       players: cur.players,
       bock: s.config.bock > 1,
       summary: this.summarize(r, cur.players),
+      result: r,
       deltas,
     });
   }
@@ -381,6 +411,8 @@ export class Table {
       scores: this.scores,
       totals: this.totals(),
       lastResult: done ? { result: cur.state.result!, players: cur.players } : null,
+      waitingFor: this.offlinePlayers(),
+      redealAt: this.redealAt,
     };
   }
 

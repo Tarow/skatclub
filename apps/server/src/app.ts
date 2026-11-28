@@ -78,6 +78,8 @@ export interface AppOptions {
   dbPath: string;
   staticDir?: string;
   logger?: boolean;
+  /** how long a running hand waits for a disconnected player before it is re-dealt without them */
+  reconnectGraceMs?: number;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -165,17 +167,42 @@ export async function buildApp(opts: AppOptions) {
   app.get('/api/users/:id/stats', async (req, reply) => {
     if (!currentUser(req)) return reply.code(401).send({ error: 'Nicht angemeldet' });
     const id = +(req.params as { id: string }).id;
-    return db
+    const user = db.prepare('SELECT id, username, created_at AS createdAt FROM users WHERE id = ?').get(id);
+    if (!user) return reply.code(404).send({ error: 'Nicht gefunden' });
+    const summary = db
       .prepare(
         `SELECT
            COUNT(*) FILTER (WHERE hp.seat IS NOT NULL) AS handsPlayed,
            COUNT(*) FILTER (WHERE hp.role = 'declarer') AS declarerGames,
            COUNT(*) FILTER (WHERE hp.role = 'declarer' AND h.won = 1) AS declarerWins,
+           COUNT(*) FILTER (WHERE hp.role = 'defender') AS defenderGames,
+           COUNT(*) FILTER (WHERE hp.role = 'defender' AND h.won = 0) AS defenderWins,
            COUNT(*) FILTER (WHERE hp.role = 'ramsch') AS ramschHands,
-           COALESCE(SUM(hp.delta), 0) AS totalDelta
+           COUNT(*) FILTER (WHERE hp.role = 'ramsch' AND hp.delta < 0) AS ramschLosses,
+           COUNT(*) FILTER (WHERE h.kontra_id = hp.user_id) AS kontraGiven,
+           COALESCE(SUM(hp.delta), 0) AS totalDelta,
+           COALESCE(MIN(hp.delta), 0) AS worstHand,
+           ROUND(AVG(hp.card_points) FILTER (WHERE hp.role = 'declarer' AND h.game != 'null'), 1) AS avgDeclarerPoints,
+           COUNT(DISTINCT h.table_id) AS tables
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = ?`,
       )
       .get(id);
+    const byGame = db
+      .prepare(
+        `SELECT h.game, COUNT(*) AS games, SUM(h.won) AS wins
+         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
+         WHERE hp.user_id = ? AND hp.role = 'declarer' GROUP BY h.game ORDER BY games DESC`,
+      )
+      .all(id);
+    const recent = db
+      .prepare(
+        `SELECT t.name AS tableName, h.table_id AS tableId, h.hand_no AS handNo, h.kind, h.game, hp.role,
+                h.won, h.final_value AS value, hp.delta, h.ended_at AS endedAt
+         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN tables t ON t.id = h.table_id
+         WHERE hp.user_id = ? AND hp.seat IS NOT NULL ORDER BY h.ended_at DESC LIMIT 12`,
+      )
+      .all(id);
+    return { user, summary, byGame, recent };
   });
 
   const send = (c: Conn, m: ServerMessage) => {
@@ -187,15 +214,44 @@ export async function buildApp(opts: AppOptions) {
     for (const c of conns) if (c.table === t) send(c, { type: 'table', table: t.view(c.user.id, online) });
   };
 
+  const attach = (t: Table) => {
+    t.isOnline = (uid) => [...conns].some((c) => c.table === t && c.user.id === uid);
+  };
+
+  const grace = opts.reconnectGraceMs ?? 30_000;
+  const timers = new Map<Table, ReturnType<typeof setTimeout>>();
+  const watch = (t: Table) => {
+    clearTimeout(timers.get(t));
+    timers.delete(t);
+    const at = t.updateRedeal(grace);
+    if (at === null) return;
+    const fire = () => {
+      timers.delete(t);
+      const offline = t.redealIfDue();
+      if (offline) {
+        const names = offline.map((id) => t.nameOf(id)).join(', ');
+        const message = `${names} ${offline.length > 1 ? 'sind' : 'ist'} offline. Es wurde ohne ${offline.length > 1 ? 'sie' : names} neu gegeben.`;
+        for (const c of conns) if (c.table === t) send(c, { type: 'notice', message });
+      }
+      refresh(t);
+    };
+    timers.set(t, setTimeout(fire, Math.max(0, at - Date.now())));
+  };
+  const refresh = (t: Table) => {
+    watch(t);
+    broadcast(t);
+  };
+
   const handle = (c: Conn, msg: ClientMessage) => {
     if (msg.type === 'join') {
       const t = manager.get(msg.tableId);
       if (!t || t.closed) throw new TableError('Tisch nicht gefunden');
       const prev = c.table;
       c.table = t;
+      attach(t);
       t.join(c.user.id, c.user.username);
-      if (prev && prev !== t) broadcast(prev);
-      broadcast(t);
+      if (prev && prev !== t) refresh(prev);
+      refresh(t);
       return;
     }
     const t = c.table;
@@ -225,7 +281,7 @@ export async function buildApp(opts: AppOptions) {
         t.act(c.user.id, msg.action);
         break;
     }
-    broadcast(t);
+    refresh(t);
   };
 
   app.get('/ws', { websocket: true }, (socket, req) => {
@@ -257,7 +313,7 @@ export async function buildApp(opts: AppOptions) {
     });
     socket.on('close', () => {
       conns.delete(c);
-      if (c.table) broadcast(c.table);
+      if (c.table) refresh(c.table);
     });
   });
 
@@ -268,6 +324,9 @@ export async function buildApp(opts: AppOptions) {
     );
   }
 
-  app.addHook('onClose', async () => db.close());
+  app.addHook('onClose', async () => {
+    for (const t of timers.values()) clearTimeout(t);
+    db.close();
+  });
   return app;
 }

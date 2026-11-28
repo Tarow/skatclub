@@ -1,13 +1,12 @@
 import type { Action, ClientMessage, ServerMessage, TableView } from '@skat/engine';
+import { toasts } from './toast.svelte';
 
 class TableSocket {
   table = $state<TableView | null>(null);
-  error = $state<string | null>(null);
   connected = $state(false);
   private ws: WebSocket | null = null;
   private tableId: number | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
-  private errorTimer: ReturnType<typeof setTimeout> | null = null;
 
   join(tableId: number) {
     this.tableId = tableId;
@@ -30,18 +29,13 @@ class TableSocket {
         this.table = null;
         this.tableId = null;
         location.hash = '#/';
-      } else if (m.type === 'error') this.flash(m.message);
+      } else if (m.type === 'error') toasts.push('error', m.message);
+      else if (m.type === 'notice') toasts.push('info', m.message, 8000);
     };
     ws.onclose = () => {
       this.connected = false;
       if (this.ws === ws && this.tableId !== null) this.retry = setTimeout(() => this.connect(), 1000);
     };
-  }
-
-  private flash(msg: string) {
-    this.error = msg;
-    if (this.errorTimer) clearTimeout(this.errorTimer);
-    this.errorTimer = setTimeout(() => (this.error = null), 4000);
   }
 
   send(m: ClientMessage) {

@@ -7,5 +7,6 @@ const app = await buildApp({
   dbPath: process.env.SKAT_DB ?? 'skat.db',
   staticDir: existsSync(staticDir) ? staticDir : undefined,
   logger: true,
+  reconnectGraceMs: process.env.SKAT_RECONNECT_GRACE_MS ? Number(process.env.SKAT_RECONNECT_GRACE_MS) : undefined,
 });
 await app.listen({ port: Number(process.env.PORT ?? 3210), host: process.env.HOST ?? '127.0.0.1' });

@@ -1,4 +1,4 @@
-# Skat am Stammtisch
+# Skatclub
 
 Online Skat for a table of 3+ players: three play each hand, the rest watch until the rotation brings them in.
 
@@ -23,7 +23,18 @@ Start Claude Code from inside the devshell, so the Playwright MCP picks up the N
 
 - `packages/engine`: pure rules (bidding, Skat, declaration, Kontra/Re, play, game value, Ramsch, Bock, rotation, scoring modes), shared protocol types
 - `apps/server`: Fastify + WebSocket, authoritative table state, accounts, SQLite persistence
-- `apps/web`: Svelte 5 client
+- `apps/web`: Svelte 5 client ("Modern Skat Club" design)
+  - `src/styles/tokens.css`: every colour, type size, spacing, radius, shadow, card size, duration and z-layer
+  - `src/components/PlayingCard.svelte`, `SuitIcon.svelte`: card art for the French tournament deck and the German deck (Eichel, Grün, Herz, Schellen); the deck is a per-device setting (`src/lib/settings.svelte.ts`, `src/lib/deck.ts`)
+  - `src/components/table/`: the game table, split into seats, hand, trick, phase track, action dock, result overlay and side rail
+  - `src/lib/cardMotion.ts`: shared card transitions (hand to trick, trick to winner); all motion respects reduced-motion
+
+## End-to-end checks
+
+With Claude Code started inside the devshell, the Playwright MCP can drive four players:
+
+- `e2e/mcp-setup.js` logs in anna, ben, cora and dirk (password `secret123`) at a fresh table
+- `e2e/mcp-driver.js` plays one hand through the UI; configure it via `window.__drive` (see the file header)
 
 ## Data for analysis
 

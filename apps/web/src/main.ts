@@ -1,9 +1,6 @@
-import '@fontsource/bricolage-grotesque/400.css';
-import '@fontsource/bricolage-grotesque/600.css';
-import '@fontsource/bricolage-grotesque/800.css';
-import '@fontsource/caveat/500.css';
-import '@fontsource/caveat/700.css';
-import './app.css';
+import '@fontsource-variable/manrope';
+import './styles/tokens.css';
+import './styles/base.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 

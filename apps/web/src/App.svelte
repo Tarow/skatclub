@@ -1,9 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
-  import Login from './components/Login.svelte';
+  import AppShell from './components/AppShell.svelte';
+  import DeckGallery from './components/DeckGallery.svelte';
   import Lobby from './components/Lobby.svelte';
-  import TableScreen from './components/TableScreen.svelte';
+  import Login from './components/Login.svelte';
+  import SettingsScreen from './components/SettingsScreen.svelte';
+  import StatsScreen from './components/StatsScreen.svelte';
+  import TableScreen from './components/table/TableScreen.svelte';
+  import Toaster from './components/Toaster.svelte';
 
   let me = $state<Me | null>(null);
   let ready = $state(false);
@@ -20,6 +25,7 @@
   });
 
   const tableId = $derived(route.match(/^#\/table\/(\d+)/)?.[1]);
+  const statsId = $derived(route.match(/^#\/stats(?:\/(\d+))?/));
 
   async function logout() {
     await api('/api/logout', {});
@@ -28,14 +34,27 @@
   }
 </script>
 
-{#if !ready}
-  <div></div>
-{:else if !me}
-  <Login onLogin={(u) => (me = u)} />
-{:else if tableId}
-  {#key tableId}
-    <TableScreen {me} tableId={+tableId} />
-  {/key}
-{:else}
-  <Lobby {me} onLogout={logout} />
+{#if ready}
+  {#if !me}
+    <Login onLogin={(u) => (me = u)} />
+  {:else if tableId}
+    {#key tableId}
+      <TableScreen {me} tableId={+tableId} />
+    {/key}
+  {:else}
+    <AppShell {me} {route} onLogout={logout}>
+      {#if statsId}
+        {#key statsId[1]}
+          <StatsScreen userId={statsId[1] ? +statsId[1] : me.id} {me} />
+        {/key}
+      {:else if route.startsWith('#/settings')}
+        <SettingsScreen />
+      {:else if route.startsWith('#/deck')}
+        <DeckGallery />
+      {:else}
+        <Lobby {me} />
+      {/if}
+    </AppShell>
+  {/if}
 {/if}
+<Toaster />
