@@ -1,0 +1,62 @@
+import type { Action, HandResult } from './hand.ts';
+import type { TableSettings } from './table.ts';
+import type { HandView } from './view.ts';
+
+export interface MemberView {
+  userId: number;
+  name: string;
+  online: boolean;
+  /** inactive members are skipped by the rotation */
+  active: boolean;
+}
+
+export interface ScoreRow {
+  handNo: number;
+  dealer: number;
+  players: number[];
+  summary: string;
+  bock: boolean;
+  deltas: Record<number, number>;
+}
+
+export interface TableView {
+  id: number;
+  name: string;
+  hostId: number;
+  settings: TableSettings;
+  members: MemberView[];
+  status: 'waiting' | 'playing' | 'paused';
+  handNo: number;
+  dealer: number | null;
+  /** user ids in seat order: Vorhand, Mittelhand, Hinterhand */
+  players: number[];
+  hand: HandView | null;
+  bockRemaining: number;
+  currentBock: boolean;
+  scores: ScoreRow[];
+  totals: Record<number, number>;
+  lastResult: { result: HandResult; players: number[] } | null;
+}
+
+export interface TableSummary {
+  id: number;
+  name: string;
+  hostName: string;
+  members: number;
+  status: TableView['status'];
+  settings: TableSettings;
+}
+
+export type ClientMessage =
+  | { type: 'join'; tableId: number }
+  | { type: 'leave' }
+  | { type: 'start' }
+  | { type: 'nextHand' }
+  | { type: 'abort' }
+  | { type: 'setActive'; active: boolean }
+  | { type: 'action'; action: Action };
+
+export type ServerMessage =
+  | { type: 'table'; table: TableView }
+  | { type: 'error'; message: string }
+  | { type: 'left' };

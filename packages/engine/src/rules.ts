@@ -1,0 +1,129 @@
+import { type Card, type Suit, rankOf, suitOf, SUITS } from './cards.ts';
+
+export type GameType =
+  | { kind: 'suit'; trump: Suit }
+  | { kind: 'grand' }
+  | { kind: 'null' }
+  | { kind: 'ramsch' };
+
+export interface Announcements {
+  hand: boolean;
+  schneider: boolean;
+  schwarz: boolean;
+  ouvert: boolean;
+}
+
+export const BASE_VALUE: Record<Suit, number> = { D: 9, H: 10, S: 11, C: 12 };
+export const GRAND_BASE = 24;
+
+export function nullValue(a: Announcements): number {
+  if (a.ouvert) return a.hand ? 59 : 46;
+  return a.hand ? 35 : 23;
+}
+
+export function baseValue(g: GameType): number {
+  if (g.kind === 'suit') return BASE_VALUE[g.trump];
+  if (g.kind === 'grand') return GRAND_BASE;
+  return 0;
+}
+
+const JACK_ORDER: Suit[] = ['C', 'S', 'H', 'D'];
+const PLAIN_ORDER = ['A', '10', 'K', 'Q', '9', '8', '7'];
+const NULL_ORDER = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
+
+export type EffSuit = Suit | 'T';
+
+export function effectiveSuit(card: Card, g: GameType): EffSuit {
+  if (g.kind !== 'null' && rankOf(card) === 'J') return 'T';
+  if (g.kind === 'suit' && suitOf(card) === g.trump) return 'T';
+  return suitOf(card);
+}
+
+// Higher is stronger within the card's effective suit.
+export function strength(card: Card, g: GameType): number {
+  const r = rankOf(card);
+  if (g.kind === 'null') return 10 - NULL_ORDER.indexOf(r);
+  if (r === 'J') return 100 - JACK_ORDER.indexOf(suitOf(card));
+  return 10 - PLAIN_ORDER.indexOf(r);
+}
+
+export function legalCards(hand: readonly Card[], trick: readonly Card[], g: GameType): Card[] {
+  const led = trick[0];
+  if (!led) return [...hand];
+  const s = effectiveSuit(led, g);
+  const follow = hand.filter((c) => effectiveSuit(c, g) === s);
+  return follow.length ? follow : [...hand];
+}
+
+// Returns index (0..2) within the trick of the winning card.
+export function trickWinner(trick: readonly Card[], g: GameType): number {
+  const ledSuit = effectiveSuit(trick[0]!, g);
+  let best = 0;
+  for (let i = 1; i < trick.length; i++) {
+    const c = trick[i]!;
+    const b = trick[best]!;
+    const cs = effectiveSuit(c, g);
+    const bs = effectiveSuit(b, g);
+    if (cs === bs) {
+      if (strength(c, g) > strength(b, g)) best = i;
+    } else if (cs === 'T' && bs !== 'T') {
+      best = i;
+    } else if (cs === ledSuit && bs !== ledSuit && bs !== 'T') {
+      best = i;
+    }
+  }
+  return best;
+}
+
+export function trumpSequence(g: GameType): Card[] {
+  const jacks = JACK_ORDER.map((s) => `${s}J` as Card);
+  if (g.kind === 'grand') return jacks;
+  if (g.kind === 'suit') return [...jacks, ...PLAIN_ORDER.map((r) => `${g.trump}${r}` as Card)];
+  return [];
+}
+
+// Positive = "mit n", negative = "ohne n".
+export function matadors(cards: readonly Card[], g: GameType): number {
+  const seq = trumpSequence(g);
+  if (!seq.length) return 0;
+  const has = cards.includes(seq[0]!);
+  let n = 0;
+  for (const c of seq) {
+    if (cards.includes(c) !== has) break;
+    n++;
+  }
+  return has ? n : -n;
+}
+
+export function sortHand(cards: readonly Card[], g?: GameType): Card[] {
+  const game = g ?? { kind: 'grand' };
+  const suitIdx = (c: Card) => {
+    const e = effectiveSuit(c, game);
+    return e === 'T' ? -1 : SUITS.indexOf(e);
+  };
+  return [...cards].sort((a, b) => suitIdx(a) - suitIdx(b) || strength(b, game) - strength(a, game));
+}
+
+function allGameValues(): number[] {
+  const set = new Set<number>([23, 35, 46, 59]);
+  for (const b of [...Object.values(BASE_VALUE), GRAND_BASE]) {
+    const maxMult = b === GRAND_BASE ? 11 : 18;
+    for (let m = 2; m <= maxMult; m++) set.add(b * m);
+  }
+  return [...set].filter((v) => v >= 18).sort((a, b) => a - b);
+}
+
+export const BID_VALUES: readonly number[] = allGameValues();
+
+export function gameLabel(g: GameType): string {
+  switch (g.kind) {
+    case 'suit':
+      return { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' }[g.trump];
+    case 'grand':
+      return 'Grand';
+    case 'null':
+      return 'Null';
+    case 'ramsch':
+      return 'Ramsch';
+  }
+}
