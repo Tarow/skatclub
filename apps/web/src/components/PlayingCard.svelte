@@ -1,6 +1,8 @@
 <script lang="ts">
   import { type Card, rankOf, suitOf } from '@skat/engine';
+  import type { CourtRank } from '../lib/courts';
   import { cardName, DECKS, type DeckId } from '../lib/deck';
+  import CourtArt from './CourtArt.svelte';
   import { settings } from '../lib/settings.svelte';
   import SuitIcon from './SuitIcon.svelte';
 
@@ -27,14 +29,23 @@
   } = $props();
 
   // pip positions (x, y in % of the pip area) for the number cards, like a printed deck
-  const PIPS: Record<string, [number, number][]> = {
+  const FRENCH_PIPS: Record<string, [number, number][]> = {
     '7': [[0, 0], [100, 0], [50, 25], [0, 50], [100, 50], [0, 100], [100, 100]],
     '8': [[0, 0], [100, 0], [50, 25], [0, 50], [100, 50], [50, 75], [0, 100], [100, 100]],
     '9': [[0, 0], [100, 0], [0, 33.3], [100, 33.3], [50, 50], [0, 66.7], [100, 66.7], [0, 100], [100, 100]],
     '10': [[0, 0], [100, 0], [50, 16.7], [0, 33.3], [100, 33.3], [0, 66.7], [100, 66.7], [50, 83.3], [0, 100], [100, 100]],
   };
+  // the German pattern stacks its signs in two columns, with extra signs on the centre line
+  const COL4: [number, number][] = [[0, 0], [100, 0], [0, 33.3], [100, 33.3], [0, 66.7], [100, 66.7], [0, 100], [100, 100]];
+  const GERMAN_PIPS: Record<string, [number, number][]> = {
+    '7': [[0, 0], [100, 0], [50, 25], [0, 50], [100, 50], [0, 100], [100, 100]],
+    '8': COL4,
+    '9': [...COL4, [50, 50]],
+    '10': [...COL4, [50, 16.7], [50, 83.3]],
+  };
 
   const deck = $derived(deckOverride ? DECKS[deckOverride] : settings.deck);
+  const pips = $derived(deck.id === 'german' ? GERMAN_PIPS : FRENCH_PIPS);
   const suit = $derived(card ? suitOf(card) : null);
   const rank = $derived(card ? rankOf(card) : null);
   const label = $derived(rank ? deck.ranks[rank].label : '');
@@ -44,22 +55,29 @@
 </script>
 
 {#snippet face()}
+  {#if court && !compact}
+    <span class="art {deck.id}"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
+  {/if}
   <span class="index">
     <span class="rank">{label}</span>
-    <SuitIcon suit={suit!} deck={deck.id} size="0.82em" />
+    <SuitIcon suit={suit!} deck={deck.id} size="0.74em" />
   </span>
   {#if !compact}
     <span class="index flip">
       <span class="rank">{label}</span>
-      <SuitIcon suit={suit!} deck={deck.id} size="0.82em" />
+      <SuitIcon suit={suit!} deck={deck.id} size="0.74em" />
     </span>
   {/if}
 
   {#if court}
-    <span class="court">
-      {#if !compact}<SuitIcon suit={suit!} deck={deck.id} size="0.62em" />{/if}
-      <span class="monogram">{label}</span>
-      {#if !compact}<SuitIcon suit={suit!} deck={deck.id} size="0.62em" rotate />{/if}
+    {#if compact}
+      <span class="court"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} crop /></span>
+    {/if}
+  {:else if rank === 'A' && deck.id === 'german' && !compact}
+    <!-- the Daus (from "deuce") carries two signs -->
+    <span class="daus">
+      <SuitIcon suit={suit!} deck={deck.id} size="100%" />
+      <SuitIcon suit={suit!} deck={deck.id} size="100%" />
     </span>
   {:else if rank === 'A' || compact}
     <span class="solo" class:ace={rank === 'A'}>
@@ -67,7 +85,7 @@
     </span>
   {:else}
     <span class="pips">
-      {#each PIPS[rank!] ?? [] as [x, y], i (i)}
+      {#each pips[rank!] ?? [] as [x, y], i (i)}
         <span class="pip" style="left:{x}%; top:{y}%">
           <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} />
         </span>
@@ -141,7 +159,7 @@
   .index {
     position: absolute;
     top: 6.5%;
-    left: 8%;
+    left: 7%;
     display: grid;
     justify-items: center;
     gap: 0.14em;
@@ -150,7 +168,7 @@
     top: auto;
     left: auto;
     bottom: 6.5%;
-    right: 8%;
+    right: 7%;
     transform: rotate(180deg);
   }
   .rank {
@@ -192,47 +210,43 @@
   .md .solo.ace,
   .lg .solo.ace {
     top: 50%;
-    padding: 9%;
-    width: 64%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--suit) 28%, transparent);
+    width: 58%;
   }
   .xs .solo {
     top: 62%;
     width: 44%;
   }
 
+  .daus {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46%;
+    display: grid;
+    transform: translate(-50%, -50%);
+  }
+  .daus > :global(svg + svg) {
+    margin-top: -14%;
+  }
+
+  /* French: framed panel clear of the corner indices; German: the figure fills the card */
+  .art {
+    position: absolute;
+    inset: 17.8% 22%;
+  }
+  .art.german {
+    inset: 4% 10%;
+  }
+  .art ~ .index {
+    z-index: 1;
+  }
+
   .court {
     position: absolute;
-    inset: 16% 24% 16% 26%;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    justify-items: center;
-    align-items: center;
-    padding: 9% 0;
-    border-radius: calc(var(--w) * 0.05);
-    background: color-mix(in srgb, var(--suit) 8%, transparent);
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--suit) 40%, transparent),
-      inset 0 0 0 3px var(--card-face),
-      inset 0 0 0 3.6px color-mix(in srgb, var(--suit) 22%, transparent);
-  }
-  .monogram {
-    font-size: 2.3em;
-    font-weight: var(--fw-heavy);
-    letter-spacing: -0.05em;
-  }
-  .xs .court,
-  .sm .court {
-    inset: 34% 14% 10%;
-    padding: 0;
-    grid-template-rows: 1fr;
+    inset: 32% 10% 6%;
+    overflow: hidden;
+    border-radius: calc(var(--w) * 0.04);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--suit) 35%, transparent);
-  }
-  .xs .monogram,
-  .sm .monogram {
-    font-size: 1.45em;
   }
 
   .back {

@@ -48,6 +48,11 @@
   --suit-eichel: #6e4724;
   --suit-gruen: #3c7a35;
   --suit-schellen: #cf9520;
+  /* court-card inks: the suit colour plus a small set shared by every figure */
+  --court-blue: #3f5f86;
+  --court-skin: #f1dcc4;
+  --court-silver: #d9d5ca;
+  --court-wood: #7a5532;
 
   /* typography */
   --font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;

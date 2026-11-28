@@ -25,7 +25,7 @@ Start Claude Code from inside the devshell, so the Playwright MCP picks up the N
 - `apps/server`: Fastify + WebSocket, authoritative table state, accounts, SQLite persistence
 - `apps/web`: Svelte 5 client ("Modern Skat Club" design)
   - `src/styles/tokens.css`: every colour, type size, spacing, radius, shadow, card size, duration and z-layer
-  - `src/components/PlayingCard.svelte`, `SuitIcon.svelte`: card art for the French tournament deck and the German deck (Eichel, Grün, Herz, Schellen); the deck is a per-device setting (`src/lib/settings.svelte.ts`, `src/lib/deck.ts`)
+  - `src/components/PlayingCard.svelte`, `SuitIcon.svelte`/`SuitGlyph.svelte`: card art for the French tournament deck and the German deck (Eichel, Grün, Herz, Schellen); court figures are drawn by `CourtArt.svelte` from the per-card table in `src/lib/courts.ts`; the deck is a per-device setting (`src/lib/settings.svelte.ts`, `src/lib/deck.ts`)
   - `src/components/table/`: the game table, split into seats, hand, trick, phase track, action dock, result overlay and side rail
   - `src/lib/cardMotion.ts`: shared card transitions (hand to trick, trick to winner); all motion respects reduced-motion
 

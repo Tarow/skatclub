@@ -53,6 +53,13 @@ export const DECKS: Record<DeckId, DeckDef> = {
   },
 };
 
+/** Second ink of the two-tone German suit signs (Schellen band, Eichel cup); other suits are single-colour. */
+export function suitTone(suit: Suit, deck: DeckId): string {
+  if (deck === 'german' && suit === 'D') return 'var(--suit-herz)';
+  if (deck === 'german' && suit === 'C') return 'var(--c-gold-deep)';
+  return DECKS[deck].suits[suit].color;
+}
+
 export function cardName(card: Card, deck: DeckDef): string {
   return `${deck.suits[suitOf(card)].name} ${deck.ranks[rankOf(card)].name}`;
 }
