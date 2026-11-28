@@ -412,7 +412,9 @@ function gameResult(s: HandState): GameResult {
     multiplier =
       Math.abs(mat) +
       1 +
-      [ann.hand, schneider, ann.schneider, schwarz, ann.schwarz, ann.ouvert].filter(Boolean).length;
+      [ann.hand, schneider || ann.schneider, ann.schneider, schwarz || ann.schwarz, ann.schwarz, ann.ouvert].filter(
+        Boolean,
+      ).length;
     gameValue = base * multiplier;
     if (gameValue < s.bid) {
       overbid = true;

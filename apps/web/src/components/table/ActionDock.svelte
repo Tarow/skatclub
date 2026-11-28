@@ -41,7 +41,7 @@
       discard: needsDiscard ? discard : undefined,
       schneider: game.kind !== 'null' && schneider,
       schwarz: game.kind !== 'null' && schwarz,
-      ouvert,
+      ouvert: (game.kind === 'null' || isHand) && ouvert,
     });
   }
 </script>

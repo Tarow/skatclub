@@ -3,6 +3,7 @@ import {
   type Action,
   type Card,
   type HandConfig,
+  type GameResult,
   type HandState,
   type Seat,
   apply,
@@ -266,6 +267,115 @@ describe('game value', () => {
     ).toThrow();
     expect(() => act(s, 0, { type: 'declare', game: { kind: 'null' }, discard: ['DA', 'D10'] })).toThrow();
     expect(() => act(s, 0, { type: 'declare', game: { kind: 'grand' }, discard: ['DA', 'DA'] })).toThrow();
+  });
+});
+
+describe('rule edge cases', () => {
+  const weak: Card[] = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'H9', 'D7'];
+  const weakRest = others([...weak, 'D8', 'D9']);
+  const weakDeal = () => withDeal([weak, weakRest.slice(0, 10), weakRest.slice(10, 20)], ['D8', 'D9']);
+
+  it('HH can win the bidding after MH passes without bidding', () => {
+    let s = newHand(3, CFG, 0);
+    s = act(s, 1, { type: 'pass' });
+    s = act(s, 2, { type: 'bid', value: 18 });
+    s = act(s, 0, { type: 'hold' });
+    s = act(s, 2, { type: 'bid', value: 20 });
+    s = act(s, 0, { type: 'pass' });
+    expect(s.declarer).toBe(2);
+    expect(s.bid).toBe(20);
+  });
+
+  it('MH keeps the game when HH passes', () => {
+    let s = newHand(3, CFG, 0);
+    s = act(s, 1, { type: 'bid', value: 18 });
+    s = act(s, 0, { type: 'pass' });
+    s = act(s, 2, { type: 'pass' });
+    expect(s.declarer).toBe(1);
+    expect(s.bid).toBe(18);
+  });
+
+  it('announced Schneider that is missed loses and still counts the announcement', () => {
+    let s = vhDeclarer(weakDeal());
+    s = act(s, 0, { type: 'playHand' }, { type: 'declare', game: { kind: 'grand' }, schneider: true });
+    s = playOut(s);
+    const r = s.result!;
+    if (r.kind !== 'game') throw new Error();
+    expect(r.won).toBe(false);
+    expect(r.matadors).toBe(-4);
+    expect(r.multiplier).toBe(4 + 1 + 1 + 2 + +r.schwarz);
+    expect(r.gameValue).toBe(24 * r.multiplier);
+  });
+
+  /** First seeded deal where VH declares `decl` as a Hand game and the outcome matches `want`. */
+  function findHand(decl: Action & { type: 'declare' }, want: (r: GameResult) => boolean): GameResult {
+    for (let seed = 1; seed <= 2000; seed++) {
+      let s = vhDeclarer(newHand(seed, CFG, 0));
+      s = act(s, 0, { type: 'playHand' }, decl);
+      s = playOut(s);
+      if (s.result?.kind === 'game' && want(s.result)) return s.result;
+    }
+    throw new Error('no matching deal');
+  }
+
+  it('announced Schneider counts the Schneider level even when not reached', () => {
+    const r = findHand(
+      { type: 'declare', game: { kind: 'suit', trump: 'C' }, schneider: true },
+      (r) => r.declarerPoints > 30 && r.declarerPoints < 90,
+    );
+    expect(r.schneider).toBe(false);
+    expect(r.won).toBe(false);
+    expect(r.multiplier).toBe(Math.abs(r.matadors) + 1 + 1 + 2);
+  });
+
+  it('announced Schwarz counts Schneider and Schwarz levels even when not reached', () => {
+    const r = findHand(
+      { type: 'declare', game: { kind: 'grand' }, schwarz: true },
+      (r) => r.matadors === 2 && r.declarerPoints > 30 && r.declarerPoints < 90,
+    );
+    expect(r.schneider || r.schwarz).toBe(false);
+    expect(r.won).toBe(false);
+    expect(r.multiplier).toBe(8);
+    expect(r.gameValue).toBe(192);
+  });
+
+  it('Ouvert implies Schwarz and needs Hand outside Null', () => {
+    let s = vhDeclarer(weakDeal());
+    s = act(s, 0, { type: 'takeSkat' });
+    expect(() =>
+      act(s, 0, { type: 'declare', game: { kind: 'grand' }, discard: ['D8', 'D9'], ouvert: true }),
+    ).toThrow();
+    const n = act(s, 0, { type: 'declare', game: { kind: 'null' }, discard: ['D8', 'D9'], ouvert: true });
+    expect(n.announcements).toEqual({ hand: false, schneider: false, schwarz: false, ouvert: true });
+
+    let h = vhDeclarer(weakDeal());
+    h = act(h, 0, { type: 'playHand' }, { type: 'declare', game: { kind: 'suit', trump: 'C' }, ouvert: true });
+    expect(h.announcements).toEqual({ hand: true, schneider: true, schwarz: true, ouvert: true });
+    expect(handView(h, 1).ouvert).toEqual(h.hands[0]);
+  });
+
+  it('values Null Ouvert at 46 and Null Ouvert Hand at 59', () => {
+    let s = vhDeclarer(weakDeal(), 46);
+    s = act(s, 0, { type: 'takeSkat' });
+    s = act(s, 0, { type: 'declare', game: { kind: 'null' }, discard: ['D8', 'D9'], ouvert: true });
+    s = playOut(s);
+    if (s.result?.kind !== 'game') throw new Error();
+    expect(s.result.gameValue).toBe(46);
+
+    let h = vhDeclarer(weakDeal(), 59);
+    h = act(h, 0, { type: 'playHand' }, { type: 'declare', game: { kind: 'null' }, ouvert: true });
+    h = playOut(h);
+    if (h.result?.kind !== 'game') throw new Error();
+    expect(h.result.gameValue).toBe(59);
+  });
+
+  it('declarer in Vorhand may still give Re after leading if Kontra came before their next card', () => {
+    let s = vhDeclarer(weakDeal());
+    s = act(s, 0, { type: 'playHand' }, { type: 'declare', game: { kind: 'grand' } });
+    s = act(s, 0, { type: 'play', card: 'C7' });
+    s = act(s, 1, { type: 'kontra' });
+    expect(canRe(s, 0)).toBe(true);
+    expect(canRe(s, 1)).toBe(false);
   });
 });
 
