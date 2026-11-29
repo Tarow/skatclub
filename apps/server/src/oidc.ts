@@ -1,11 +1,11 @@
-import type { FastifyInstance } from 'fastify';
-import { DELETED_MARK, errorBody } from '@skat/engine';
+import { USERNAME_RE, oidcStart, oidcTest, oidcTestResult } from '@skat/api';
+import { DELETED_MARK } from '@skat/engine';
 import * as client from 'openid-client';
-import { z } from 'zod';
-import { USERNAME_RE, usernameTaken } from './auth.ts';
+import { usernameTaken } from './auth.ts';
 import { isEnvAdmin } from './config.ts';
 import type { Ctx } from './context.ts';
 import { oidcActive, storeSetting } from './settings.ts';
+import { type App, responds } from './zod.ts';
 
 const PENDING_MS = 10 * 60 * 1000;
 
@@ -47,7 +47,7 @@ function claimContains(v: unknown, wanted: string) {
   return v === wanted;
 }
 
-export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
+export function registerOidcRoutes(app: App, ctx: Ctx) {
   const { db, env } = ctx;
   const pending = new Map<string, Pending>();
   let cache: { key: string; config: Promise<client.Configuration> } | null = null;
@@ -67,11 +67,8 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
     return cache.config;
   };
 
-  const start = z.object({ mode: z.enum(['login', 'link']).default('login') });
-
-  app.get('/api/auth/oidc/start', async (req, reply) => {
-    const q = start.safeParse(req.query);
-    const mode = q.success ? q.data.mode : 'login';
+  app.get('/api/auth/oidc/start', { schema: { querystring: oidcStart } }, async (req, reply) => {
+    const { mode } = req.query;
     const fail = (code: string) => reply.redirect(`/#/${mode === 'link' ? 'account' : ''}?authError=${code}`);
     let userId: number | undefined;
     if (mode === 'link') {
@@ -212,27 +209,25 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
     return reply.redirect('/#/');
   });
 
-  const testBody = z.object({
-    issuerUrl: z.string().trim().optional(),
-    clientId: z.string().trim().optional(),
-    clientSecret: z.string().optional(),
-  });
-
-  app.post('/api/admin/auth/test', async (req, reply) => {
+  const testRoute = { schema: { body: oidcTest, response: responds(oidcTestResult) } };
+  app.post('/api/admin/auth/test', testRoute, async (req, reply) => {
     if (!ctx.requireAdmin(req, reply)) return reply;
-    const b = testBody.safeParse(req.body ?? {});
-    if (!b.success) return reply.code(400).send(errorBody('invalid_input'));
+    const b = req.body ?? {};
     const s = ctx.settings();
-    const issuer = b.data.issuerUrl || s.oidcIssuerUrl.value;
-    const clientId = b.data.clientId || s.oidcClientId.value;
-    if (!issuer || !clientId) return { ok: false, error: 'oidc_missing_config' };
+    const issuer = b.issuerUrl || s.oidcIssuerUrl.value;
+    const clientId = b.clientId || s.oidcClientId.value;
+    if (!issuer || !clientId) return { ok: false as const, error: 'oidc_missing_config' as const };
     try {
-      const cfg = await discover(issuer, clientId, b.data.clientSecret || s.oidcClientSecret.value || undefined);
+      const cfg = await discover(issuer, clientId, b.clientSecret || s.oidcClientSecret.value || undefined);
       const testedAt = Date.now();
       storeSetting(db, 'oidcTestedAt', testedAt);
-      return { ok: true, issuer: cfg.serverMetadata().issuer, testedAt };
+      return { ok: true as const, issuer: cfg.serverMetadata().issuer, testedAt };
     } catch (e) {
-      return { ok: false, error: 'oidc_test_failed', params: { detail: e instanceof Error ? e.message : String(e) } };
+      return {
+        ok: false as const,
+        error: 'oidc_test_failed' as const,
+        params: { detail: e instanceof Error ? e.message : String(e) },
+      };
     }
   });
 }

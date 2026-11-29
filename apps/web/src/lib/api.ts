@@ -1,52 +1,13 @@
-import type { ErrorParams, LocaleId } from '@skat/engine';
+import type { Account } from '@skat/api';
+import type { ErrorParams } from '@skat/engine';
 import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
 import { relTime } from './i18n.svelte';
 
-export interface Account {
-  id: number;
-  username: string;
-  displayName: string;
-  email: string;
-  isAdmin: boolean;
-  isEnvAdmin: boolean;
-  mustChangePassword: boolean;
-  hasPassword: boolean;
-  passwordChangedAt: number | null;
-  oidc: { linked: boolean; email: string | null };
-  lastLoginAt: number | null;
-  locale: LocaleId | null;
-  createdAt: number;
-}
+export type { Account, AccountWithPassword, AdminAuth, AuthConfig, Setting } from '@skat/api';
 
 /** the signed-in user, as /api/me returns it */
 export type Me = Account;
-
-export interface AuthConfig {
-  registrationEnabled: boolean;
-  passwordLoginEnabled: boolean;
-  oidc: { enabled: boolean; providerName: string };
-}
-
-export interface Setting<T> {
-  value: T;
-  source: 'env' | 'db' | 'default';
-}
-
-export interface AdminAuth {
-  registrationEnabled: Setting<boolean>;
-  passwordLoginEnabled: Setting<boolean>;
-  oidcEnabled: Setting<boolean>;
-  oidcProviderName: Setting<string>;
-  oidcIssuerUrl: Setting<string>;
-  oidcClientId: Setting<string>;
-  oidcClientSecret: Setting<string>;
-  oidcAutoCreate: Setting<boolean>;
-  oidcActive: boolean;
-  oidcTestedAt: number | null;
-  oidcAdminClaim: string | null;
-  redirectUri: string;
-}
 
 export class ApiError extends Error {
   constructor(

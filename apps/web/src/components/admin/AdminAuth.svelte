@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { ErrorParams } from '@skat/engine';
+  import type { OidcTestResult } from '@skat/api';
   import { type AdminAuth, type Setting, api, describeError } from '../../lib/api';
   import { errorText } from '../../lib/errors';
   import { dateFmt, rich } from '../../lib/i18n.svelte';
@@ -33,13 +33,9 @@
   });
   let saving = $state(false);
   let testing = $state(false);
-  let test = $state<{ ok: boolean; error?: string; params?: ErrorParams; thrown?: unknown } | null>(null);
+  let test = $state<OidcTestResult | { ok: false; thrown: unknown } | null>(null);
   const testError = $derived(
-    test && !test.ok
-      ? test.thrown !== undefined
-        ? describeError(test.thrown)
-        : errorText(test.error, test.params)
-      : '',
+    test && !test.ok ? ('thrown' in test ? describeError(test.thrown) : errorText(test.error, test.params)) : '',
   );
 
   function load(next: AdminAuth) {
@@ -98,11 +94,8 @@
       clientId: draft.oidcClientId,
       clientSecret: draft.oidcClientSecret || undefined,
     };
-    test = await api<{ ok: boolean; error?: string; params?: ErrorParams; testedAt?: number }>(
-      '/api/admin/auth/test',
-      body,
-    ).catch((thrown) => ({ ok: false, thrown }));
-    if (test.ok && a) a.oidcTestedAt = (test as { testedAt?: number }).testedAt ?? Date.now();
+    test = await api<OidcTestResult>('/api/admin/auth/test', body).catch((thrown) => ({ ok: false as const, thrown }));
+    if (test.ok && a) a.oidcTestedAt = test.testedAt;
     testing = false;
   }
 </script>

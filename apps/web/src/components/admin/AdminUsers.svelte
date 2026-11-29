@@ -1,6 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type Account, type AdminAuth, type Me, ago, api, describeError } from '../../lib/api';
+  import {
+    type Account,
+    type AccountWithPassword,
+    type AdminAuth,
+    type Me,
+    ago,
+    api,
+    describeError,
+  } from '../../lib/api';
   import { collator, dateFmt } from '../../lib/i18n.svelte';
   import { m } from '../../paraglide/messages.js';
   import { copyText, reportError, toasts } from '../../lib/toast.svelte';
@@ -100,7 +108,7 @@
     e.preventDefault();
     createError = null;
     try {
-      const r = await api<{ user: Account; oneTimePassword: string }>('/api/admin/users', {
+      const r = await api<AccountWithPassword>('/api/admin/users', {
         displayName: newName,
         username: newUsername,
         email: newEmail,
@@ -121,10 +129,7 @@
   async function resetPassword() {
     if (!selected) return;
     try {
-      const r = await api<{ user: Account; oneTimePassword: string }>(
-        `/api/admin/users/${selected.id}/reset-password`,
-        {},
-      );
+      const r = await api<AccountWithPassword>(`/api/admin/users/${selected.id}/reset-password`, {});
       replace(r.user);
       otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
       otpOpen = true;

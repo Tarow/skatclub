@@ -3,21 +3,24 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import {
-  type Card,
-  type ClientMessage,
-  type ScoringModeId,
-  type ServerMessage,
-  type TableSettings,
-  DEFAULT_SETTINGS,
-  LOCALES,
-  errorBody,
-  isCard,
-  SCORING_MODES,
-  SUITS,
-} from '@skat/engine';
-import Fastify, { type FastifyRequest } from 'fastify';
+  type Stats,
+  authConfig,
+  clientMessage,
+  created,
+  createTable,
+  credentials,
+  hand,
+  handParams,
+  idParams,
+  ok,
+  registration,
+  signedIn,
+  stats,
+  tableList,
+} from '@skat/api';
+import { type ClientMessage, type ServerMessage, DEFAULT_SETTINGS, errorBody } from '@skat/engine';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
-import { z } from 'zod';
 import {
   type User,
   createSession,
@@ -39,51 +42,8 @@ import { openDb, uniqueViolation } from './db.ts';
 import { registerOidcRoutes } from './oidc.ts';
 import { oidcActive, resolveAuthSettings } from './settings.ts';
 import { type Table, TableError, TableManager } from './table.ts';
-import { email, nameText, newPassword, registerUserRoutes, username } from './users.ts';
-
-const card = z.custom<Card>(isCard);
-const gameType = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('suit'), trump: z.enum(SUITS) }),
-  z.object({ kind: z.literal('grand') }),
-  z.object({ kind: z.literal('null') }),
-]);
-const action = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('bid'), value: z.number().int() }),
-  z.object({ type: z.literal('hold') }),
-  z.object({ type: z.literal('pass') }),
-  z.object({ type: z.literal('takeSkat') }),
-  z.object({ type: z.literal('playHand') }),
-  z.object({
-    type: z.literal('declare'),
-    game: gameType,
-    discard: z.array(card).max(2).optional(),
-    schneider: z.boolean().optional(),
-    schwarz: z.boolean().optional(),
-    ouvert: z.boolean().optional(),
-  }),
-  z.object({ type: z.literal('kontra') }),
-  z.object({ type: z.literal('re') }),
-  z.object({ type: z.literal('play'), card }),
-]);
-const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('join'), tableId: z.number().int() }),
-  z.object({ type: z.literal('leave') }),
-  z.object({ type: z.literal('start') }),
-  z.object({ type: z.literal('nextHand') }),
-  z.object({ type: z.literal('abort') }),
-  z.object({ type: z.literal('setActive'), active: z.boolean() }),
-  z.object({ type: z.literal('action'), action }),
-]);
-const registration = z.object({ username, email, password: newPassword, locale: z.enum(LOCALES).optional() });
-const credentials = z.object({ username: z.string().trim().min(1).max(24), password: z.string().min(1).max(200) });
-const settingsSchema: z.ZodType<TableSettings> = z.object({
-  ramsch: z.boolean(),
-  kontra: z.boolean(),
-  bock: z.boolean(),
-  bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),
-  scoringMode: z.enum(Object.keys(SCORING_MODES) as [ScoringModeId, ...ScoringModeId[]]),
-});
-const createTable = z.object({ name: nameText, settings: settingsSchema.optional() });
+import { registerUserRoutes } from './users.ts';
+import { type ZodTypeProvider, responds, serializerCompiler, validatorCompiler } from './zod.ts';
 
 interface Conn {
   user: User;
@@ -122,7 +82,22 @@ export async function buildApp(opts: AppOptions) {
     await ensureEnvAdmin(db, env.adminUsername, env.adminPassword, env.adminEmail);
   const manager = new TableManager(db);
   const conns = new Set<Conn>();
-  const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? false });
+  const app = Fastify({
+    logger: opts.logger ?? false,
+    trustProxy: opts.trustProxy ?? false,
+  }).withTypeProvider<ZodTypeProvider>();
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  app.setErrorHandler((err, req, reply) => {
+    const e = err as { code?: unknown; statusCode?: number };
+    if (e.code === 'FST_ERR_VALIDATION') {
+      const invalid = req.routeOptions.config.invalid;
+      return reply.code(invalid?.status ?? 400).send(errorBody(invalid?.code ?? 'invalid_input'));
+    }
+    // @fastify/rate-limit throws its plain response body; without an explicit status it would meet the 200 schema
+    if (!(err instanceof Error)) return reply.code(e.statusCode ?? 500).send(err);
+    throw err;
+  });
   await app.register(cookie);
   await app.register(websocket, { options: { maxPayload: WS_MAX_PAYLOAD } });
   await app.register(rateLimit, { global: false, errorResponseBuilder: () => tooMany });
@@ -185,14 +160,14 @@ export async function buildApp(opts: AppOptions) {
   };
   const requireUser = ctx.requireUser;
 
-  const perIp = (max: number, timeWindow: string) => ({ config: { rateLimit: { max, timeWindow } } });
+  const perIp = (max: number, timeWindow: string) => ({ max, timeWindow });
 
   app.get('/api/health', async () => {
     db.prepare('SELECT 1').get();
     return { ok: true };
   });
 
-  app.get('/api/auth/config', async () => {
+  app.get('/api/auth/config', { schema: { response: responds(authConfig) } }, async () => {
     const s = settings();
     return {
       registrationEnabled: s.registrationEnabled.value && s.passwordLoginEnabled.value,
@@ -201,18 +176,22 @@ export async function buildApp(opts: AppOptions) {
     };
   });
 
-  app.post('/api/register', perIp(20, '1 hour'), async (req, reply) => {
+  const registerRoute = {
+    config: { rateLimit: perIp(20, '1 hour'), invalid: { code: 'invalid_registration' } },
+    schema: { body: registration, response: responds(signedIn) },
     // registration creates password accounts, so it closes together with password login
-    const s = settings();
-    if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
-      return reply.code(403).send(errorBody('registration_closed'));
-    const p = registration.safeParse(req.body);
-    if (!p.success) return reply.code(400).send(errorBody('invalid_registration'));
+    preValidation: async (_req: FastifyRequest, reply: FastifyReply) => {
+      const s = settings();
+      if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
+        return reply.code(403).send(errorBody('registration_closed'));
+    },
+  } as const;
+  app.post('/api/register', registerRoute, async (req, reply) => {
     const USERNAME_TAKEN = errorBody('username_taken');
     const EMAIL_TAKEN = errorBody('email_taken');
-    if (usernameTaken(db, p.data.username)) return reply.code(409).send(USERNAME_TAKEN);
-    if (emailTaken(db, p.data.email)) return reply.code(409).send(EMAIL_TAKEN);
-    const hash = await hashPassword(p.data.password);
+    if (usernameTaken(db, req.body.username)) return reply.code(409).send(USERNAME_TAKEN);
+    if (emailTaken(db, req.body.email)) return reply.code(409).send(EMAIL_TAKEN);
+    const hash = await hashPassword(req.body.password);
     const now = Date.now();
     let id: number;
     try {
@@ -220,7 +199,7 @@ export async function buildApp(opts: AppOptions) {
         .prepare(
           'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, locale, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         )
-        .run(p.data.username, p.data.username, p.data.email, hash, now, p.data.locale ?? null, now);
+        .run(req.body.username, req.body.username, req.body.email, hash, now, req.body.locale ?? null, now);
       id = Number(res.lastInsertRowid);
     } catch (e) {
       const col = uniqueViolation(e);
@@ -228,7 +207,7 @@ export async function buildApp(opts: AppOptions) {
       return reply.code(409).send(col === 'users.email' ? EMAIL_TAKEN : USERNAME_TAKEN);
     }
     ctx.setSession(reply, id);
-    return { id, username: p.data.username };
+    return { id, username: req.body.username };
   });
 
   const loginKey = (req: FastifyRequest) => {
@@ -236,65 +215,75 @@ export async function buildApp(opts: AppOptions) {
     return `${req.ip}|${typeof name === 'string' ? name.trim().toLowerCase() : ''}`;
   };
   // keyed by address and account name, so guessing one account's password does not lock out a club behind one NAT
-  const loginLimit = { max: 10, timeWindow: '15 minutes', hook: 'preHandler' as const, keyGenerator: loginKey };
+  const loginLimit = { max: 10, timeWindow: '15 minutes', hook: 'preValidation' as const, keyGenerator: loginKey };
+  const loginRoute = {
+    config: { rateLimit: loginLimit, invalid: { status: 401, code: 'wrong_credentials' } },
+    schema: { body: credentials, response: responds(signedIn) },
+    preValidation: async (_req: FastifyRequest, reply: FastifyReply) => {
+      if (!settings().passwordLoginEnabled.value) return reply.code(403).send(errorBody('password_login_disabled'));
+    },
+  } as const;
 
-  app.post('/api/login', { config: { rateLimit: loginLimit } }, async (req, reply) => {
-    if (!settings().passwordLoginEnabled.value) return reply.code(403).send(errorBody('password_login_disabled'));
-    const p = credentials.safeParse(req.body);
-    if (!p.success) return reply.code(401).send(errorBody('wrong_credentials'));
+  app.post('/api/login', loginRoute, async (req, reply) => {
     const row = db
       .prepare('SELECT id, username, password_hash FROM users WHERE username = ? AND deleted_at IS NULL')
-      .get(p.data.username) as { id: number; username: string; password_hash: string | null } | undefined;
-    if (!(await verifyPassword(p.data.password, row?.password_hash)) || !row)
+      .get(req.body.username) as { id: number; username: string; password_hash: string | null } | undefined;
+    if (!(await verifyPassword(req.body.password, row?.password_hash)) || !row)
       return reply.code(401).send(errorBody('wrong_credentials'));
     ctx.setSession(reply, row.id);
     return { id: row.id, username: row.username };
   });
 
-  app.post('/api/logout', async (req, reply) => {
+  app.post('/api/logout', { schema: { response: responds(ok) } }, async (req, reply) => {
     const t = req.cookies[SESSION_COOKIE];
     if (t) {
       deleteSession(db, t);
       for (const c of conns) if (c.token === t) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
     }
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
-    return { ok: true };
+    return { ok: true as const };
   });
 
   registerUserRoutes(app, ctx);
   registerOidcRoutes(app, ctx);
 
-  app.get('/api/tables', async (req, reply) => {
+  app.get('/api/tables', { schema: { response: responds(tableList) } }, async (req, reply) => {
     if (!requireUser(req, reply)) return reply;
     return manager.list();
   });
 
-  app.post('/api/tables', perIp(30, '1 hour'), async (req, reply) => {
+  const tableRoute = {
+    config: { rateLimit: perIp(30, '1 hour') },
+    schema: { body: createTable, response: responds(created) },
+  } as const;
+  app.post('/api/tables', tableRoute, async (req, reply) => {
     const u = requireUser(req, reply);
     if (!u) return reply;
-    const p = createTable.safeParse(req.body);
-    if (!p.success) return reply.code(400).send(errorBody('invalid_input'));
-    const t = manager.create(u.id, u.displayName, p.data.name, p.data.settings ?? DEFAULT_SETTINGS);
+    const t = manager.create(u.id, u.displayName, req.body.name, req.body.settings ?? DEFAULT_SETTINGS);
     return { id: t.id };
   });
 
   // Full replayable record of a single hand, for analysis tooling.
-  app.get('/api/tables/:id/hands/:no', async (req, reply) => {
-    if (!requireUser(req, reply)) return reply;
-    const { id, no } = req.params as { id: string; no: string };
-    const row = db
-      .prepare('SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?')
-      .get(+id, +no) as { record_json: string; result_json: string } | undefined;
-    if (!row) return reply.code(404).send(errorBody('not_found'));
-    return { record: JSON.parse(row.record_json), result: JSON.parse(row.result_json) };
-  });
+  app.get(
+    '/api/tables/:id/hands/:no',
+    { schema: { params: handParams, response: responds(hand) } },
+    async (req, reply) => {
+      if (!requireUser(req, reply)) return reply;
+      const { id, no } = req.params;
+      const row = db
+        .prepare('SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?')
+        .get(id, no) as { record_json: string; result_json: string } | undefined;
+      if (!row) return reply.code(404).send(errorBody('not_found'));
+      return { record: JSON.parse(row.record_json), result: JSON.parse(row.result_json) };
+    },
+  );
 
-  app.get('/api/users/:id/stats', async (req, reply) => {
+  app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
     if (!requireUser(req, reply)) return reply;
-    const id = +(req.params as { id: string }).id;
+    const { id } = req.params;
     const user = db
       .prepare(`SELECT u.id, ${nameSql('u')} AS username, u.created_at AS createdAt FROM users u WHERE u.id = ?`)
-      .get(id);
+      .get(id) as Stats['user'] | undefined;
     if (!user) return reply.code(404).send(errorBody('not_found'));
     const summary = db
       .prepare(
@@ -313,14 +302,14 @@ export async function buildApp(opts: AppOptions) {
            COUNT(DISTINCT h.table_id) AS tables
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = ?`,
       )
-      .get(id);
+      .get(id) as Stats['summary'];
     const byGame = db
       .prepare(
         `SELECT h.game, COUNT(*) AS games, SUM(h.won) AS wins
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
          WHERE hp.user_id = ? AND hp.role = 'declarer' GROUP BY h.game ORDER BY games DESC`,
       )
-      .all(id);
+      .all(id) as Stats['byGame'];
     const recent = db
       .prepare(
         `SELECT t.name AS tableName, h.table_id AS tableId, h.hand_no AS handNo, h.kind, h.game, hp.role,
@@ -328,7 +317,7 @@ export async function buildApp(opts: AppOptions) {
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN tables t ON t.id = h.table_id
          WHERE hp.user_id = ? AND hp.seat IS NOT NULL ORDER BY h.ended_at DESC LIMIT 12`,
       )
-      .all(id);
+      .all(id) as Stats['recent'];
     return { user, summary, byGame, recent };
   });
 

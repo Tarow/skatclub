@@ -19,6 +19,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@skat/api": "workspace:*",
     "@skat/engine": "workspace:*",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { Card, ScoreRow, Seat, TrickRecord } from '@skat/engine';
+  import type { Hand, HandRecord } from '@skat/api';
+  import type { ScoreRow, Seat } from '@skat/engine';
   import { api } from '../../lib/api';
   import { TONE_VAR, initial } from '../../lib/seats';
   import { toasts } from '../../lib/toast.svelte';
@@ -12,13 +13,6 @@
 
   let { m, row, prev, next }: { m: TableModel; row: ScoreRow; prev: number | null; next: number | null } = $props();
 
-  interface HandRecord {
-    initial: { skat: Card[] };
-    discarded: Card[] | null;
-    tricks: TrickRecord[];
-    players: number[];
-  }
-
   let record = $state<HandRecord | null>(null);
   // primitives, so the fetch only reruns when the hand changes, not on every table update
   const tableId = $derived(m.t.id);
@@ -26,7 +20,7 @@
   $effect(() => {
     const no = handNo;
     record = null;
-    api<{ record: HandRecord }>(`/api/tables/${tableId}/hands/${no}`)
+    api<Hand>(`/api/tables/${tableId}/hands/${no}`)
       .then((d) => {
         if (handNo === no) record = d.record;
       })

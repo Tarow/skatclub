@@ -1,3 +1,4 @@
+import { USERNAME_RE } from '@skat/api';
 import { DELETED_MARK } from '@skat/engine';
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -8,7 +9,6 @@ export const SESSION_MS = 30 * 24 * 3600 * 1000;
 const KEY_LEN = 64;
 const DUMMY_SALT = randomBytes(16);
 export const SESSION_COOKIE = 'skat_session';
-export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
 
 /** SQL for the name shown in games and stats; deleted accounts keep their history under a marked name */
 export const nameSql = (alias: string) =>

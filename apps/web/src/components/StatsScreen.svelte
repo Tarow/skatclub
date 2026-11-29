@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Stats } from '@skat/api';
   import type { Suit } from '@skat/engine';
   import { onMount } from 'svelte';
   import { api, describeError, type Me } from '../lib/api';
@@ -11,37 +12,6 @@
   import SuitIcon from './SuitIcon.svelte';
 
   let { userId, me }: { userId: number; me: Me } = $props();
-
-  interface Stats {
-    user: { id: number; username: string; createdAt: number };
-    summary: {
-      handsPlayed: number;
-      declarerGames: number;
-      declarerWins: number;
-      defenderGames: number;
-      defenderWins: number;
-      ramschHands: number;
-      ramschLosses: number;
-      kontraGiven: number;
-      totalDelta: number;
-      worstHand: number;
-      avgDeclarerPoints: number | null;
-      tables: number;
-    };
-    byGame: { game: string; games: number; wins: number }[];
-    recent: {
-      tableName: string;
-      tableId: number;
-      handNo: number;
-      kind: 'game' | 'ramsch' | 'passed';
-      game: string | null;
-      role: string;
-      won: number | null;
-      value: number | null;
-      delta: number;
-      endedAt: number;
-    }[];
-  }
 
   let data = $state<Stats | null>(null);
   let error = $state<unknown>(null);

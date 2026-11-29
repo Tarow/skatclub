@@ -1,0 +1,116 @@
+import {
+  type ErrorCode,
+  type ErrorParams,
+  type HandResult,
+  type HandState,
+  type TableSummary,
+  ERROR_CODES,
+  LOCALES,
+} from '@skat/engine';
+import { z } from 'zod';
+
+const timestamp = z.number();
+
+/** body of every 4xx response; not checked at runtime, so Fastify's own errors pass through unchanged */
+export type ApiError = { error: ErrorCode; params?: ErrorParams };
+export const apiError = z.custom<ApiError>();
+
+export const account = z.object({
+  id: z.number(),
+  username: z.string(),
+  displayName: z.string(),
+  email: z.string(),
+  isAdmin: z.boolean(),
+  isEnvAdmin: z.boolean(),
+  mustChangePassword: z.boolean(),
+  hasPassword: z.boolean(),
+  passwordChangedAt: timestamp.nullable(),
+  oidc: z.object({ linked: z.boolean(), email: z.string().nullable() }),
+  lastLoginAt: timestamp.nullable(),
+  locale: z.enum(LOCALES).nullable(),
+  createdAt: timestamp,
+});
+
+export const signedIn = z.object({ id: z.number(), username: z.string() });
+export const ok = z.object({ ok: z.literal(true) });
+export const created = z.object({ id: z.number() });
+export const accountWithPassword = z.object({ user: account, oneTimePassword: z.string() });
+
+export const authConfig = z.object({
+  registrationEnabled: z.boolean(),
+  passwordLoginEnabled: z.boolean(),
+  oidc: z.object({ enabled: z.boolean(), providerName: z.string() }),
+});
+
+export interface Setting<T> {
+  value: T;
+  source: 'env' | 'db' | 'default';
+}
+const setting = <T extends z.ZodType>(value: T) => z.object({ value, source: z.enum(['env', 'db', 'default']) });
+export const adminAuth = z.object({
+  registrationEnabled: setting(z.boolean()),
+  passwordLoginEnabled: setting(z.boolean()),
+  oidcEnabled: setting(z.boolean()),
+  oidcProviderName: setting(z.string()),
+  oidcIssuerUrl: setting(z.string()),
+  oidcClientId: setting(z.string()),
+  oidcClientSecret: setting(z.string()),
+  oidcAutoCreate: setting(z.boolean()),
+  oidcActive: z.boolean(),
+  oidcTestedAt: timestamp.nullable(),
+  oidcAdminClaim: z.string().nullable(),
+  redirectUri: z.string(),
+});
+
+export const oidcTestResult = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), issuer: z.string(), testedAt: timestamp }),
+  z.object({ ok: z.literal(false), error: z.enum(ERROR_CODES), params: z.custom<ErrorParams>().optional() }),
+]);
+
+export const tableList = z.array(z.custom<TableSummary>());
+
+/** the stored, replayable record of a finished hand */
+export type HandRecord = HandState & { players: number[]; sittingOut: number[]; dealerId: number };
+export const hand = z.object({ record: z.custom<HandRecord>(), result: z.custom<HandResult>() });
+
+export const stats = z.object({
+  user: z.object({ id: z.number(), username: z.string(), createdAt: timestamp }),
+  summary: z.object({
+    handsPlayed: z.number(),
+    declarerGames: z.number(),
+    declarerWins: z.number(),
+    defenderGames: z.number(),
+    defenderWins: z.number(),
+    ramschHands: z.number(),
+    ramschLosses: z.number(),
+    kontraGiven: z.number(),
+    totalDelta: z.number(),
+    worstHand: z.number(),
+    avgDeclarerPoints: z.number().nullable(),
+    tables: z.number(),
+  }),
+  byGame: z.array(z.object({ game: z.string(), games: z.number(), wins: z.number() })),
+  recent: z.array(
+    z.object({
+      tableName: z.string(),
+      tableId: z.number(),
+      handNo: z.number(),
+      kind: z.enum(['game', 'ramsch', 'passed']),
+      game: z.string().nullable(),
+      role: z.string(),
+      won: z.number().nullable(),
+      value: z.number().nullable(),
+      delta: z.number(),
+      endedAt: timestamp,
+    }),
+  ),
+});
+
+export type Account = z.output<typeof account>;
+export type SignedIn = z.output<typeof signedIn>;
+export type AccountWithPassword = z.output<typeof accountWithPassword>;
+export type AuthConfig = z.output<typeof authConfig>;
+export type AdminAuth = z.output<typeof adminAuth>;
+export type OidcTestResult = z.output<typeof oidcTestResult>;
+export type Hand = z.output<typeof hand>;
+export type Stats = z.output<typeof stats>;
