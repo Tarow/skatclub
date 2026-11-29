@@ -1,31 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Me } from '../lib/api';
-  import Brand from './Brand.svelte';
-  import Disc from './Disc.svelte';
+  import TopBar, { NAV_LINKS as links } from './TopBar.svelte';
 
   let { me, route, children }: { me: Me; route: string; children: Snippet } = $props();
-
-  const links = [
-    { href: '#/', label: 'Tische', short: 'Tische', match: (r: string) => r === '' || r === '#/' || r.startsWith('#/new') },
-    { href: '#/stats', label: 'Statistik', short: 'Statistik', match: (r: string) => r.startsWith('#/stats') },
-    { href: '#/deck', label: 'Karten', short: 'Karten', match: (r: string) => r.startsWith('#/deck') },
-    { href: '#/settings', label: 'Einstellungen', short: 'Einstell.', match: (r: string) => r.startsWith('#/settings') },
-  ];
 </script>
 
 <div class="shell">
-  <header class="top">
-    <Brand />
-    <nav aria-label="Hauptnavigation">
-      {#each links as l (l.href)}
-        <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>{l.label}</a>
-      {/each}
-    </nav>
-    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.username}">
-      <Disc name={me.username} tone="you" size={40} />
-    </a>
-  </header>
+  <TopBar {me} {route} />
 
   <main>
     {@render children()}
@@ -46,34 +28,6 @@
     display: grid;
     grid-template-rows: auto 1fr auto;
   }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-6);
-    height: 72px;
-    padding: 0 var(--sp-7);
-  }
-  .top nav {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-  }
-  .top nav a {
-    padding: 8px 16px;
-    border-radius: 18px;
-    color: var(--c-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .top nav a.current {
-    background: var(--c-ink);
-    color: var(--c-white);
-  }
-  .me {
-    border-radius: 50%;
-  }
   main {
     width: 100%;
     max-width: 80rem;
@@ -87,9 +41,6 @@
   @media (max-width: 760px) {
     .shell {
       grid-template-rows: 1fr auto;
-    }
-    .top {
-      display: none;
     }
     main {
       display: flex;

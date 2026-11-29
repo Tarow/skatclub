@@ -229,6 +229,79 @@
     padding: 16px;
     text-align: center;
   }
+  /* desktop: the result fills the page below the table bar, in two columns as in the design */
+  @media (min-width: 1024px) {
+    .scrim {
+      top: 72px;
+      place-items: start center;
+      padding: 4px 28px 28px;
+      background: var(--c-cream);
+    }
+    .sheet {
+      width: 100%;
+      max-width: 80rem;
+      min-height: 100%;
+      max-height: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      grid-template-rows: auto auto auto 1fr auto;
+      grid-template-areas:
+        'head lines'
+        'points skat'
+        'points totals'
+        '. .'
+        '. foot';
+      gap: 16px 24px;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    header {
+      grid-area: head;
+      align-self: start;
+      padding: 32px 32px 28px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: var(--r-card);
+    }
+    h2 {
+      font-size: 5rem;
+    }
+    .body {
+      display: contents;
+    }
+    .sheet :global(.points) {
+      grid-area: points;
+      align-self: start;
+      padding: 26px 32px 28px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: var(--r-card);
+      background: var(--c-white);
+    }
+    .sheet :global(.lines) {
+      grid-area: lines;
+      align-self: start;
+      margin: 0;
+    }
+    .skat {
+      grid-area: skat;
+      margin: 0;
+    }
+    .totals {
+      grid-area: totals;
+      align-self: start;
+      margin: 0;
+      padding: 16px 20px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: var(--r-card);
+      background: var(--c-white);
+    }
+    footer {
+      grid-area: foot;
+      padding: 0;
+    }
+  }
   @media (max-width: 600px) {
     .scrim {
       padding: 0;

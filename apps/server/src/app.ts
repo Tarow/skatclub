@@ -136,7 +136,9 @@ export async function buildApp(opts: AppOptions) {
 
   app.get('/api/me', async (req, reply) => {
     const u = currentUser(req);
-    return u ?? reply.code(401).send({ error: 'Nicht angemeldet' });
+    if (!u) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const row = db.prepare('SELECT created_at AS createdAt FROM users WHERE id = ?').get(u.id) as { createdAt: number };
+    return { ...u, createdAt: row.createdAt };
   });
 
   app.get('/api/tables', async (req, reply) => {

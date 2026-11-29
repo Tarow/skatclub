@@ -5,3 +5,4 @@ dist/
 .direnv/
 .svelte-check/
 .playwright-mcp/
+.claude/worktrees/

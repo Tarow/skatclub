@@ -16,6 +16,7 @@ import {
   RuleError,
   rotation,
   SCORING_MODES,
+  toAct,
 } from '@skat/engine';
 import { type DB, tx } from './db.ts';
 
@@ -417,13 +418,17 @@ export class Table {
   }
 
   summary(): TableSummary {
+    const seat = this.current ? toAct(this.current.state) : null;
     return {
       id: this.id,
       name: this.name,
       hostName: this.nameOf(this.hostId),
       members: this.members.length,
+      seats: this.members.map((m) => ({ userId: m.userId, name: m.name })),
       status: this.current ? 'playing' : 'waiting',
       settings: this.settings,
+      handNo: this.handInProgress ? this.handNo + 1 : this.handNo,
+      turnUserId: seat === null ? null : (this.current!.players[seat] ?? null),
     };
   }
 }

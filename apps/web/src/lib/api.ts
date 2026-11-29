@@ -1,6 +1,8 @@
 export interface Me {
   id: number;
   username: string;
+  /** only from /api/me */
+  createdAt?: number;
 }
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {

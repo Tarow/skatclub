@@ -6,6 +6,7 @@
     variant = 'secondary',
     size = 'md',
     block = false,
+    href,
     children,
     ...rest
   }: HTMLButtonAttributes & {
@@ -13,16 +14,23 @@
     variant?: 'primary' | 'secondary' | 'you' | 'light' | 'dashed';
     size?: 'sm' | 'md' | 'lg';
     block?: boolean;
+    /** renders a link that looks like the button */
+    href?: string;
     children: Snippet;
   } = $props();
 </script>
 
-<button type="button" class="btn {variant} {size}" class:block {...rest}>
-  {@render children()}
-</button>
+{#if href}
+  <a {href} class="btn {variant} {size}" class:block>{@render children()}</a>
+{:else}
+  <button type="button" class="btn {variant} {size}" class:block {...rest}>
+    {@render children()}
+  </button>
+{/if}
 
 <style>
   .btn {
+    text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;

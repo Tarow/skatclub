@@ -5,6 +5,7 @@
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import Disc from './Disc.svelte';
+  import TableCard from './TableCard.svelte';
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
@@ -21,12 +22,44 @@
     return () => clearInterval(t);
   });
 
-  const mine = $derived(tables?.find((t) => t.hostName === me.username) ?? null);
-  const others = $derived(tables?.filter((t) => t !== mine) ?? []);
-  const rules = (s: TableSettings) =>
-    [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean).join(' · ');
-  const status = (t: TableSummary) =>
-    t.status === 'playing' ? `läuft · ${t.members} am Tisch` : t.members < 3 ? `wartet · noch ${3 - t.members}` : `wartet · ${t.members} da`;
+  const MIN_PLAYERS = 3;
+  const seated = (t: TableSummary) => t.seats.some((s) => s.userId === me.id);
+  const myTurn = (t: TableSummary) => t.status === 'playing' && t.turnUserId === me.id;
+  const free = (t: TableSummary) => Math.max(0, MIN_PLAYERS - t.members);
+
+  const groups = $derived.by(() => {
+    const all = tables ?? [];
+    const mine = all.filter(seated).sort((a, b) => Number(myTurn(b)) - Number(myTurn(a)));
+    const rest = all.filter((t) => !seated(t));
+    return [
+      { title: 'Deine Tische', hint: 'du sitzt mit am Tisch', list: mine },
+      { title: 'Freie Plätze', hint: 'du kannst beitreten', list: rest.filter((t) => t.status === 'waiting') },
+      { title: 'Laufen gerade', hint: 'du kannst zuschauen', list: rest.filter((t) => t.status === 'playing') },
+    ].filter((g) => g.list.length);
+  });
+
+  const rules = (s: TableSettings) => [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean);
+  const plural = (n: number) => (n === 1 ? '1 Platz frei' : `${n} Plätze frei`);
+  const presence = (t: TableSummary) =>
+    t.members < MIN_PLAYERS ? `${t.members} von ${MIN_PLAYERS} da` : `${t.members} da · bereit zum Start`;
+
+  function meta(t: TableSummary) {
+    if (t.status === 'playing') return [`Spiel ${t.handNo}`, ...rules(t.settings)].join(' · ');
+    if (seated(t)) return `${t.hostName === me.username ? 'Du lädst' : `${t.hostName} lädt`} ein · ${presence(t)}`;
+    return free(t) ? `${presence(t)} · ${plural(free(t))}` : presence(t);
+  }
+
+  function card(t: TableSummary) {
+    const mine = seated(t);
+    if (t.status === 'waiting')
+      return mine
+        ? { chip: 'waiting', action: 'Warteraum', variant: 'secondary' }
+        : { chip: 'waiting', action: 'Beitreten', variant: 'primary' };
+    if (!mine) return { chip: 'running', action: 'Zuschauen', variant: 'secondary' };
+    return myTurn(t)
+      ? { chip: 'turn', action: 'Weiterspielen', variant: 'you' }
+      : { chip: 'running', action: 'Weiterspielen', variant: 'secondary' };
+  }
 
   function join(e: SubmitEvent) {
     e.preventDefault();
@@ -35,59 +68,43 @@
   }
 </script>
 
-{#snippet dots(n: number, size: number)}
-  <span class="dots" aria-hidden="true">
-    {#each Array(Math.max(n, 3)) as _, i (i)}
-      <span class:empty={i >= n} style="--d:{size}px"></span>
-    {/each}
-  </span>
-{/snippet}
-
 <section class="lobby">
   <header>
     <h1 class="display">Tische</h1>
-    <span class="me"><Disc name={me.username} tone="you" size={44} /></span>
+    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.username}"><Disc name={me.username} tone="you" size={44} /></a>
     <div class="desk-actions">
-      <Button size="sm" onclick={() => (codeOpen = true)}>Code</Button>
-      <Button size="sm" variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
+      <Button onclick={() => (codeOpen = true)}>Mit Code beitreten</Button>
+      <Button variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
     </div>
   </header>
 
   {#if tables === null}
-    <div class="grid" aria-busy="true"><div class="skeleton hero"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="grid" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   {:else if tables.length === 0}
-    <div class="hero empty on-cobalt">
+    <div class="empty on-cobalt">
       <h2>Noch kein Tisch offen</h2>
       <p>Eröffne einen Tisch und teile den Link mit deiner Runde. Ab drei Leuten geht es los.</p>
     </div>
   {:else}
-    <div class="grid">
-      {#if mine}
-        <a class="hero on-cobalt" href="#/table/{mine.id}">
-          <span class="row">
-            <span class="badge">Dein Tisch{mine.status === 'playing' ? ' · läuft' : ''}</span>
-            {@render dots(mine.members, 14)}
-          </span>
-          <strong class="name">{mine.name}</strong>
-          <span class="meta">{mine.members} am Tisch{rules(mine.settings) ? ` · ${rules(mine.settings)}` : ''}</span>
-          <span class="go">{mine.status === 'playing' ? 'Weiterspielen' : 'Zum Tisch'}</span>
-        </a>
-      {/if}
-      {#each others as t, i (t.id)}
-        {#if t.status === 'playing'}
-          <a class="running" href="#/table/{t.id}">
-            <span class="txt"><strong>{t.name}</strong><span>{status(t)} · {t.hostName}</span></span>
-            <span class="watch">Zuschauen</span>
-          </a>
-        {:else}
-          <a class="tile" class:alt={i % 2 === 1} href="#/table/{t.id}">
-            {@render dots(t.members, 12)}
-            <strong>{t.name}</strong>
-            <span>{status(t)}</span>
-          </a>
-        {/if}
-      {/each}
-    </div>
+    {#each groups as g (g.title)}
+      <section class="group" aria-labelledby="g-{g.title}">
+        <h2 id="g-{g.title}">{g.title} <span>{g.list.length} · {g.hint}</span></h2>
+        <div class="grid">
+          {#each g.list as t (t.id)}
+            {@const c = card(t)}
+            <TableCard
+              name={t.name}
+              meta={meta(t)}
+              chip={c.chip as 'turn' | 'running' | 'waiting'}
+              seats={t.seats.map((s) => ({ name: s.name, you: s.userId === me.id }))}
+              free={free(t)}
+              action={c.action}
+              variant={c.variant as 'you' | 'primary' | 'secondary'}
+              href="#/table/{t.id}" />
+          {/each}
+        </div>
+      </section>
+    {/each}
   {/if}
 
   <div class="phone-actions">
@@ -113,173 +130,74 @@
   .lobby {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
+    gap: var(--sp-5);
   }
   header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--sp-4);
-    padding: var(--sp-4) 2px var(--sp-2);
+    padding-top: var(--sp-1);
   }
   h1 {
-    flex: 1;
     font-size: var(--fs-4xl);
   }
   .me {
     display: none;
+    border-radius: 50%;
+    text-decoration: none;
   }
   .desk-actions {
     display: flex;
-    gap: var(--sp-2);
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
     gap: 10px;
   }
-  a {
-    text-decoration: none;
+  .desk-actions :global(.btn) {
+    height: 48px;
+    padding: 0 22px;
+    font-size: var(--fs-md);
   }
-  .hero {
-    grid-column: 1 / -1;
+  .group {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 18px;
-    border-radius: 26px;
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt);
   }
-  .hero .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .badge {
-    padding: 4px 10px;
-    border-radius: 12px;
-    background: var(--c-you);
-    color: var(--c-ink);
-    font-size: var(--fs-xs);
-    font-weight: 700;
-  }
-  .hero .dots span {
-    background: var(--c-white);
-  }
-  .hero .dots span.empty {
-    background: transparent;
-    box-shadow: inset 0 0 0 2px var(--c-white);
-  }
-  .name {
-    font-size: var(--fs-2xl);
-    font-weight: 900;
-    font-stretch: var(--wdth-title);
-    line-height: 1.05;
-    hyphens: auto;
-  }
-  .meta {
-    font-size: var(--fs-sm);
-    color: var(--c-on-cobalt-2);
-  }
-  .go {
-    display: grid;
-    place-items: center;
-    height: 50px;
-    margin-top: 4px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 25px;
-    background: var(--c-you);
-    color: var(--c-ink);
+  .group h2 {
+    padding: 0 4px;
     font-size: 1rem;
     font-weight: 900;
   }
-  .hero.empty h2 {
+  .group h2 span {
+    margin-left: 4px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+  .empty {
+    padding: 18px;
+    border-radius: var(--r-card);
+    background: var(--c-cobalt);
+    color: var(--c-on-cobalt);
+  }
+  .empty h2 {
     font-size: var(--fs-2xl);
     font-stretch: var(--wdth-title);
   }
-  .hero.empty p {
+  .empty p {
+    margin-top: var(--sp-2);
     color: var(--c-on-cobalt-2);
     line-height: 1.45;
   }
-  .tile {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 16px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 26px;
-    background: var(--c-tomato);
-    color: var(--c-ink);
-  }
-  .tile.alt {
-    background: var(--c-white);
-  }
-  .tile strong {
-    font-size: 1.125rem;
-    font-weight: 900;
-    line-height: 1.1;
-  }
-  .tile > span:last-child {
-    font-size: var(--fs-sm);
-    font-weight: 600;
-  }
-  .dots {
-    display: flex;
-    gap: 4px;
-  }
-  .dots span {
-    width: var(--d);
-    height: var(--d);
-    border-radius: 50%;
-    background: var(--c-ink);
-  }
-  .dots span.empty {
-    background: transparent;
-    box-shadow: inset 0 0 0 2px var(--c-ink);
-  }
-  .running {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: 16px 18px;
-    border-radius: 26px;
-    background: var(--c-ink);
-    color: var(--c-white);
-  }
-  .txt {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .txt strong {
-    font-size: 1.125rem;
-    font-weight: 900;
-  }
-  .txt span {
-    font-size: var(--fs-sm);
-    color: var(--c-on-ink-2);
-  }
-  .watch {
-    padding: 6px 12px;
-    border: var(--bw-thin) solid var(--c-white);
-    border-radius: 16px;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-  }
-  .running:focus-visible {
-    outline-color: var(--c-cobalt);
-  }
   .skeleton {
-    height: 8rem;
-    border-radius: 26px;
+    height: 8.5rem;
+    border-radius: var(--r-card);
     background: linear-gradient(90deg, var(--c-line), var(--c-white), var(--c-line));
     background-size: 200% 100%;
     animation: shimmer 1.4s linear infinite;
-  }
-  .skeleton.hero {
-    height: 12rem;
   }
   @keyframes shimmer {
     to {
@@ -293,21 +211,25 @@
     display: grid;
   }
 
+  @media (max-width: 1100px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   @media (max-width: 760px) {
     .lobby {
       flex: 1;
-    }
-    header {
-      padding-top: 0;
-    }
-    .me {
-      display: block;
+      gap: var(--sp-4);
     }
     .desk-actions {
       display: none;
     }
+    .me {
+      display: block;
+    }
     .grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
+      gap: var(--sp-2);
     }
     .phone-actions {
       position: sticky;

@@ -49,8 +49,13 @@ export interface TableSummary {
   name: string;
   hostName: string;
   members: number;
+  /** members in seat order */
+  seats: { userId: number; name: string }[];
   status: TableView['status'];
   settings: TableSettings;
+  handNo: number;
+  /** member who has to act in the running hand */
+  turnUserId: number | null;
 }
 
 export type ClientMessage =

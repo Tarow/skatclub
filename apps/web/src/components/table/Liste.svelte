@@ -64,6 +64,12 @@
       res: r.won ? 'gewonnen' : 'verloren',
     };
   }
+  const losses = (id: number) =>
+    t.scores.filter((row) => {
+      const r = row.result;
+      if (r.kind === 'game') return !r.won && row.players[r.declarer] === id;
+      return r.kind === 'ramsch' && r.losers.some((s) => row.players[s] === id);
+    }).length;
   const running = $derived(!!m.h && m.h.phase !== 'done');
   function role(id: number, active: boolean, online: boolean) {
     const parts: string[] = [];
@@ -100,7 +106,7 @@
         <li>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
           <strong>{t.totals[id] ?? 0}</strong>
-          <span>{id === m.me.id ? `${m.nameOf(id)} (du)` : m.nameOf(id)}</span>
+          <span>{id === m.me.id ? `${m.nameOf(id)} (du)` : m.nameOf(id)}<span class="lost-n">{` · ${losses(id)} verloren`}</span></span>
         </li>
       {/each}
     </ul>
@@ -443,7 +449,7 @@
     gap: 10px;
     text-decoration: none;
   }
-  .game span {
+  .game > span:not(.ini) {
     display: flex;
     flex-direction: column;
   }
@@ -512,6 +518,53 @@
     max-height: calc(100dvh - 2rem);
     overflow: auto;
     padding: 18px 20px;
+  }
+
+  .lost-n {
+    display: none;
+  }
+  /* desktop: one white tile per player instead of the cobalt bar */
+  @media (min-width: 1024px) {
+    .totals {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: var(--sp-4);
+      padding: 0;
+      background: none;
+      color: var(--c-ink);
+      text-align: left;
+      --disc-ink-edge: var(--c-ink);
+    }
+    .totals li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: 'disc num' 'disc name';
+      align-items: center;
+      column-gap: var(--sp-3);
+      row-gap: 0;
+      padding: 14px 16px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: var(--r-card);
+      background: var(--c-white);
+    }
+    /* Disc sets its size inline, so the larger tile disc needs !important */
+    .totals li > :global(.disc) {
+      grid-area: disc;
+      --size: 48px !important;
+    }
+    .totals strong {
+      grid-area: num;
+      font-size: var(--fs-2xl);
+    }
+    .totals span {
+      grid-area: name;
+      white-space: normal;
+      font-size: var(--fs-xs);
+      color: var(--c-text-2);
+    }
+    .totals .lost-n {
+      display: inline;
+    }
   }
 
   @media (max-width: 1023px) {

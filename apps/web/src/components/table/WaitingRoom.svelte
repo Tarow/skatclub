@@ -3,6 +3,7 @@
   import { socket } from '../../lib/socket.svelte';
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
+  import TopBar from '../TopBar.svelte';
   import type { TableModel } from './model';
 
   let { m, oninvite, copied }: { m: TableModel; oninvite: () => void; copied: boolean } = $props();
@@ -23,67 +24,66 @@
 </script>
 
 <div class="room on-cobalt">
-  <div class="inner">
-  <div class="top">
-    <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>‹ Tische</Button>
-    <span>Warteraum</span>
-  </div>
-  <div class="title">
-    <h1>{t.name}</h1>
-    <p>{present.length} {present.length === 1 ? 'ist' : 'sind'} da · ab 3 kann es losgehen</p>
-  </div>
-
-  <div class="code">
-    <div>
-      <span>Tischnummer</span>
-      <strong>{t.id}</strong>
+  <TopBar me={m.me} route="#/table" tone="cobalt" />
+  <div class="body">
+    <div class="top">
+      <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>‹ Tische</Button>
+      <span>Warteraum</span>
     </div>
-    <Button variant="light" size="sm" onclick={oninvite}>{copied ? 'Link kopiert' : 'Teilen'}</Button>
-  </div>
-
-  <ul class="members">
-    {#each t.members as x (x.userId)}
-      <li class:away={!x.online || !x.active}>
-        <Disc name={x.name} tone={m.toneOf(x.userId)} size={44} />
-        <span class="who">
-          <strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong>
-          <span>{x.userId === t.hostId && x.online && x.active ? 'Gastgeber' : status(x)}</span>
-        </span>
-        <span class="ready">{x.online && x.active ? '✓ bereit' : 'noch nicht bereit'}</span>
-      </li>
-    {/each}
-    {#each Array(missing) as _, i (i)}
-      <li class="free"><span class="ph" aria-hidden="true"></span><span>Platz frei</span></li>
-    {/each}
-  </ul>
-
-  {#if rules.length}
-    <ul class="rules" aria-label="Regeln">{#each rules as r (r)}<li>{r}</li>{/each}</ul>
-  {/if}
-  </div>
-
-  <div class="sheet">
-    <div class="inner">
-    <p>
-      {#if missing}
-        Es {missing === 1 ? 'fehlt noch eine Person' : `fehlen noch ${missing} Personen`}. Teile den Link mit deiner Runde.
-      {:else if m.isHost}
-        {present.length > 3 ? 'Ab vier Spielern setzt der Geber jede Runde aus.' : 'Wer zuerst gibt, entscheidet das Los.'}
-      {:else}
-        {m.nameOf(t.hostId)} startet das Spiel.
-      {/if}
-    </p>
-    <div class="row" class:single={!m.isHost}>
-      {#if m.myMember}
-        <Button size="lg" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
-          {m.myMember.active ? 'Pause machen' : 'Mitspielen'}
-        </Button>
-      {/if}
-      {#if m.isHost}
-        <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>Spiel starten</Button>
-      {/if}
+    <div class="title">
+      <h1>{t.name}</h1>
+      <p>{present.length} {present.length === 1 ? 'ist' : 'sind'} da · ab 3 kann es losgehen</p>
     </div>
-    <button class="leave" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</button>
+
+    <div class="code">
+      <div>
+        <span>Tischnummer</span>
+        <strong>{t.id}</strong>
+      </div>
+      <Button variant="light" size="sm" onclick={oninvite}>{copied ? 'Link kopiert' : 'Teilen'}</Button>
+    </div>
+
+    <ul class="members">
+      {#each t.members as x (x.userId)}
+        <li class:away={!x.online || !x.active}>
+          <Disc name={x.name} tone={m.toneOf(x.userId)} size={44} />
+          <span class="who">
+            <strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong>
+            <span>{x.userId === t.hostId && x.online && x.active ? 'Gastgeber' : status(x)}</span>
+          </span>
+          <span class="ready">{x.online && x.active ? '✓ bereit' : 'noch nicht bereit'}</span>
+        </li>
+      {/each}
+      {#each Array(missing) as _, i (i)}
+        <li class="free"><span class="ph" aria-hidden="true"></span><span>Platz frei</span></li>
+      {/each}
+    </ul>
+
+    {#if rules.length}
+      <ul class="rules" aria-label="Regeln">{#each rules as r (r)}<li>{r}</li>{/each}</ul>
+    {/if}
+
+    <div class="sheet">
+      <p>
+        {#if missing}
+          Es {missing === 1 ? 'fehlt noch eine Person' : `fehlen noch ${missing} Personen`}. Teile den Link mit deiner Runde.
+        {:else if m.isHost}
+          {present.length > 3 ? 'Ab vier Spielern setzt der Geber jede Runde aus.' : 'Wer zuerst gibt, entscheidet das Los.'}
+        {:else}
+          {m.nameOf(t.hostId)} startet das Spiel.
+        {/if}
+      </p>
+      <div class="row" class:single={!m.isHost}>
+        {#if m.myMember}
+          <Button size="lg" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
+            {m.myMember.active ? 'Pause machen' : 'Mitspielen'}
+          </Button>
+        {/if}
+        {#if m.isHost}
+          <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>Spiel starten</Button>
+        {/if}
+      </div>
+      <button class="leave" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</button>
     </div>
   </div>
 </div>
@@ -96,12 +96,12 @@
     background: var(--c-cobalt);
     color: var(--c-on-cobalt);
   }
-  .inner {
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     width: min(100%, 40rem);
     margin-inline: auto;
-  }
-  .room > .inner {
-    padding-bottom: var(--sp-6);
   }
   .top {
     display: flex;
@@ -120,6 +120,7 @@
   h1 {
     font-size: 2rem;
     font-stretch: 115%;
+    overflow-wrap: anywhere;
   }
   .title p {
     margin-top: 6px;
@@ -204,10 +205,18 @@
   .rules {
     display: flex;
     flex-wrap: wrap;
+    align-content: flex-start;
     gap: 6px;
     margin-top: 14px;
     padding: 0 16px;
     list-style: none;
+  }
+  .members,
+  .rules {
+    margin-bottom: var(--sp-6);
+  }
+  .members:has(+ .rules) {
+    margin-bottom: 0;
   }
   .rules li {
     padding: 4px 10px;
@@ -217,16 +226,14 @@
     font-weight: 700;
   }
   .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin-top: auto;
     padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px);
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     background: var(--c-cream);
     color: var(--c-ink);
-  }
-  .sheet .inner {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
   }
   .sheet p {
     text-align: center;
@@ -253,5 +260,97 @@
     color: var(--c-muted);
     text-decoration: underline;
     cursor: pointer;
+  }
+
+  /* desktop: members on the left, invite and start on a 400px side column */
+  @media (min-width: 761px) {
+    .body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      grid-template-rows: auto auto auto auto 1fr;
+      grid-template-areas:
+        'top top'
+        'title code'
+        'members code'
+        'rules code'
+        '. sheet';
+      column-gap: 36px;
+      width: 100%;
+      max-width: 80rem;
+      padding: 4px var(--sp-7) var(--sp-7);
+    }
+    .top {
+      grid-area: top;
+      justify-content: flex-start;
+      gap: 14px;
+      padding: 0 0 18px;
+    }
+    .top > span {
+      font-size: 0.875rem;
+    }
+    .title {
+      grid-area: title;
+      padding: 0 0 18px;
+    }
+    h1 {
+      font-size: 3.25rem;
+    }
+    .title p {
+      margin-top: 8px;
+      font-size: 1rem;
+    }
+    .code {
+      grid-area: code;
+      align-self: start;
+      flex-direction: column;
+      align-items: flex-start;
+      margin: 0;
+      padding: 22px 20px 20px;
+    }
+    .code strong {
+      font-size: var(--fs-4xl);
+    }
+    .members {
+      grid-area: members;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+    }
+    .members li {
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: var(--r-card);
+    }
+    /* Disc sets its size inline, so the larger desktop disc needs !important */
+    .members :global(.disc) {
+      --size: 56px !important;
+    }
+    .ph {
+      width: 56px;
+      height: 56px;
+    }
+    .who strong {
+      font-size: 1.125rem;
+    }
+    .who span {
+      font-size: var(--fs-sm);
+    }
+    .ready {
+      font-size: 0.875rem;
+    }
+    .rules {
+      grid-area: rules;
+      margin: 0;
+      padding: 18px 0 0;
+    }
+    .sheet {
+      grid-area: sheet;
+      align-self: end;
+      margin: 0;
+      padding: 20px;
+      border-radius: var(--r-card);
+    }
   }
 </style>

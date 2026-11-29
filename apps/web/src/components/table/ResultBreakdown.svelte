@@ -32,6 +32,7 @@
 {#if r.kind === 'game'}
   {@const isNull = r.game.kind === 'null'}
   {@const declShare = (r.declarerPoints / 120) * 100}
+  <div class="points">
   {#if !isNull}
     <div class="score">
       <div><strong>{r.declarerPoints}</strong><span>Augen {seatName(r.declarer)}</span></div>
@@ -49,6 +50,7 @@
       <div class="right"><strong class="def">{r.won ? 'kein' : 'ein'}</strong><span>Stich ist erlaubt</span></div>
     </div>
   {/if}
+  </div>
 
   <dl class="panel lines">
     <div>
