@@ -6,7 +6,7 @@ export interface BockTriggers {
   value100: boolean;
 }
 
-export type ScoringModeId = 'lossesOnly';
+export type ScoringModeId = 'lossesOnly' | 'opponentsPay';
 
 export interface TableSettings {
   ramsch: boolean;
@@ -64,4 +64,14 @@ export const lossesOnly: ScoringMode = {
   },
 };
 
-export const SCORING_MODES: Record<ScoringModeId, ScoringMode> = { lossesOnly };
+export const opponentsPay: ScoringMode = {
+  id: 'opponentsPay',
+  name: 'Gegner zahlen',
+  score(r) {
+    if (r.kind !== 'game') return lossesOnly.score(r);
+    if (!r.won) return [{ seat: r.declarer, delta: -2 * r.finalValue }];
+    return ([0, 1, 2] as Seat[]).filter((seat) => seat !== r.declarer).map((seat) => ({ seat, delta: -r.finalValue }));
+  },
+};
+
+export const SCORING_MODES: Record<ScoringModeId, ScoringMode> = { lossesOnly, opponentsPay };

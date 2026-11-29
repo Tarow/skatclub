@@ -26,7 +26,7 @@
     return ids;
   });
   const declarerOf = (row: ScoreRow) => (row.result.kind === 'game' ? row.players[row.result.declarer]! : null);
-  const lost = (row: ScoreRow) => Object.keys(row.deltas).length > 0;
+  const lost = (row: ScoreRow) => row.result.kind === 'ramsch' || (row.result.kind === 'game' && !row.result.won);
   const rows = $derived(
     [...t.scores].reverse().filter((row) => {
       if (filter === 'lost') return lost(row);

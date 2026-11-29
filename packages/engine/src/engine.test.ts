@@ -17,6 +17,7 @@ import {
   handView,
   legalMoves,
   lossesOnly,
+  opponentsPay,
   matadors,
   newHand,
   rng,
@@ -189,6 +190,10 @@ describe('game value', () => {
     expect(r.multiplier).toBe(8);
     expect(r.gameValue).toBe(192);
     expect(lossesOnly.score(r)).toEqual([]);
+    expect(opponentsPay.score(r)).toEqual([
+      { seat: 1, delta: -192 },
+      { seat: 2, delta: -192 },
+    ]);
   });
 
   it('Kontra, Re and Bock multiply the final value', () => {
@@ -242,6 +247,7 @@ describe('game value', () => {
     expect(r.gameValue % 9).toBe(0);
     expect(r.gameValue).toBeGreaterThanOrEqual(120);
     expect(lossesOnly.score(r)).toEqual([{ seat: 0, delta: -2 * r.gameValue }]);
+    expect(opponentsPay.score(r)).toEqual([{ seat: 0, delta: -2 * r.gameValue }]);
   });
 
   it('null ends as soon as the declarer takes a trick', () => {
@@ -412,6 +418,7 @@ describe('ramsch', () => {
       { seat: 1, delta: -240 },
       { seat: 2, delta: -240 },
     ]);
+    expect(opponentsPay.score(r)).toEqual(lossesOnly.score(r));
   });
 });
 

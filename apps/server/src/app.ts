@@ -64,7 +64,7 @@ const settingsSchema = z.object({
   kontra: z.boolean(),
   bock: z.boolean(),
   bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),
-  scoringMode: z.enum(['lossesOnly']),
+  scoringMode: z.enum(['lossesOnly', 'opponentsPay']),
 });
 const createTable = z.object({ name: z.string().trim().min(1).max(40), settings: settingsSchema.optional() });
 
