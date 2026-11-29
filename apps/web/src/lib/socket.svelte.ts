@@ -1,4 +1,7 @@
 import type { Action, ClientMessage, ServerMessage, TableView } from '@skat/engine';
+import { m } from '../paraglide/messages.js';
+import { errorText, reviveNames } from './errors';
+import { listNames } from './i18n.svelte';
 import { toasts } from './toast.svelte';
 
 const WS_UNAUTHORIZED = 4001;
@@ -26,14 +29,15 @@ class TableSocket {
       if (this.tableId !== null) this.send({ type: 'join', tableId: this.tableId });
     };
     ws.onmessage = (e) => {
-      const m = JSON.parse(e.data) as ServerMessage;
-      if (m.type === 'table') this.table = m.table;
-      else if (m.type === 'left') {
+      const msg = JSON.parse(e.data, reviveNames) as ServerMessage;
+      if (msg.type === 'table') this.table = msg.table;
+      else if (msg.type === 'left') {
         this.table = null;
         this.tableId = null;
         location.hash = '#/';
-      } else if (m.type === 'error') toasts.push('error', m.message);
-      else if (m.type === 'notice') toasts.push('info', m.message, 8000);
+      } else if (msg.type === 'error') toasts.push('error', errorText(msg.code, msg.params));
+      else if (msg.type === 'redealt')
+        toasts.push('info', m.notice_redealt({ names: listNames(msg.offline), count: msg.offline.length }), 8000);
     };
     ws.onclose = (e) => {
       this.connected = false;
@@ -44,7 +48,7 @@ class TableSocket {
         location.reload();
       } else if (e.code === WS_FORBIDDEN_ORIGIN) {
         this.close();
-        toasts.push('error', 'Verbindung abgelehnt: falsche Adresse');
+        toasts.push('error', m.error_ws_forbidden());
       } else if (this.tableId !== null) this.retry = setTimeout(() => this.connect(), 1000);
     };
   }

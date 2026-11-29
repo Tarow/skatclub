@@ -2,6 +2,8 @@
   import type { HandResult } from '@skat/engine';
   import { gameName } from '../../lib/deck';
   import { settings } from '../../lib/settings.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+
   import { matadorText } from './model';
 
   let {
@@ -18,15 +20,15 @@
     listed?: { name: string; delta: number }[];
   } = $props();
 
-  const yn = (b: boolean) => (b ? 'ja' : 'nein');
+  const yn = (b: boolean) => (b ? msg.rb_yes() : msg.rb_no());
 </script>
 
 {#snippet list()}
   <div class="listed">
-    <dt>Auf die Liste</dt>
+    <dt>{msg.rb_listed()}</dt>
     <dd>
       {#each listed as l (l.name)}<span class="chip tomato">{l.name} {l.delta}</span>{:else}<span class="none">
-          nichts
+          {msg.rb_nothing()}
         </span>{/each}
     </dd>
   </div>
@@ -38,19 +40,23 @@
   <div class="points">
     {#if !isNull}
       <div class="score">
-        <div><strong>{r.declarerPoints}</strong><span>Augen {seatName(r.declarer)}</span></div>
-        <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
-        <div class="right"><strong class="def">{r.defenderPoints}</strong><span>Augen Gegner</span></div>
+        <div><strong>{r.declarerPoints}</strong><span>{msg.rb_points_of({ name: seatName(r.declarer) })}</span></div>
+        <div class="value" class:mine><strong>{r.finalValue}</strong><span>{msg.rb_game_value()}</span></div>
+        <div class="right"><strong class="def">{r.defenderPoints}</strong><span>{msg.rb_points_defenders()}</span></div>
       </div>
-      <div class="bar" role="img" aria-label="{r.declarerPoints} zu {r.defenderPoints} Augen, 61 zum Gewinnen">
+      <div class="bar" role="img" aria-label={msg.rb_bar_label({ a: r.declarerPoints, b: r.defenderPoints })}>
         <span class="decl" style="width:{declShare}%"></span><span class="mark"></span>
       </div>
-      <p class="win">↑ 61 zum Gewinnen</p>
+      <p class="win">{msg.rb_to_win()}</p>
     {:else}
       <div class="score">
-        <div><strong>{r.declarerTricks}</strong><span>Stiche {seatName(r.declarer)}</span></div>
-        <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
-        <div class="right"><strong class="def">{r.won ? 'kein' : 'ein'}</strong><span>Stich ist erlaubt</span></div>
+        <div><strong>{r.declarerTricks}</strong><span>{msg.rb_tricks_of({ name: seatName(r.declarer) })}</span></div>
+        <div class="value" class:mine><strong>{r.finalValue}</strong><span>{msg.rb_game_value()}</span></div>
+        <div class="right">
+          <strong class="def">{r.won ? msg.rb_null_none() : msg.rb_null_one()}</strong><span>
+            {msg.rb_null_allowed()}
+          </span>
+        </div>
       </div>
     {/if}
   </div>
@@ -60,16 +66,16 @@
       <dt>
         {gameName(r.game, settings.deck)}
         {#if isNull}{r.announcements.hand ? 'Hand' : ''} {r.announcements.ouvert ? 'Ouvert' : ''}
-        {:else}{r.baseValue} × {r.multiplier} ({matadorText(r.matadors)}, Spiel{r.announcements.hand
+        {:else}{r.baseValue} × {r.multiplier} ({matadorText(r.matadors)}, {msg.rb_game()}{r.announcements.hand
             ? ', Hand'
             : ''}{r.schneider ? ', Schneider' : ''}{r.schwarz ? ', Schwarz' : ''}{r.announcements.schneider
-            ? ', angesagt'
+            ? `, ${msg.rb_announced()}`
             : ''}){/if}
       </dt>
       <dd>{r.gameValue}</dd>
     </div>
     <div>
-      <dt>Gereizt {r.bid} · überreizt</dt>
+      <dt>{msg.rb_bid_overbid({ bid: r.bid })}</dt>
       <dd>{yn(r.overbid)}</dd>
     </div>
     {#if !isNull}<div>
@@ -77,11 +83,11 @@
         <dd>{yn(r.schneider)} · {yn(r.schwarz)}</dd>
       </div>{/if}
     {#if r.kontra !== null}<div>
-        <dt>{r.re ? 'Kontra und Re' : 'Kontra'}</dt>
+        <dt>{r.re ? msg.rb_kontra_re() : 'Kontra'}</dt>
         <dd>× {r.re ? 4 : 2}</dd>
       </div>{/if}
     {#if r.bock > 1}<div>
-        <dt>Bockrunde</dt>
+        <dt>{msg.table_bock_round()}</dt>
         <dd>× {r.bock}</dd>
       </div>{/if}
     {@render list()}
@@ -90,8 +96,8 @@
   <dl class="panel lines">
     {#each r.points as p, i (i)}
       <div class:lost={r.losers.includes(i as 0 | 1 | 2)}>
-        <dt>{seatName(i)}{r.losers.includes(i as 0 | 1 | 2) ? ' verliert' : ''}</dt>
-        <dd>{p} Augen · {r.tricks[i]} {r.tricks[i] === 1 ? 'Stich' : 'Stiche'}</dd>
+        <dt>{r.losers.includes(i as 0 | 1 | 2) ? msg.rb_loses({ name: seatName(i) }) : seatName(i)}</dt>
+        <dd>{msg.rb_ramsch_line({ points: p, n: r.tricks[i] ?? 0 })}</dd>
       </div>
     {/each}
     {#if r.durchmarsch !== null}<div>
@@ -103,7 +109,7 @@
         <dd>× {r.jungfrau + 1}</dd>
       </div>{/if}
     {#if r.bock > 1}<div>
-        <dt>Bockrunde</dt>
+        <dt>{msg.table_bock_round()}</dt>
         <dd>× {r.bock}</dd>
       </div>{/if}
     {@render list()}

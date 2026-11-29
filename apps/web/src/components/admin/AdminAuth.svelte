@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type AdminAuth, type Setting, api } from '../../lib/api';
+  import type { ErrorParams } from '@skat/engine';
+  import { type AdminAuth, type Setting, api, describeError } from '../../lib/api';
+  import { errorText } from '../../lib/errors';
+  import { dateFmt, rich } from '../../lib/i18n.svelte';
+  import { m } from '../../paraglide/messages.js';
   import { copyText, reportError, toasts } from '../../lib/toast.svelte';
   import Button from '../Button.svelte';
   import KeyIcon from '../KeyIcon.svelte';
@@ -29,8 +33,14 @@
   });
   let saving = $state(false);
   let testing = $state(false);
-  let test = $state<{ ok: boolean; error?: string } | null>(null);
-  const when = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  let test = $state<{ ok: boolean; error?: string; params?: ErrorParams; thrown?: unknown } | null>(null);
+  const testError = $derived(
+    test && !test.ok
+      ? test.thrown !== undefined
+        ? describeError(test.thrown)
+        : errorText(test.error, test.params)
+      : '',
+  );
 
   function load(next: AdminAuth) {
     a = next;
@@ -75,7 +85,7 @@
     e.preventDefault();
     saving = true;
     if (await put(Object.fromEntries(dirtyKeys.map((k) => [k, draft[k]])))) {
-      toasts.push('success', 'Anmeldung gesichert');
+      toasts.push('success', m.aa_saved());
       test = null;
     }
     saving = false;
@@ -88,18 +98,18 @@
       clientId: draft.oidcClientId,
       clientSecret: draft.oidcClientSecret || undefined,
     };
-    test = await api<{ ok: boolean; error?: string; testedAt?: number }>('/api/admin/auth/test', body).catch((err) => ({
-      ok: false,
-      error: (err as Error).message,
-    }));
+    test = await api<{ ok: boolean; error?: string; params?: ErrorParams; testedAt?: number }>(
+      '/api/admin/auth/test',
+      body,
+    ).catch((thrown) => ({ ok: false, thrown }));
     if (test.ok && a) a.oidcTestedAt = (test as { testedAt?: number }).testedAt ?? Date.now();
     testing = false;
   }
 </script>
 
 {#snippet lock(s: Setting<unknown>, key: keyof typeof ENV)}
-  {#if locked(s)}<span class="lockmark" title="Aus {ENV[key]}">
-      <LockIcon /><span class="sr-only">aus {ENV[key]}</span>
+  {#if locked(s)}<span class="lockmark" title={m.aa_from_env({ env: ENV[key] })}>
+      <LockIcon /><span class="sr-only">{m.aa_from_env_sr({ env: ENV[key] })}</span>
     </span>{/if}
 {/snippet}
 
@@ -111,7 +121,7 @@
       {#if !locked(s)}<small>{hint}</small>{/if}
     </span>
     {#if locked(s)}
-      <span class="pill" title="Aus {ENV[key]}">{s.value ? 'An' : 'Aus'}<LockIcon /></span>
+      <span class="pill" title={m.aa_from_env({ env: ENV[key] })}>{s.value ? m.aa_on() : m.aa_off()}<LockIcon /></span>
     {:else}
       <input
         class="switch"
@@ -129,7 +139,7 @@
   <label class="field small">
     <span class="field-label">{label}</span>
     {#if locked(s)}
-      <span class="ro" class:mono title="Aus {ENV[key]}" aria-readonly="true">
+      <span class="ro" class:mono title={m.aa_from_env({ env: ENV[key] })} aria-readonly="true">
         <span>{s.value || '—'}</span>{@render lock(s, key)}
       </span>
     {:else}
@@ -137,7 +147,7 @@
         class:mono
         {type}
         bind:value={draft[key]}
-        placeholder={key === 'oidcClientSecret' && s.value ? '•••••••• (gesetzt, leer lassen zum Behalten)' : ''}
+        placeholder={key === 'oidcClientSecret' && s.value ? m.aa_secret_kept() : ''}
         autocomplete="off" />
     {/if}
   </label>
@@ -145,9 +155,9 @@
 
 <div class="auth">
   <header class="head">
-    <h1 class="display">Anmeldung</h1>
+    <h1 class="display">{m.adm_signin()}</h1>
     {#if anyLocked}
-      <p class="envnote"><LockIcon /><span>Werte mit Schloss kommen aus der Server-Konfiguration.</span></p>
+      <p class="envnote"><LockIcon /><span>{m.aa_env_note()}</span></p>
     {/if}
   </header>
 
@@ -160,55 +170,61 @@
               <KeyIcon />
               <strong>OIDC · {provider}</strong>
               {#if a.oidcActive && test?.ok !== false && a.oidcTestedAt}
-                <span class="chip ok">✓ verbunden</span>
+                <span class="chip ok">{m.aa_connected()}</span>
               {:else if test && !test.ok}
-                <span class="chip bad">nicht erreichbar</span>
+                <span class="chip bad">{m.aa_unreachable()}</span>
               {/if}
             </div>
             {#if locked(a.oidcEnabled)}
-              <span class="pill" title="Aus {ENV.oidcEnabled}">{a.oidcEnabled.value ? 'An' : 'Aus'}<LockIcon /></span>
+              <span class="pill" title={m.aa_from_env({ env: ENV.oidcEnabled })}>
+                {a.oidcEnabled.value ? m.aa_on() : m.aa_off()}<LockIcon />
+              </span>
             {:else}
               <input
                 class="switch"
                 type="checkbox"
                 role="switch"
-                aria-label="OIDC-Anmeldung"
+                aria-label={m.aa_oidc_label()}
                 checked={a.oidcEnabled.value}
                 onchange={(e) => toggle('oidcEnabled', e)} />
             {/if}
           </div>
-          {#if a.oidcTestedAt}<small class="tested">zuletzt getestet {when.format(a.oidcTestedAt)}</small>{/if}
-          {#if test && !test.ok}<p class="field-error" role="alert">{test.error}</p>{/if}
+          {#if a.oidcTestedAt}<small class="tested">
+              {m.aa_tested({ when: dateFmt({ dateStyle: 'medium', timeStyle: 'short' }).format(a.oidcTestedAt) })}
+            </small>{/if}
+          {#if test && !test.ok}<p class="field-error" role="alert">{testError}</p>{/if}
 
           <div class="grid">
-            {@render field('oidcProviderName', 'Anbieter', false)}
-            {@render field('oidcClientId', 'Client-ID', true)}
-            {@render field('oidcIssuerUrl', 'Issuer-URL', true)}
-            {@render field('oidcClientSecret', 'Client-Secret', true, 'password')}
+            {@render field('oidcProviderName', m.aa_provider(), false)}
+            {@render field('oidcClientId', m.aa_client_id(), true)}
+            {@render field('oidcIssuerUrl', m.aa_issuer(), true)}
+            {@render field('oidcClientSecret', m.aa_secret(), true, 'password')}
           </div>
           <div class="field small">
-            <span class="field-label" id="redir">Redirect-URI · beim Anbieter eintragen</span>
+            <span class="field-label" id="redir">{m.aa_redirect()}</span>
             <span class="ro copy mono" aria-labelledby="redir">
               <span>{a.redirectUri}</span>
-              <button type="button" onclick={() => copyText(a!.redirectUri, 'Redirect-URI kopiert')}>kopieren</button>
+              <button type="button" onclick={() => copyText(a!.redirectUri, m.aa_redirect_copied())}>
+                {m.aa_copy()}
+              </button>
             </span>
           </div>
-          {@render sw(
-            'oidcAutoCreate',
-            'Unbekannte Nutzer automatisch anlegen',
-            'Aus: nur wer schon ein Konto hat, kommt rein. Zugeordnet wird über die E-Mail-Adresse.',
-          )}
+          {@render sw('oidcAutoCreate', m.aa_autocreate(), m.aa_autocreate_hint())}
           {#if a.oidcAdminClaim}
             <p class="claim">
-              <LockIcon /><span>Admin wird, wessen Konto die Angabe <code>{a.oidcAdminClaim}</code> mitbringt.</span>
+              <LockIcon /><span>
+                {#each rich(m.aa_claim({ claim: '\u0001' }), [a.oidcAdminClaim]) as part, i (i)}{#if part.bold}<code>
+                      {part.text}
+                    </code>{:else}{part.text}{/if}{/each}
+              </span>
             </p>
           {/if}
           <div class="actions">
             <Button onclick={runTest} disabled={testing || !draft.oidcIssuerUrl || !draft.oidcClientId}>
-              {testing ? 'Teste …' : 'Verbindung testen'}
+              {testing ? m.aa_testing() : m.aa_test()}
             </Button>
             {#if dirtyKeys.length}
-              <Button type="submit" variant="primary" disabled={saving}>Änderungen sichern</Button>
+              <Button type="submit" variant="primary" disabled={saving}>{m.admin_save_changes()}</Button>
             {/if}
           </div>
         </form>
@@ -216,16 +232,8 @@
 
       <div class="stack">
         <div class="panel list">
-          {@render sw(
-            'registrationEnabled',
-            'Offene Registrierung',
-            'Aus: nur Admins legen Konten an. Der Tab „Registrieren“ verschwindet.',
-          )}
-          {@render sw(
-            'passwordLoginEnabled',
-            'Anmeldung mit Passwort',
-            `Aus: alle melden sich nur noch über ${provider} an.`,
-          )}
+          {@render sw('registrationEnabled', m.aa_registration(), m.aa_registration_hint())}
+          {@render sw('passwordLoginEnabled', m.aa_password(), m.aa_password_hint({ provider }))}
         </div>
       </div>
     </div>

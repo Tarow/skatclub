@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
   import Disc from './Disc.svelte';
 
@@ -24,7 +25,7 @@
     href: string;
   } = $props();
 
-  const CHIP: Record<Chip, string> = { turn: 'Du bist dran', running: 'läuft', waiting: 'wartet' };
+  const CHIP: Record<Chip, () => string> = { turn: m.card_turn, running: m.card_running, waiting: m.card_waiting };
 </script>
 
 <article class="card">
@@ -33,10 +34,10 @@
       <h3>{name}</h3>
       <p>{meta}</p>
     </div>
-    <span class="chip {chip}">{CHIP[chip]}</span>
+    <span class="chip {chip}">{CHIP[chip]()}</span>
   </div>
   <div class="foot">
-    <span class="seats" role="img" aria-label="{seats.length} besetzt, {free} frei">
+    <span class="seats" role="img" aria-label={m.card_seats_label({ taken: seats.length, free })}>
       {#each seats as s, i (i)}
         <Disc name={s.name} tone={s.you ? 'you' : 'white'} size={30} />
       {/each}

@@ -2,7 +2,8 @@
   import { type Seat, sortHand } from '@skat/engine';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
-  import { POSITION, type TableModel } from './model';
+  import { m as msg } from '../../paraglide/messages.js';
+  import { position, type TableModel } from './model';
 
   let { m, seat, winner = false }: { m: TableModel; seat: Seat; winner?: boolean } = $props();
 
@@ -13,28 +14,31 @@
   const say = $derived(m.lastSay(seat));
   const open = $derived(h.ouvert && h.declarer === seat ? sortHand(h.ouvert, h.game ?? undefined) : null);
   const tricks = $derived(h.tricksWon[seat]);
-  const kontra = $derived(h.kontra === seat ? 'sagt Kontra' : h.re && h.declarer === seat ? 'sagt Re' : null);
+  const kontra = $derived(
+    h.kontra === seat ? msg.seat_says_kontra() : h.re && h.declarer === seat ? msg.seat_says_re() : null,
+  );
   const role = $derived(m.roleOf(seat));
+  const passed = $derived(say === msg.bid_passes());
   const line = $derived.by(() => {
-    if (m.offline(seat)) return 'offline';
-    if (h.phase === 'playing' || h.phase === 'done') return `${role} · ${tricks} ${tricks === 1 ? 'Stich' : 'Stiche'}`;
-    if (turn) return `${role} · ist dran`;
-    return `${role} · wartet`;
+    if (m.offline(seat)) return msg.seat_offline();
+    if (h.phase === 'playing' || h.phase === 'done') return msg.seat_tricks({ role, n: tricks ?? 0 });
+    if (turn) return msg.seat_to_act({ role });
+    return msg.seat_waiting({ role });
   });
 </script>
 
-<div class="seat" role="group" aria-label="{name}, {line}{turn ? ', am Zug' : ''}">
+<div class="seat" role="group" aria-label={turn ? msg.seat_label_turn({ name, line }) : msg.seat_label({ name, line })}>
   <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} offline={m.offline(seat)} />
   <span class="name">{name}</span>
   {#if kontra}
     <span class="chip tomato kontra">{kontra}</span>
-  {:else if say && say !== 'passt'}
+  {:else if say && !passed}
     {#key say}<span class="say">{say}</span>{/key}
   {:else}
-    <span class="line">{say === 'passt' ? `${POSITION[seat]} · passt` : line}</span>
+    <span class="line">{passed ? msg.seat_passed({ position: position(seat) }) : line}</span>
   {/if}
   {#if open}
-    <div class="open" aria-label="Offene Karten von {name}">
+    <div class="open" aria-label={msg.seat_open_cards({ name })}>
       {#each open as c (c)}<PlayingCard card={c} size="xs" />{/each}
     </div>
   {/if}

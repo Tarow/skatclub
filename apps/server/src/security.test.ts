@@ -35,7 +35,7 @@ function socket(cookie: string, origin?: string) {
 describe('hardening', () => {
   it('creates the schema on a fresh database', () => {
     const db = openDb(':memory:');
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
     db.close();
   });
 
@@ -52,7 +52,7 @@ describe('hardening', () => {
       expect((await post('/api/login', { username: 'heinz', password: 'wrong' })).status).toBe(401);
     const blocked = await post('/api/login', { username: 'heinz', password: 'secret123' });
     expect(blocked.status).toBe(429);
-    expect(blocked.body.error).toMatch(/Zu viele/);
+    expect(blocked.body.error).toBe('rate_limited');
     expect((await post('/api/login', { username: 'erna', password: 'wrong' })).status).toBe(401);
   });
 

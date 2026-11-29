@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js';
   import { type Card, rankOf, suitOf } from '@skat/engine';
   import type { CourtRank } from '../lib/courts';
   import { cardName, DECKS, type DeckId } from '../lib/deck';
@@ -96,7 +97,7 @@
   const rank = $derived(card ? rankOf(card) : null);
   const label = $derived(rank ? deck.ranks[rank].label : '');
   const court = $derived(rank === 'J' || rank === 'Q' || rank === 'K');
-  const name = $derived(card ? cardName(card, deck) : 'Verdeckte Karte');
+  const name = $derived(card ? cardName(card, deck) : m.card_face_down());
   // Karo/Schellen tabs are light enough to need ink text
   const tabInk = $derived(suit === 'D' && deck.id === 'french');
 </script>

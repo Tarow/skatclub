@@ -6,3 +6,5 @@ dist/
 .svelte-check/
 .playwright-mcp/
 .claude/worktrees/
+apps/web/src/paraglide/
+apps/web/project.inlang/cache/

@@ -1,18 +1,20 @@
 <script lang="ts">
   import { DEFAULT_SETTINGS, SCORING_MODES, type TableSettings } from '@skat/engine';
-  import { api, type Me } from '../lib/api';
+  import { api, describeError, type Me } from '../lib/api';
+  import { scoringName } from '../lib/scoring';
+  import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
 
   let { me }: { me: Me } = $props();
   let name = $state('');
   let settings = $state<TableSettings>(structuredClone(DEFAULT_SETTINGS));
-  let error = $state<string | null>(null);
+  let error = $state<unknown>(null);
   let busy = $state(false);
 
-  const triggers: { key: keyof TableSettings['bockTriggers']; label: string }[] = [
-    { key: 'sixtySixty', label: '60 : 60' },
-    { key: 'kontraLost', label: 'verlorenes Kontra' },
-    { key: 'value100', label: 'Spielwert ab 100' },
+  const triggers: { key: keyof TableSettings['bockTriggers']; label: () => string }[] = [
+    { key: 'sixtySixty', label: () => '60 : 60' },
+    { key: 'kontraLost', label: m.new_trigger_kontra_lost },
+    { key: 'value100', label: m.new_trigger_value100 },
   ];
 
   async function create(e: SubmitEvent) {
@@ -21,12 +23,12 @@
     busy = true;
     try {
       const { id } = await api<{ id: number }>('/api/tables', {
-        name: name.trim() || `Tisch von ${me.displayName}`,
+        name: name.trim() || m.new_default_name({ name: me.displayName }),
         settings,
       });
       location.hash = `#/table/${id}`;
     } catch (err) {
-      error = (err as Error).message;
+      error = err;
     } finally {
       busy = false;
     }
@@ -35,64 +37,64 @@
 
 <form class="new" onsubmit={create}>
   <div class="head">
-    <a class="back" href="#/">‹ Tische</a>
-    <h1 class="display">Neuer Tisch</h1>
+    <a class="back" href="#/">{m.nav_back_tables()}</a>
+    <h1 class="display">{m.new_title()}</h1>
   </div>
 
   <label class="field name">
-    <span class="field-label">Name des Tisches</span>
-    <input bind:value={name} placeholder="Tisch von {me.displayName}" maxlength="40" />
+    <span class="field-label">{m.new_name()}</span>
+    <input bind:value={name} placeholder={m.new_default_name({ name: me.displayName })} maxlength="40" />
   </label>
 
   <div class="rules-col">
-    <span class="field-label desk-only" aria-hidden="true">Regeln</span>
+    <span class="field-label desk-only" aria-hidden="true">{m.new_rules()}</span>
     <fieldset class="panel rules">
-      <legend class="sr-only">Regeln</legend>
+      <legend class="sr-only">{m.new_rules()}</legend>
       <label class="opt">
-        <span><strong>Ramsch</strong><small>wenn alle passen</small></span>
+        <span><strong>Ramsch</strong><small>{m.new_ramsch_hint()}</small></span>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.ramsch} />
       </label>
       <label class="opt">
-        <span><strong>Bockrunden</strong><small>eine Runde mit doppelten Werten nach besonderen Spielen</small></span>
+        <span><strong>{m.rule_bock_rounds()}</strong><small>{m.new_bock_hint()}</small></span>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.bock} />
       </label>
       {#if settings.bock}
-        <div class="triggers" role="group" aria-label="Bockrunde nach">
-          <span class="field-hint">Bockrunde nach</span>
+        <div class="triggers" role="group" aria-label={m.new_bock_after()}>
+          <span class="field-hint">{m.new_bock_after()}</span>
           <div class="chips">
             {#each triggers as t (t.key)}
               <label class="pick" class:on={settings.bockTriggers[t.key]}>
                 <input type="checkbox" class="sr-only" bind:checked={settings.bockTriggers[t.key]} />
-                {t.label}
+                {t.label()}
               </label>
             {/each}
           </div>
         </div>
       {/if}
       <label class="opt">
-        <span><strong>Kontra & Re</strong><small>verdoppeln, vor der eigenen ersten Karte</small></span>
+        <span><strong>Kontra & Re</strong><small>{m.new_kontra_hint()}</small></span>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.kontra} />
       </label>
     </fieldset>
   </div>
 
   <fieldset class="field scoring">
-    <legend class="field-label">Wertung</legend>
+    <legend class="field-label">{m.new_scoring()}</legend>
     <div class="chips">
       {#each Object.values(SCORING_MODES) as s (s.id)}
         <label class="pick" class:on={settings.scoringMode === s.id}>
           <input type="radio" class="sr-only" name="scoring" value={s.id} bind:group={settings.scoringMode} />
-          {s.name}
+          {scoringName(s.id)}
         </label>
       {/each}
     </div>
   </fieldset>
 
   <div class="submit">
-    {#if error}<p class="field-error" role="alert">{error}</p>{/if}
+    {#if error}<p class="field-error" role="alert">{describeError(error)}</p>{/if}
     <div class="buttons">
-      <span class="desk-only"><Button href="#/" size="lg">Abbrechen</Button></span>
-      <Button type="submit" variant="primary" size="lg" block disabled={busy}>Tisch eröffnen</Button>
+      <span class="desk-only"><Button href="#/" size="lg">{m.cancel()}</Button></span>
+      <Button type="submit" variant="primary" size="lg" block disabled={busy}>{m.lobby_open_table()}</Button>
     </div>
   </div>
 </form>

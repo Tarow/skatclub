@@ -13,6 +13,7 @@ import {
   gameLabel,
   handView,
   newHand,
+  CodedError,
   RuleError,
   rotation,
   SCORING_MODES,
@@ -35,7 +36,7 @@ interface CurrentHand {
   dealerId: number;
 }
 
-export class TableError extends Error {}
+export class TableError extends CodedError {}
 
 interface TableRow {
   id: number;
@@ -152,8 +153,7 @@ export class Table {
 
   leave(userId: number) {
     if (!this.isMember(userId)) return;
-    if (this.handInProgress && this.current!.players.includes(userId))
-      throw new TableError('Du spielst gerade – erst nach dem Spiel verlassen');
+    if (this.handInProgress && this.current!.players.includes(userId)) throw new TableError('leave_while_playing');
     this.db
       .prepare('UPDATE table_members SET left_at = ? WHERE table_id = ? AND user_id = ?')
       .run(Date.now(), this.id, userId);
@@ -171,7 +171,7 @@ export class Table {
 
   setActive(userId: number, active: boolean) {
     const m = this.members.find((x) => x.userId === userId);
-    if (!m) throw new TableError('Kein Mitglied');
+    if (!m) throw new TableError('not_member');
     m.active = active;
     this.db
       .prepare('UPDATE table_members SET active = ? WHERE table_id = ? AND user_id = ?')
@@ -207,21 +207,21 @@ export class Table {
   }
 
   start(userId: number) {
-    if (userId !== this.hostId) throw new TableError('Nur der Gastgeber kann starten');
-    if (this.current) throw new TableError('Spiel läuft bereits');
+    if (userId !== this.hostId) throw new TableError('host_only_start');
+    if (this.current) throw new TableError('game_running');
     this.deal();
   }
 
   nextHand(userId: number) {
-    if (!this.isMember(userId)) throw new TableError('Kein Mitglied');
-    if (!this.current || this.current.state.phase !== 'done') throw new TableError('Spiel läuft noch');
+    if (!this.isMember(userId)) throw new TableError('not_member');
+    if (!this.current || this.current.state.phase !== 'done') throw new TableError('game_not_done');
     this.deal();
   }
 
   /** Host can throw away the running hand (e.g. a player vanished); it is re-dealt by the same dealer. */
   abort(userId: number) {
-    if (userId !== this.hostId) throw new TableError('Nur der Gastgeber kann abbrechen');
-    if (!this.handInProgress) throw new TableError('Kein laufendes Spiel');
+    if (userId !== this.hostId) throw new TableError('host_only_abort');
+    if (!this.handInProgress) throw new TableError('no_game_running');
     this.dealerId = this.previousDealer;
     this.deal();
   }
@@ -230,7 +230,7 @@ export class Table {
 
   private deal(seed = randomInt(2 ** 31)) {
     const active = this.available();
-    if (active.length < 3) throw new TableError('Mindestens 3 anwesende Spieler nötig');
+    if (active.length < 3) throw new TableError('need_three_players');
     this.redealAt = null;
     this.previousDealer = this.dealerId;
     let dealerIdx = 0;
@@ -261,13 +261,13 @@ export class Table {
 
   act(userId: number, action: Action) {
     const cur = this.current;
-    if (!cur) throw new TableError('Kein laufendes Spiel');
+    if (!cur) throw new TableError('no_game_running');
     const seat = cur.players.indexOf(userId);
-    if (seat < 0) throw new TableError('Du spielst in dieser Runde nicht');
+    if (seat < 0) throw new TableError('not_playing_this_round');
     try {
       cur.state = apply(cur.state, seat as Seat, action);
     } catch (e) {
-      if (e instanceof RuleError) throw new TableError(e.message);
+      if (e instanceof RuleError) throw new TableError(e.code, e.params);
       throw e;
     }
     if (cur.state.phase === 'done') this.finishHand();

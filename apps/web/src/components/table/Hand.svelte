@@ -5,6 +5,8 @@
   import { motion } from '../../lib/cardMotion';
   import { settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+
   import PlayingCard from '../PlayingCard.svelte';
   import type { TableModel } from './model';
 
@@ -45,7 +47,7 @@
   class="hand"
   bind:clientWidth={width}
   role="group"
-  aria-label="Deine Karten"
+  aria-label={msg.hand_label()}
   style="--cw:{cw}px; grid-template-columns:{cols}">
   {#each cards as c, i (c)}
     <div

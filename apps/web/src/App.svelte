@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
+  import { reconcileAccountLocale } from './lib/i18n.svelte';
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
   import AppShell from './components/AppShell.svelte';
@@ -31,7 +32,13 @@
 
   function loadMe() {
     return api<Me>('/api/me')
-      .then((u) => (me = u))
+      .then((u) => {
+        me = u;
+        // the account follows the person across devices, unless they just picked a language while signed out
+        const save = reconcileAccountLocale(u.locale);
+        // a pending one-time password blocks account changes; the next load stores it
+        if (save && !u.mustChangePassword) api('/api/account', { locale: save }, 'PATCH').catch(() => {});
+      })
       .catch(() => (me = null));
   }
 

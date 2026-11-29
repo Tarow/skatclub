@@ -166,8 +166,8 @@ describe('bidding', () => {
 
   it('rejects out-of-turn actions', () => {
     const s = newHand(7, CFG, 0);
-    expect(() => act(s, 0, { type: 'bid', value: 18 })).toThrow('Du bist nicht dran');
-    expect(() => act(s, 1, { type: 'bid', value: 19 })).toThrow('Ungültiger Reizwert');
+    expect(() => act(s, 0, { type: 'bid', value: 18 })).toThrow(expect.objectContaining({ code: 'not_your_turn' }));
+    expect(() => act(s, 1, { type: 'bid', value: 19 })).toThrow(expect.objectContaining({ code: 'invalid_bid' }));
   });
 });
 

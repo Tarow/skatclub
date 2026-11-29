@@ -1,0 +1,52 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "lobby_title": "Tische",
+  "lobby_mine": "Deine Tische",
+  "lobby_mine_hint": "du sitzt mit am Tisch",
+  "lobby_free": "Freie Plätze",
+  "lobby_free_hint": "du kannst beitreten",
+  "lobby_running": "Laufen gerade",
+  "lobby_running_hint": "du kannst zuschauen",
+  "lobby_seats_free": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Platz frei",
+        "nPlural=*": "{n} Plätze frei"
+      }
+    }
+  ],
+  "lobby_present_of": "{n} von {min} da",
+  "lobby_present_ready": "{n} da · bereit zum Start",
+  "lobby_you_invite": "Du lädst ein · {presence}",
+  "lobby_host_invites": "{name} lädt ein · {presence}",
+  "lobby_waiting_room": "Warteraum",
+  "lobby_join": "Beitreten",
+  "lobby_watch": "Zuschauen",
+  "lobby_continue": "Weiterspielen",
+  "lobby_stats_label": "Deine Statistik, {name}",
+  "lobby_join_code": "Mit Code beitreten",
+  "lobby_open_table": "Tisch eröffnen",
+  "lobby_empty_title": "Noch kein Tisch offen",
+  "lobby_empty_text": "Eröffne einen Tisch und teile den Link mit deiner Runde. Ab drei Leuten geht es los.",
+  "lobby_code": "Code",
+  "lobby_table_number": "Tischnummer",
+  "lobby_code_placeholder": "z. B. 12",
+  "lobby_code_hint": "Die Nummer steht im Warteraum des Tisches.",
+  "card_turn": "Du bist dran",
+  "card_running": "läuft",
+  "card_waiting": "wartet",
+  "card_seats_label": "{taken} besetzt, {free} frei",
+  "new_default_name": "Tisch von {name}",
+  "new_title": "Neuer Tisch",
+  "new_name": "Name des Tisches",
+  "new_rules": "Regeln",
+  "new_ramsch_hint": "wenn alle passen",
+  "new_bock_hint": "eine Runde mit doppelten Werten nach besonderen Spielen",
+  "new_bock_after": "Bockrunde nach",
+  "new_trigger_kontra_lost": "verlorenes Kontra",
+  "new_trigger_value100": "Spielwert ab 100",
+  "new_kontra_hint": "verdoppeln, vor der eigenen ersten Karte",
+  "new_scoring": "Wertung"
+}

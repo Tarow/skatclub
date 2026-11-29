@@ -9,6 +9,8 @@ import {
   type ServerMessage,
   type TableSettings,
   DEFAULT_SETTINGS,
+  LOCALES,
+  errorBody,
   isCard,
   SCORING_MODES,
   SUITS,
@@ -72,7 +74,7 @@ const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setActive'), active: z.boolean() }),
   z.object({ type: z.literal('action'), action }),
 ]);
-const registration = z.object({ username, email, password: newPassword });
+const registration = z.object({ username, email, password: newPassword, locale: z.enum(LOCALES).optional() });
 const credentials = z.object({ username: z.string().trim().min(1).max(24), password: z.string().min(1).max(200) });
 const settingsSchema: z.ZodType<TableSettings> = z.object({
   ramsch: z.boolean(),
@@ -99,7 +101,7 @@ const WS_MAX_MESSAGES = 100;
 const WS_UNAUTHORIZED = 4001;
 const WS_FORBIDDEN_ORIGIN = 4003;
 
-const tooMany = { statusCode: 429, error: 'Zu viele Versuche. Bitte warte einen Moment.' };
+const tooMany = { statusCode: 429, error: 'rate_limited' };
 
 export interface AppOptions {
   dbPath: string;
@@ -140,11 +142,11 @@ export async function buildApp(opts: AppOptions) {
     requireUser(req, reply, o) {
       const u = currentUser(req);
       if (!u) {
-        reply.code(401).send({ error: 'Nicht angemeldet' });
+        reply.code(401).send(errorBody('not_signed_in'));
         return null;
       }
       if (u.mustChangePassword && !o?.allowPendingPassword) {
-        reply.code(403).send({ error: 'Bitte zuerst ein eigenes Passwort setzen' });
+        reply.code(403).send(errorBody('must_set_password'));
         return null;
       }
       return u;
@@ -152,7 +154,7 @@ export async function buildApp(opts: AppOptions) {
     requireAdmin(req, reply) {
       const u = ctx.requireUser(req, reply);
       if (u && !u.isAdmin) {
-        reply.code(403).send({ error: 'Nur für Admins' });
+        reply.code(403).send(errorBody('admin_only'));
         return null;
       }
       return u;
@@ -203,12 +205,11 @@ export async function buildApp(opts: AppOptions) {
     // registration creates password accounts, so it closes together with password login
     const s = settings();
     if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
-      return reply.code(403).send({ error: 'Registrierung ist geschlossen. Frag den Admin deiner Runde.' });
+      return reply.code(403).send(errorBody('registration_closed'));
     const p = registration.safeParse(req.body);
-    if (!p.success)
-      return reply.code(400).send({ error: 'Ungültiger Name, E-Mail-Adresse oder Passwort (min. 8 Zeichen)' });
-    const USERNAME_TAKEN = { error: 'Diesen Namen gibt es schon' };
-    const EMAIL_TAKEN = { error: 'Diese E-Mail-Adresse gibt es schon' };
+    if (!p.success) return reply.code(400).send(errorBody('invalid_registration'));
+    const USERNAME_TAKEN = errorBody('username_taken');
+    const EMAIL_TAKEN = errorBody('email_taken');
     if (usernameTaken(db, p.data.username)) return reply.code(409).send(USERNAME_TAKEN);
     if (emailTaken(db, p.data.email)) return reply.code(409).send(EMAIL_TAKEN);
     const hash = await hashPassword(p.data.password);
@@ -217,9 +218,9 @@ export async function buildApp(opts: AppOptions) {
     try {
       const res = db
         .prepare(
-          'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, locale, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         )
-        .run(p.data.username, p.data.username, p.data.email, hash, now, now);
+        .run(p.data.username, p.data.username, p.data.email, hash, now, p.data.locale ?? null, now);
       id = Number(res.lastInsertRowid);
     } catch (e) {
       const col = uniqueViolation(e);
@@ -238,15 +239,14 @@ export async function buildApp(opts: AppOptions) {
   const loginLimit = { max: 10, timeWindow: '15 minutes', hook: 'preHandler' as const, keyGenerator: loginKey };
 
   app.post('/api/login', { config: { rateLimit: loginLimit } }, async (req, reply) => {
-    if (!settings().passwordLoginEnabled.value)
-      return reply.code(403).send({ error: 'Anmeldung mit Passwort ist ausgeschaltet' });
+    if (!settings().passwordLoginEnabled.value) return reply.code(403).send(errorBody('password_login_disabled'));
     const p = credentials.safeParse(req.body);
-    if (!p.success) return reply.code(401).send({ error: 'Name oder Passwort falsch' });
+    if (!p.success) return reply.code(401).send(errorBody('wrong_credentials'));
     const row = db
       .prepare('SELECT id, username, password_hash FROM users WHERE username = ? AND deleted_at IS NULL')
       .get(p.data.username) as { id: number; username: string; password_hash: string | null } | undefined;
     if (!(await verifyPassword(p.data.password, row?.password_hash)) || !row)
-      return reply.code(401).send({ error: 'Name oder Passwort falsch' });
+      return reply.code(401).send(errorBody('wrong_credentials'));
     ctx.setSession(reply, row.id);
     return { id: row.id, username: row.username };
   });
@@ -273,7 +273,7 @@ export async function buildApp(opts: AppOptions) {
     const u = requireUser(req, reply);
     if (!u) return reply;
     const p = createTable.safeParse(req.body);
-    if (!p.success) return reply.code(400).send({ error: 'Ungültige Eingabe' });
+    if (!p.success) return reply.code(400).send(errorBody('invalid_input'));
     const t = manager.create(u.id, u.displayName, p.data.name, p.data.settings ?? DEFAULT_SETTINGS);
     return { id: t.id };
   });
@@ -285,7 +285,7 @@ export async function buildApp(opts: AppOptions) {
     const row = db
       .prepare('SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?')
       .get(+id, +no) as { record_json: string; result_json: string } | undefined;
-    if (!row) return reply.code(404).send({ error: 'Nicht gefunden' });
+    if (!row) return reply.code(404).send(errorBody('not_found'));
     return { record: JSON.parse(row.record_json), result: JSON.parse(row.result_json) };
   });
 
@@ -295,7 +295,7 @@ export async function buildApp(opts: AppOptions) {
     const user = db
       .prepare(`SELECT u.id, ${nameSql('u')} AS username, u.created_at AS createdAt FROM users u WHERE u.id = ?`)
       .get(id);
-    if (!user) return reply.code(404).send({ error: 'Nicht gefunden' });
+    if (!user) return reply.code(404).send(errorBody('not_found'));
     const summary = db
       .prepare(
         `SELECT
@@ -356,9 +356,8 @@ export async function buildApp(opts: AppOptions) {
       timers.delete(t);
       const offline = t.redealIfDue();
       if (offline) {
-        const names = offline.map((id) => t.nameOf(id)).join(', ');
-        const message = `${names} ${offline.length > 1 ? 'sind' : 'ist'} offline. Es wurde ohne ${offline.length > 1 ? 'sie' : names} neu gegeben.`;
-        for (const c of conns) if (c.table === t) send(c, { type: 'notice', message });
+        const names = offline.map((id) => t.nameOf(id));
+        for (const c of conns) if (c.table === t) send(c, { type: 'redealt', offline: names });
       }
       refresh(t);
     };
@@ -372,7 +371,7 @@ export async function buildApp(opts: AppOptions) {
   const handle = (c: Conn, msg: ClientMessage) => {
     if (msg.type === 'join') {
       const t = manager.get(msg.tableId);
-      if (!t || t.closed) throw new TableError('Tisch nicht gefunden');
+      if (!t || t.closed) throw new TableError('table_not_found');
       const prev = c.table;
       c.table = t;
       attach(t);
@@ -382,7 +381,7 @@ export async function buildApp(opts: AppOptions) {
       return;
     }
     const t = c.table;
-    if (!t) throw new TableError('Keinem Tisch beigetreten');
+    if (!t) throw new TableError('not_joined');
     switch (msg.type) {
       case 'leave':
         t.leave(c.user.id);
@@ -449,17 +448,17 @@ export async function buildApp(opts: AppOptions) {
       try {
         parsed = JSON.parse(String(raw));
       } catch {
-        return send(c, { type: 'error', message: 'Ungültige Nachricht' });
+        return send(c, { type: 'error', code: 'invalid_message' });
       }
       const p = clientMessage.safeParse(parsed);
-      if (!p.success) return send(c, { type: 'error', message: 'Ungültige Nachricht' });
+      if (!p.success) return send(c, { type: 'error', code: 'invalid_message' });
       try {
         handle(c, p.data);
       } catch (e) {
-        if (e instanceof TableError) send(c, { type: 'error', message: e.message });
+        if (e instanceof TableError) send(c, { type: 'error', code: e.code, params: e.params });
         else {
           app.log.error(e);
-          send(c, { type: 'error', message: 'Serverfehler' });
+          send(c, { type: 'error', code: 'server_error' });
         }
       }
     });
@@ -472,7 +471,7 @@ export async function buildApp(opts: AppOptions) {
   if (opts.staticDir) {
     await app.register(fastifyStatic, { root: opts.staticDir });
     app.setNotFoundHandler((req, reply) =>
-      req.url.startsWith('/api') ? reply.code(404).send({ error: 'Not found' }) : reply.sendFile('index.html'),
+      req.url.startsWith('/api') ? reply.code(404).send(errorBody('not_found')) : reply.sendFile('index.html'),
     );
   }
 

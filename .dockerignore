@@ -10,3 +10,5 @@
 .playwright-mcp
 Dockerfile
 compose.yaml
+apps/web/src/paraglide
+apps/web/project.inlang/cache

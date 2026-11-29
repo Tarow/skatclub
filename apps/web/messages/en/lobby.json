@@ -1,0 +1,52 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "lobby_title": "Tables",
+  "lobby_mine": "Your tables",
+  "lobby_mine_hint": "you have a seat",
+  "lobby_free": "Free seats",
+  "lobby_free_hint": "you can join",
+  "lobby_running": "Playing now",
+  "lobby_running_hint": "you can watch",
+  "lobby_seats_free": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} seat free",
+        "nPlural=*": "{n} seats free"
+      }
+    }
+  ],
+  "lobby_present_of": "{n} of {min} here",
+  "lobby_present_ready": "{n} here · ready to start",
+  "lobby_you_invite": "You're inviting · {presence}",
+  "lobby_host_invites": "{name} is inviting · {presence}",
+  "lobby_waiting_room": "Waiting room",
+  "lobby_join": "Join",
+  "lobby_watch": "Watch",
+  "lobby_continue": "Continue",
+  "lobby_stats_label": "Your statistics, {name}",
+  "lobby_join_code": "Join with code",
+  "lobby_open_table": "Open a table",
+  "lobby_empty_title": "No table open yet",
+  "lobby_empty_text": "Open a table and share the link with your group. You can start with three people.",
+  "lobby_code": "Code",
+  "lobby_table_number": "Table number",
+  "lobby_code_placeholder": "e.g. 12",
+  "lobby_code_hint": "The number is shown in the table's waiting room.",
+  "card_turn": "Your turn",
+  "card_running": "playing",
+  "card_waiting": "waiting",
+  "card_seats_label": "{taken} taken, {free} free",
+  "new_default_name": "{name}'s table",
+  "new_title": "New table",
+  "new_name": "Table name",
+  "new_rules": "Rules",
+  "new_ramsch_hint": "when everyone passes",
+  "new_bock_hint": "a round with double values after special games",
+  "new_bock_after": "Bock round after",
+  "new_trigger_kontra_lost": "lost Kontra",
+  "new_trigger_value100": "game value of 100 or more",
+  "new_kontra_hint": "double, before your own first card",
+  "new_scoring": "Scoring"
+}

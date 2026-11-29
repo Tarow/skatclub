@@ -1,3 +1,4 @@
+import type { ErrorCode, ErrorParams } from './errors.ts';
 import type { Action, HandResult } from './hand.ts';
 import type { TableSettings } from './table.ts';
 import type { HandView } from './view.ts';
@@ -70,6 +71,10 @@ export type ClientMessage =
 
 export type ServerMessage =
   | { type: 'table'; table: TableView }
-  | { type: 'error'; message: string }
+  | { type: 'error'; code: ErrorCode; params?: ErrorParams }
   | { type: 'left' }
-  | { type: 'notice'; message: string };
+  | { type: 'redealt'; offline: string[] };
+
+/** languages the web app offers; an account without a stored one has none yet */
+export const LOCALES = ['de', 'en'] as const;
+export type LocaleId = (typeof LOCALES)[number];

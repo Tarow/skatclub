@@ -1,3 +1,4 @@
+import { DELETED_MARK } from '@skat/engine';
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { DB } from './db.ts';
@@ -11,7 +12,7 @@ export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
 
 /** SQL for the name shown in games and stats; deleted accounts keep their history under a marked name */
 export const nameSql = (alias: string) =>
-  `CASE WHEN ${alias}.deleted_at IS NULL THEN ${alias}.display_name ELSE ${alias}.display_name || ' (gelöscht)' END`;
+  `CASE WHEN ${alias}.deleted_at IS NULL THEN ${alias}.display_name ELSE ${alias}.display_name || '${DELETED_MARK}' END`;
 
 export interface User {
   id: number;

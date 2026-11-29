@@ -3,6 +3,8 @@
   import { api } from '../../lib/api';
   import { TONE_VAR, initial } from '../../lib/seats';
   import { toasts } from '../../lib/toast.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import { contractName, type TableModel } from './model';
@@ -35,9 +37,11 @@
   const nameAt = (s: number) => m.nameOf(row.players[s]);
   const declId = $derived(r.kind === 'game' ? row.players[r.declarer]! : null);
   const headline = $derived.by(() => {
-    if (r.kind === 'passed') return 'Eingepasst';
-    if (r.kind === 'ramsch') return r.durchmarsch !== null ? `Durchmarsch ${nameAt(r.durchmarsch)}` : 'Ramsch';
-    return `${nameAt(r.declarer)} ${r.won ? 'gewinnt' : 'verliert'}`;
+    if (r.kind === 'passed') return msg.res_passed();
+    if (r.kind === 'ramsch')
+      return r.durchmarsch !== null ? msg.gr_durchmarsch({ name: nameAt(r.durchmarsch) }) : 'Ramsch';
+    const name = nameAt(r.declarer);
+    return r.won ? msg.res_player_wins({ name }) : msg.res_player_loses({ name });
   });
   const listed = $derived(Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })));
   const href = (n: number) => `#/table/${m.t.id}/liste/${n}`;
@@ -48,19 +52,19 @@
 
 <article class="report">
   <div class="nav">
-    <a class="pill back" href="#/table/{m.t.id}/liste">‹ Liste</a>
-    <strong>Spiel {row.handNo}</strong>
+    <a class="pill back" href="#/table/{m.t.id}/liste">{msg.gr_back()}</a>
+    <strong>{msg.table_game_no({ n: row.handNo })}</strong>
     <span class="arrows">
-      <a class="round" href={prev ? href(prev) : undefined} aria-label="Vorheriges Spiel" aria-disabled={!prev}>‹</a>
-      <a class="round" href={next ? href(next) : undefined} aria-label="Nächstes Spiel" aria-disabled={!next}>›</a>
+      <a class="round" href={prev ? href(prev) : undefined} aria-label={msg.gr_prev()} aria-disabled={!prev}>‹</a>
+      <a class="round" href={next ? href(next) : undefined} aria-label={msg.res_next_game()} aria-disabled={!next}>›</a>
     </span>
   </div>
 
   <header class="on-cobalt">
     <div class="chips">
-      {#if row.bock}<span class="chip outline">Bockrunde</span>{/if}
-      {#if r.kind === 'game'}<span class="chip outline">gereizt {r.bid}</span>{/if}
-      <span class="chip outline">{m.nameOf(row.dealer)} gibt</span>
+      {#if row.bock}<span class="chip outline">{msg.table_bock_round()}</span>{/if}
+      {#if r.kind === 'game'}<span class="chip outline">{msg.table_bid_at({ bid: r.bid })}</span>{/if}
+      <span class="chip outline">{msg.sitout_deals({ name: m.nameOf(row.dealer) })}</span>
     </div>
     <h2 class="display">{headline}</h2>
     {#if r.kind === 'game'}<p>{contractName(r.game, r.announcements)}</p>{/if}
@@ -70,9 +74,9 @@
     <div class="panel vs">
       <span class="side">
         <Disc name={m.nameOf(declId)} tone={m.toneOf(declId)} size={40} />
-        <span><strong>{m.nameOf(declId)}</strong><small>Alleinspieler</small></span>
+        <span><strong>{m.nameOf(declId)}</strong><small>{msg.role_declarer()}</small></span>
       </span>
-      <span class="gegen">gegen</span>
+      <span class="gegen">{msg.gr_versus()}</span>
       <span class="side">
         <span class="stack">
           {#each row.players.filter((p) => p !== declId) as p (p)}<Disc
@@ -86,7 +90,7 @@
               .filter((p) => p !== declId)
               .map((p) => m.nameOf(p))
               .join(' & ')}
-          </strong><small>Gegenspieler</small>
+          </strong><small>{msg.role_defender()}</small>
         </span>
       </span>
     </div>
@@ -99,14 +103,14 @@
   {#if record}
     <div class="panel skat">
       <div>
-        <span>Im Skat</span>
+        <span>{msg.res_in_skat()}</span>
         <div class="cards">
           {#each record.initial.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
         </div>
       </div>
       {#if record.discarded}
         <div>
-          <span>Gedrückt</span>
+          <span>{msg.res_discarded()}</span>
           <div class="cards">
             {#each record.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
           </div>
@@ -116,16 +120,17 @@
 
     {#if record.tricks.length}
       <div class="tricks-head">
-        <h3>Alle Stiche</h3>
+        <h3>{msg.gr_all_tricks()}</h3>
         {#if r.kind === 'game'}<span>
-            {nameAt(r.declarer)}
-            {declTricks} · Gegner {record.tricks.length - declTricks}
+            {msg.gr_trick_split({ name: nameAt(r.declarer), a: declTricks, b: record.tricks.length - declTricks })}
           </span>{/if}
       </div>
       <ol class="tricks">
         {#each record.tricks as t, i (i)}
           <li class:decl={r.kind === 'game' && t.winner === r.declarer}>
-            <div class="th"><span>Stich {i + 1}</span><span>{nameAt(t.winner)} +{t.points}</span></div>
+            <div class="th">
+              <span>{msg.gr_trick_no({ n: i + 1 })}</span><span>{nameAt(t.winner)} +{t.points}</span>
+            </div>
             <div class="tc">
               {#each t.cards as c (c.card)}
                 {@const id = record.players[c.seat as Seat]!}

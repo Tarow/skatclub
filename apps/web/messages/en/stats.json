@@ -1,0 +1,35 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "st_title": "Statistics",
+  "st_since": [
+    {
+      "declarations": ["input n", "input date", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "Member since {date} · at {n} table",
+        "nPlural=*": "Member since {date} · at {n} tables"
+      }
+    }
+  ],
+  "st_hands": "games played",
+  "st_decl_won": "won as declarer",
+  "st_decl_games": "played as declarer",
+  "st_avg_points": "Ø card points as declarer",
+  "st_favorites": "Favourite games",
+  "st_share_won": "share · won",
+  "st_no_decl": "No game as declarer yet.",
+  "st_last10": "Last 10 own games",
+  "st_legend": "● won ✕ lost",
+  "st_game_won": "{game} won",
+  "st_game_lost": "{game} lost",
+  "st_no_own": "No own games yet.",
+  "st_more": "More figures",
+  "st_balance": "Score sheet balance",
+  "st_def_won": "Won as defender",
+  "st_kontra": "Kontra given",
+  "st_ramsch": "Ramsch played · lost",
+  "st_worst": "Most expensive game",
+  "st_recent": "Recent games",
+  "st_none": "No games yet. Sit down at a {link}.",
+  "st_none_link": "table"
+}

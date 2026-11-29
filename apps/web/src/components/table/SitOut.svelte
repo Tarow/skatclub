@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m as msg } from '../../paraglide/messages.js';
   import Disc from '../Disc.svelte';
   import type { TableModel } from './model';
 
@@ -6,9 +7,18 @@
 </script>
 
 {#each m.sittingOut as x (x.userId)}
+  {@const you = x.userId === m.me.id}
   <div class="out">
     <Disc name={x.name} size={36} out />
-    <span>{x.userId === m.me.id ? 'Du' : x.name}{m.t.dealer === x.userId ? ' gibt' : ''}<br />setzt aus</span>
+    <span>
+      {m.t.dealer === x.userId
+        ? you
+          ? msg.sitout_you_deal()
+          : msg.sitout_deals({ name: x.name })
+        : you
+          ? msg.seat_you()
+          : x.name}<br />{you ? msg.sitout_you_out() : msg.sitout_out()}
+    </span>
   </div>
 {/each}
 

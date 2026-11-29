@@ -2,6 +2,8 @@
   import { fade, fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
   import { socket } from '../../lib/socket.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
@@ -21,16 +23,17 @@
 
   const tone = $derived(r.kind !== 'game' ? 'neutral' : !r.won ? 'lost' : iAmDeclarer ? 'mine' : 'won');
   const headline = $derived.by(() => {
-    if (r.kind === 'passed') return 'Eingepasst';
+    if (r.kind === 'passed') return msg.res_passed();
     if (r.kind === 'ramsch') return r.durchmarsch !== null ? 'Durchmarsch' : 'Ramsch';
-    const who = iAmDeclarer ? 'Du' : nameAt(r.declarer);
-    return `${who} ${r.won ? (iAmDeclarer ? 'gewinnst' : 'gewinnt') : iAmDeclarer ? 'verlierst' : 'verliert'}`;
+    if (iAmDeclarer) return r.won ? msg.res_you_win() : msg.res_you_lose();
+    const name = nameAt(r.declarer);
+    return r.won ? msg.res_player_wins({ name }) : msg.res_player_loses({ name });
   });
   const kicker = $derived.by(() => {
-    const no = `Spiel ${t.handNo}`;
+    const no = msg.table_game_no({ n: t.handNo });
     if (r.kind !== 'game' || !iPlayed) return no;
     if (iAmDeclarer) return no;
-    return `${no} · ${r.won ? 'ihr habt verloren' : 'ihr habt gewonnen'}`;
+    return `${no} · ${r.won ? msg.res_team_lost() : msg.res_team_won()}`;
   });
   const listed = $derived(row ? Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })) : []);
   const totals = $derived(t.members.map((x) => ({ x, v: t.totals[x.userId] ?? 0, d: row?.deltas[x.userId] })));
@@ -55,7 +58,7 @@
           {#if r.game.kind !== 'null'}<span class="tag">{matadorText(r.matadors)}</span>{/if}
         </div>
       {:else if r.kind === 'passed'}
-        <p class="sub">Alle haben gepasst. Es wird neu gegeben.</p>
+        <p class="sub">{msg.res_all_passed()}</p>
       {/if}
     </header>
 
@@ -67,14 +70,14 @@
       {#if h.reveal && r.kind !== 'passed'}
         <div class="panel skat">
           <div>
-            <span>Im Skat</span>
+            <span>{msg.res_in_skat()}</span>
             <div class="cards">
               {#each h.reveal.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
             </div>
           </div>
           {#if h.reveal.discarded}
             <div>
-              <span>Gedrückt</span>
+              <span>{msg.res_discarded()}</span>
               <div class="cards">
                 {#each h.reveal.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
               </div>
@@ -83,9 +86,9 @@
         </div>
       {/if}
 
-      <ul class="totals" aria-label="Stand auf der Liste">
+      <ul class="totals" aria-label={msg.res_standings()}>
         <li class="totals-head" aria-hidden="true">
-          <strong>Stand auf der Liste</strong><span>nach Spiel {t.handNo}</span>
+          <strong>{msg.res_standings()}</strong><span>{msg.res_after_game({ n: t.handNo })}</span>
         </li>
         {#each totals as { x, v, d } (x.userId)}
           <li>
@@ -94,7 +97,7 @@
               <b>{v}</b>
             </span>
             <span class="who" class:strong={d !== undefined}>
-              {x.userId === m.me.id ? 'Du' : x.name}{d !== undefined ? ` ${d}` : ''}
+              {x.userId === m.me.id ? msg.seat_you() : x.name}{d !== undefined ? ` ${d}` : ''}
             </span>
           </li>
         {/each}
@@ -104,10 +107,10 @@
     <footer>
       {#if m.myMember}
         <Button variant="primary" size="lg" block onclick={() => socket.send({ type: 'nextHand' })}>
-          Nächstes Spiel
+          {msg.res_next_game()}
         </Button>
       {:else}
-        <p class="sub">Die Runde startet das nächste Spiel.</p>
+        <p class="sub">{msg.res_group_starts()}</p>
       {/if}
     </footer>
   </div>

@@ -1,7 +1,10 @@
 <script lang="ts">
-  import { SCORING_MODES, type ScoreRow } from '@skat/engine';
+  import type { ScoreRow } from '@skat/engine';
+  import { listNames } from '../../lib/i18n.svelte';
+  import { scoringName } from '../../lib/scoring';
   import { TONE_VAR, initial } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import GameReport from './GameReport.svelte';
@@ -13,11 +16,11 @@
   const t = $derived(m.t);
   type Filter = 'all' | 'lost' | 'bock' | 'mine';
   let filter = $state<Filter>('all');
-  const FILTERS: { id: Filter; label: string }[] = [
-    { id: 'all', label: 'Alle' },
-    { id: 'lost', label: 'Verloren' },
-    { id: 'bock', label: 'Bock' },
-    { id: 'mine', label: 'Meine Spiele' },
+  const FILTERS: { id: Filter; label: () => string }[] = [
+    { id: 'all', label: msg.li_filter_all },
+    { id: 'lost', label: msg.li_filter_lost },
+    { id: 'bock', label: msg.li_filter_bock },
+    { id: 'mine', label: msg.li_filter_mine },
   ];
 
   // every member who ever appears on the sheet gets a column
@@ -50,28 +53,44 @@
     const r = row.result;
     const others = (ex: number | null) => row.players.filter((p) => p !== ex).map((p) => m.nameOf(p));
     if (r.kind === 'passed')
-      return { who: null, title: 'Eingepasst', meta: 'alle haben gepasst', ann: '–', value: '–', res: '' };
+      return {
+        who: null,
+        title: msg.res_passed(),
+        meta: msg.li_all_passed_meta(),
+        ann: '–',
+        value: '–',
+        res: '',
+        lost: false,
+      };
     if (r.kind === 'ramsch') {
       const losers = r.losers.map((s) => m.nameOf(row.players[s]));
       return {
         who: null,
         title: 'Ramsch',
-        meta: `${losers.join(' & ')} verliert mit ${r.points[r.losers[0]!]} Augen`,
+        meta: msg.li_ramsch_meta({
+          names: listNames(losers),
+          count: losers.length,
+          points: r.points[r.losers[0]!] ?? 0,
+        }),
         ann: r.durchmarsch !== null ? 'Durchmarsch' : '–',
         value: r.loss,
-        res: 'verloren',
+        res: msg.li_lost(),
+        lost: true,
       };
     }
     const d = row.players[r.declarer]!;
-    const ann = [r.kontra !== null && 'Kontra', r.re && 'Re', r.overbid && 'überreizt'].filter(Boolean).join(' · ');
+    const ann = [r.kontra !== null && 'Kontra', r.re && 'Re', r.overbid && msg.li_overbid()]
+      .filter(Boolean)
+      .join(' · ');
     const mat = r.game.kind === 'null' ? '' : ` ${matadorText(r.matadors)}`;
     return {
       who: d,
       title: `${m.nameOf(d)} · ${contractName(r.game, r.announcements)}${mat}`,
-      meta: `gegen ${others(d).join(' & ')}${ann ? ` · ${ann}` : ''}`,
+      meta: `${msg.li_versus({ names: listNames(others(d)) })}${ann ? ` · ${ann}` : ''}`,
       ann: ann || '–',
       value: r.finalValue,
-      res: r.won ? 'gewonnen' : 'verloren',
+      res: r.won ? msg.li_won() : msg.li_lost(),
+      lost: !r.won,
     };
   }
   const losses = (id: number) =>
@@ -82,11 +101,12 @@
     }).length;
   function role(id: number, active: boolean, online: boolean) {
     const parts: string[] = [];
-    if (m.running && t.dealer === id) parts.push('gibt');
-    if (m.running && t.players.includes(id)) parts.push('spielt');
-    if (!parts.length) parts.push(!active ? 'macht Pause' : m.running ? 'schaut zu' : 'bereit');
-    else if (!active) parts.push('danach Pause');
-    if (!online) parts.push('offline');
+    if (m.running && t.dealer === id) parts.push(msg.li_role_deals());
+    if (m.running && t.players.includes(id)) parts.push(msg.li_role_plays());
+    if (!parts.length)
+      parts.push(!active ? msg.status_on_break() : m.running ? msg.li_role_watching() : msg.li_role_ready());
+    else if (!active) parts.push(msg.li_role_break_after());
+    if (!online) parts.push(msg.status_offline());
     return parts.join(', ');
   }
 </script>
@@ -104,32 +124,32 @@
 <div class="liste" class:detail={current !== null}>
   <section class="main">
     <div class="nav">
-      <a class="pill" href="#/table/{t.id}">‹ Tisch</a>
-      <span>{m.gameNo ? `Spiel ${m.gameNo}` : 'noch kein Spiel'}</span>
+      <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
+      <span>{m.gameNo ? msg.table_game_no({ n: m.gameNo }) : msg.li_no_game()}</span>
     </div>
     <div class="title">
-      <h1 class="display">Liste</h1>
-      <p>{t.name} · {SCORING_MODES[t.settings.scoringMode]?.name ?? ''}</p>
+      <h1 class="display">{msg.table_liste()}</h1>
+      <p>{t.name} · {scoringName(t.settings.scoringMode)}</p>
     </div>
 
-    <ul class="totals on-cobalt" aria-label="Stand">
+    <ul class="totals on-cobalt" aria-label={msg.li_standings()}>
       {#each columns as id (id)}
         <li>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
           <strong>{t.totals[id] ?? 0}</strong>
           <span>
-            {id === m.me.id ? `${m.nameOf(id)} (du)` : m.nameOf(id)}<span class="lost-n">
-              {` · ${losses(id)} verloren`}
+            {id === m.me.id ? msg.name_you({ name: m.nameOf(id) }) : m.nameOf(id)}<span class="lost-n">
+              {msg.li_lost_count({ n: losses(id) })}
             </span>
           </span>
         </li>
       {/each}
     </ul>
 
-    <div class="filters" role="radiogroup" aria-label="Filter">
+    <div class="filters" role="radiogroup" aria-label={msg.li_filter_label()}>
       {#each FILTERS as f (f.id)}
         <button role="radio" aria-checked={filter === f.id} class:on={filter === f.id} onclick={() => (filter = f.id)}>
-          {f.label}
+          {f.label()}
         </button>
       {/each}
     </div>
@@ -143,14 +163,12 @@
             <span class="n">{row.handNo}</span>
             {@render ini(d.who, 40)}
             <span class="txt"><strong>{d.title}</strong><small>{d.meta}{row.bock ? ' · Bock' : ''}</small></span>
-            <span class="val"><strong>{d.value}</strong><small class:lost={d.res === 'verloren'}>{d.res}</small></span>
+            <span class="val"><strong>{d.value}</strong><small class:lost={d.lost}>{d.res}</small></span>
           </a>
         </li>
       {:else}
         <li class="empty">
-          {t.scores.length
-            ? 'Kein Spiel passt zu diesem Filter.'
-            : 'Nach dem ersten Spiel stehen hier alle Spiele der Runde.'}
+          {t.scores.length ? msg.li_no_match() : msg.li_empty()}
         </li>
       {/each}
     </ol>
@@ -160,7 +178,9 @@
       <table>
         <thead>
           <tr>
-            <th>Nr</th><th>Spiel</th><th>Ansagen</th><th class="r">Wert</th><th>Ergebnis</th>
+            <th>{msg.li_col_no()}</th><th>{msg.li_col_game()}</th><th>{msg.li_col_announcements()}</th><th class="r">
+              {msg.li_col_value()}
+            </th><th>{msg.li_col_result()}</th>
             {#each columns as id (id)}<th class="c">{m.nameOf(id)}</th>{/each}
           </tr>
         </thead>
@@ -175,16 +195,18 @@
                 <a class="game" href="#/table/{t.id}/liste/{row.handNo}">
                   {@render ini(d.who, 30)}
                   <span>
-                    <strong>{d.title}</strong><small>{m.nameOf(row.dealer)} gibt{row.bock ? ' · Bock' : ''}</small>
+                    <strong>{d.title}</strong><small>
+                      {msg.sitout_deals({ name: m.nameOf(row.dealer) })}{row.bock ? ' · Bock' : ''}
+                    </small>
                   </span>
                 </a>
               </td>
               <td class="ann">{d.ann}</td>
               <td class="r v">{d.value}</td>
-              <td class="res" class:lost={d.res === 'verloren'}>{d.res}</td>
+              <td class="res" class:lost={d.lost}>{d.res}</td>
               {#each columns as id (id)}
                 <td class="c" class:hit={row.deltas[id] !== undefined}>
-                  {row.deltas[id] ?? (row.dealer === id && !row.players.includes(id) ? 'gibt' : '·')}
+                  {row.deltas[id] ?? (row.dealer === id && !row.players.includes(id) ? msg.li_role_deals() : '·')}
                 </td>
               {/each}
             </tr>
@@ -192,41 +214,41 @@
         </tbody>
         <tfoot>
           <tr>
-            <td></td><td colspan="4">Stand nach Spiel {t.scores.at(-1)?.handNo ?? 0}</td>
+            <td></td><td colspan="4">{msg.li_total_after({ n: t.scores.at(-1)?.handNo ?? 0 })}</td>
             {#each columns as id (id)}<td class="c">{t.totals[id] ?? 0}</td>{/each}
           </tr>
         </tfoot>
       </table>
     </div>
 
-    <section class="panel people" aria-label="Am Tisch">
-      <h2>Am Tisch</h2>
+    <section class="panel people" aria-label={msg.li_at_table()}>
+      <h2>{msg.li_at_table()}</h2>
       <ul>
         {#each t.members as x (x.userId)}
           <li>
             <a href="#/stats/{x.userId}" class="p">
               <Disc name={x.name} tone={m.toneOf(x.userId)} size={36} offline={!x.online} />
               <span class="txt">
-                <strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong><small>
+                <strong>{x.userId === m.me.id ? msg.name_you({ name: x.name }) : x.name}</strong><small>
                   {role(x.userId, x.active, x.online)}
                 </small>
               </span>
-              {#if x.userId === t.hostId}<span class="chip">Gastgeber</span>{/if}
+              {#if x.userId === t.hostId}<span class="chip">{msg.role_host()}</span>{/if}
             </a>
           </li>
         {/each}
       </ul>
       <div class="actions">
-        <Button size="sm" onclick={oninvite}>{copied ? 'Link kopiert' : 'Einladen'}</Button>
+        <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.li_invite()}</Button>
         {#if m.myMember}
           <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
-            {m.myMember.active ? 'Pause machen' : 'Wieder mitspielen'}
+            {m.myMember.active ? msg.take_break() : msg.li_play_again()}
           </Button>
         {/if}
         {#if m.isHost && m.running}
-          <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>Neu geben</Button>
+          <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.li_redeal()}</Button>
         {/if}
-        <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</Button>
+        <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</Button>
       </div>
     </section>
   </section>

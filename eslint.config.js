@@ -6,7 +6,16 @@ import ts from 'typescript-eslint';
 import svelteConfig from './apps/web/svelte.config.js';
 
 export default ts.config(
-  { ignores: ['**/dist/', '**/node_modules/', '**/.svelte-check/', '.claude/', '.playwright-mcp/'] },
+  {
+    ignores: [
+      '**/dist/',
+      '**/node_modules/',
+      '**/.svelte-check/',
+      '.claude/',
+      '.playwright-mcp/',
+      'apps/web/src/paraglide/',
+    ],
+  },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,

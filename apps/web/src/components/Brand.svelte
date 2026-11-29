@@ -1,4 +1,8 @@
-<a class="brand" href="#/" aria-label="Skatclub, zur Übersicht">
+<script lang="ts">
+  import { m } from '../paraglide/messages.js';
+</script>
+
+<a class="brand" href="#/" aria-label={m.brand_home()}>
   <span class="mark" aria-hidden="true"></span>
   <span class="word">Skatclub</span>
 </a>

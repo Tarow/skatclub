@@ -1,3 +1,4 @@
+import { CodedError } from '@skat/engine';
 import type { AuthEnv } from './config.ts';
 import type { DB } from './db.ts';
 
@@ -49,12 +50,12 @@ export function oidcActive(s: AuthSettings) {
   return s.oidcEnabled.value && !!s.oidcIssuerUrl.value && !!s.oidcClientId.value;
 }
 
-export class SettingsError extends Error {}
+export class SettingsError extends CodedError {}
 
 export function updateAuthSettings(db: DB, env: AuthEnv, patch: SettingsPatch): AuthSettings {
   const current = resolveAuthSettings(db, env);
   for (const key of Object.keys(patch) as SettingKey[])
-    if (current[key].source === 'env') throw new SettingsError('Dieser Wert kommt aus der Server-Konfiguration');
+    if (current[key].source === 'env') throw new SettingsError('setting_from_env');
 
   const next = structuredClone(current) as Record<SettingKey, Setting<unknown>>;
   for (const [key, value] of Object.entries(patch) as [SettingKey, unknown][]) next[key] = { value, source: 'db' };
@@ -62,8 +63,7 @@ export function updateAuthSettings(db: DB, env: AuthEnv, patch: SettingsPatch): 
     const oidcAdmin = db
       .prepare('SELECT 1 FROM users WHERE is_admin = 1 AND oidc_sub IS NOT NULL AND deleted_at IS NULL')
       .get();
-    if (!oidcActive(next as AuthSettings) || !oidcAdmin)
-      throw new SettingsError('Passwort-Anmeldung bleibt an, bis OIDC läuft und ein Admin es verknüpft hat');
+    if (!oidcActive(next as AuthSettings) || !oidcAdmin) throw new SettingsError('password_login_required');
   }
 
   for (const [key, value] of Object.entries(patch)) storeSetting(db, key, value);

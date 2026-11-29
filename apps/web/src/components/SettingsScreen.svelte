@@ -2,50 +2,79 @@
   import type { Card } from '@skat/engine';
   import { onMount } from 'svelte';
   import { type Account, type AuthConfig, type Me, api } from '../lib/api';
+  import { type Locale, locale } from '../lib/i18n.svelte';
   import { DECKS, type DeckId } from '../lib/deck';
-  import { tap } from '../lib/pointer';
+  import { finePointer } from '../lib/pointer';
   import { settings } from '../lib/settings.svelte';
-  import { reportError } from '../lib/toast.svelte';
+  import { reportError, toasts } from '../lib/toast.svelte';
+  import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
   import Disc from './Disc.svelte';
+  import LanguageSwitch from './LanguageSwitch.svelte';
   import PlayingCard from './PlayingCard.svelte';
 
   let { me, onLogout }: { me: Me; onLogout: () => void } = $props();
 
   const preview: Card[] = ['CJ', 'HA', 'D10'];
-  const blurb: Record<DeckId, string> = { french: 'Turnierbild, 4 Farben', german: 'Eichel, Grün, Herz, Schellen' };
+  const blurb: Record<DeckId, () => string> = { french: m.set_blurb_french, german: m.set_blurb_german };
   let cfg = $state<AuthConfig | null>(null);
-  let adminSummary = $state<string | null>(null);
+  let accountCount = $state<number | null>(null);
 
   onMount(async () => {
     cfg = await api<AuthConfig>('/api/auth/config').catch(reportError);
     if (!cfg || !me.isAdmin) return;
     const users = await api<Account[]>('/api/admin/users').catch(reportError);
     if (!users) return;
-    adminSummary = [
-      `${users.length} ${users.length === 1 ? 'Konto' : 'Konten'}`,
-      cfg.registrationEnabled ? 'Registrierung offen' : 'Registrierung geschlossen',
-      cfg.oidc.enabled ? `${cfg.oidc.providerName} aktiv` : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    accountCount = users.length;
   });
 
+  const adminSummary = $derived(
+    cfg && accountCount !== null
+      ? [
+          m.set_accounts({ n: accountCount }),
+          cfg.registrationEnabled ? m.set_registration_open() : m.set_registration_closed(),
+          cfg.oidc.enabled ? m.set_provider_active({ provider: cfg.oidc.providerName }) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null,
+  );
+
+  function saveLocale(locale: Locale) {
+    api('/api/account', { locale }, 'PATCH').catch(() => toasts.push('error', m.set_language_failed(), 7000));
+  }
+
   const ways = $derived(
-    [`@${me.username}`, me.hasPassword ? 'Passwort' : null, me.oidc.linked ? (cfg?.oidc.providerName ?? 'SSO') : null]
+    [
+      `@${me.username}`,
+      me.hasPassword ? m.field_password() : null,
+      me.oidc.linked ? (cfg?.oidc.providerName ?? 'SSO') : null,
+    ]
       .filter(Boolean)
       .join(' · '),
   );
 </script>
 
+{#snippet language(where: string)}
+  <div class="lang {where}">
+    <div class="lang-head">
+      <strong>{m.set_language()}</strong>
+      <span lang={locale() === 'de' ? 'en' : 'de'}>{m.set_language_other()}</span>
+    </div>
+    <LanguageSwitch variant="full" signedIn onchange={saveLocale} />
+  </div>
+{/snippet}
+
 <section class="settings">
-  <h1 class="display">Einstellungen</h1>
+  <h1 class="display">{m.set_title()}</h1>
+
+  {@render language('phone-only')}
 
   <div class="cols">
     <fieldset class="group">
       <div class="legend-row">
-        <legend>Kartenblatt</legend>
-        <span>nur auf diesem Gerät</span>
+        <legend>{m.set_deck()}</legend>
+        <span>{m.set_device_only()}</span>
       </div>
       <div class="decks">
         {#each Object.values(DECKS) as d (d.id)}
@@ -63,24 +92,25 @@
               {/each}
             </span>
             <span class="meta">
-              <strong>{d.id === 'french' ? 'Französisch' : 'Deutsch'}</strong>
-              <span>{blurb[d.id]}</span>
+              <strong>{d.id === 'french' ? m.set_deck_french() : m.set_deck_german()}</strong>
+              <span>{blurb[d.id]()}</span>
             </span>
             {#if settings.deckId === d.id}<span class="check" aria-hidden="true">✓</span>{/if}
           </label>
         {/each}
       </div>
-      <a class="all" href="#/deck">Alle 32 Karten ansehen</a>
+      <a class="all" href="#/deck">{m.set_all_cards()}</a>
+      {@render language('desk-only')}
     </fieldset>
 
     <div class="col">
       <section class="group" aria-labelledby="s-play">
-        <h2 id="s-play">Spielen</h2>
+        <h2 id="s-play">{m.set_play()}</h2>
         <div class="panel list">
           <label class="opt">
             <span>
-              <strong>Reduzierte Bewegung</strong>
-              <small>Karten blenden ein statt zu fliegen. Folgt sonst dem System.</small>
+              <strong>{m.set_reduced()}</strong>
+              <small>{m.set_reduced_hint()}</small>
             </span>
             <input
               class="switch"
@@ -91,8 +121,8 @@
           </label>
           <label class="opt">
             <span>
-              <strong>Karte mit {tap.double} spielen</strong>
-              <small>Aus: {tap.once} wählt, Knopf spielt.</small>
+              <strong>{finePointer ? m.set_double_click() : m.set_double_tap()}</strong>
+              <small>{finePointer ? m.set_double_click_hint() : m.set_double_tap_hint()}</small>
             </span>
             <input
               class="switch"
@@ -105,27 +135,27 @@
       </section>
 
       <section class="group" aria-labelledby="s-account">
-        <h2 id="s-account">Konto</h2>
+        <h2 id="s-account">{m.set_account()}</h2>
         <div class="panel account">
           <span class="avatar"><Disc name={me.displayName} tone="you" size={48} /></span>
           <div>
-            <strong>Mein Konto</strong>
+            <strong>{m.acc_title()}</strong>
             <span>{ways}</span>
           </div>
-          <Button size="sm" href="#/account">Verwalten</Button>
+          <Button size="sm" href="#/account">{m.set_manage()}</Button>
         </div>
-        <Button size="sm" onclick={onLogout}>Abmelden</Button>
+        <Button size="sm" onclick={onLogout}>{m.sign_out()}</Button>
       </section>
 
       {#if me.isAdmin}
         <section class="group" aria-labelledby="s-admin">
-          <h2 id="s-admin">Verwaltung</h2>
+          <h2 id="s-admin">{m.set_admin()}</h2>
           <div class="panel account">
             <div>
-              <strong>Konten und Anmeldung <span class="chip">Admin</span></strong>
-              <span>{adminSummary ?? 'Konten anlegen, Rollen, Anmeldewege'}</span>
+              <strong>{m.set_admin_title()} <span class="chip">Admin</span></strong>
+              <span>{adminSummary ?? m.set_admin_default()}</span>
             </div>
-            <Button size="sm" href="#/admin/users">Öffnen</Button>
+            <Button size="sm" href="#/admin/users">{m.set_open()}</Button>
           </div>
         </section>
       {/if}
@@ -161,6 +191,32 @@
     margin: 0;
     padding: 0;
     border: 0;
+  }
+  .lang {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .lang :global(.switch-lang) {
+    width: 340px;
+  }
+  .lang-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .lang-head strong {
+    font-size: var(--fs-xl);
+    font-weight: 900;
+  }
+  .lang-head span {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--c-text-2);
+  }
+  .phone-only {
+    display: none;
   }
   .legend-row {
     display: flex;
@@ -317,6 +373,37 @@
 
   /* below desktop: one column, as in the phone design */
   @media (max-width: 1000px) {
+    .desk-only {
+      display: none;
+    }
+    /* phone: its own card at the top, the title with the other language's name below it */
+    .lang.phone-only {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      padding: 10px 10px 10px 16px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: 24px;
+      background: var(--c-white);
+    }
+    .lang.phone-only .lang-head {
+      flex-direction: column;
+      gap: 0;
+    }
+    .lang.phone-only .lang-head strong {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .lang.phone-only .lang-head span {
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .lang.phone-only :global(.switch-lang) {
+      width: auto;
+    }
     .settings {
       gap: 12px;
       max-width: 36rem;

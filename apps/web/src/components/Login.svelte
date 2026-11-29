@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, type AuthConfig, takeHashFlags } from '../lib/api';
+  import { api, authErrorText, type AuthConfig, describeError, takeHashFlags } from '../lib/api';
+  import { locale } from '../lib/i18n.svelte';
+  import { m } from '../paraglide/messages.js';
   import Brand from './Brand.svelte';
   import Button from './Button.svelte';
   import KeyIcon from './KeyIcon.svelte';
+  import LanguageSwitch from './LanguageSwitch.svelte';
   import Segmented from './Segmented.svelte';
 
   let { onLogin }: { onLogin: () => void } = $props();
@@ -14,7 +17,8 @@
   let password = $state('');
   let repeat = $state('');
   let show = $state(false);
-  let error = $state<string | null>(null);
+  // kept as the thrown error / code so the text follows a language switch
+  let error = $state<unknown>(null);
   let oidcError = $state<string | null>(takeHashFlags().authError);
   let busy = $state(false);
 
@@ -50,11 +54,11 @@
     try {
       await api(
         mode === 'login' ? '/api/login' : '/api/register',
-        mode === 'login' ? { username, password } : { username, email, password },
+        mode === 'login' ? { username, password } : { username, email, password, locale: locale() },
       );
       onLogin();
     } catch (err) {
-      error = (err as Error).message;
+      error = err;
     } finally {
       busy = false;
     }
@@ -62,6 +66,7 @@
 </script>
 
 <main class="on-cobalt">
+  <div class="lang"><LanguageSwitch /></div>
   <section class="hero">
     <div class="brand"><Brand /></div>
     <div class="art" aria-hidden="true">
@@ -74,19 +79,19 @@
     <div class="copy">
       <h1 class="display">
         <span class="phone">Skatclub</span>
-        <span class="desk">{canRegister ? 'Deine Runde wartet.' : 'Willkommen zurück.'}</span>
+        <span class="desk">{canRegister ? m.login_hero_register() : m.login_hero_back()}</span>
       </h1>
       <p>
-        <span class="phone">Skat mit deiner Runde, wann immer ihr wollt.</span>
+        <span class="phone">{m.login_tagline()}</span>
         <span class="desk">
           {#if canRegister}
-            Leg ein Konto an, dann kannst du mit einem Link dem Tisch deiner Runde beitreten.
+            {m.login_copy_register()}
           {:else if provider && cfg?.passwordLoginEnabled}
-            Melde dich mit {provider} oder mit Benutzername und Passwort an.
+            {m.login_copy_both({ provider })}
           {:else if provider}
-            Melde dich mit {provider} an.
+            {m.login_copy_oidc({ provider })}
           {:else}
-            Melde dich mit Benutzername und Passwort an.
+            {m.login_copy_password()}
           {/if}
         </span>
       </p>
@@ -95,25 +100,25 @@
 
   <div class="sheet">
     {#if !cfg}
-      <p class="foot" aria-busy="true">Lädt …</p>
+      <p class="foot" aria-busy="true">{m.loading()}</p>
     {:else}
       {#if canRegister}
         <Segmented
           bind:value={mode}
-          label="Anmelden oder registrieren"
+          label={m.login_mode_label()}
           options={[
-            { value: 'login', label: 'Anmelden' },
-            { value: 'register', label: 'Registrieren' },
+            { value: 'login', label: m.login_sign_in() },
+            { value: 'register', label: m.login_register() },
           ]} />
       {:else}
-        <h2 class="title">Anmelden</h2>
+        <h2 class="title">{m.login_sign_in()}</h2>
       {/if}
-      {#if oidcError}<p class="field-error" role="alert">{oidcError}</p>{/if}
+      {#if oidcError}<p class="field-error" role="alert">{authErrorText(oidcError)}</p>{/if}
       {#if provider}
-        <a class="oidc" href="/api/auth/oidc/start"><KeyIcon />Mit {provider} anmelden</a>
+        <a class="oidc" href="/api/auth/oidc/start"><KeyIcon />{m.login_with_provider({ provider })}</a>
         {#if cfg.passwordLoginEnabled}
           <div class="or">
-            <span></span>{mode === 'login' ? 'oder mit Benutzername' : 'oder neues Konto'}<span></span>
+            <span></span>{mode === 'login' ? m.login_or_username() : m.login_or_new()}<span></span>
           </div>
         {/if}
       {/if}
@@ -122,7 +127,7 @@
       {/if}
       {#if mode === 'login'}
         <p class="foot">
-          {canRegister ? 'Passwort vergessen?' : 'Noch kein Konto oder Passwort vergessen?'} Frag den Admin deiner Runde.
+          {canRegister ? m.login_forgot() : m.login_no_account()}
         </p>
       {/if}
     {/if}
@@ -132,7 +137,7 @@
 {#snippet form()}
   <form class="form" onsubmit={submit}>
     <label class="field">
-      <span class="field-label">Benutzername</span>
+      <span class="field-label">{m.field_username()}</span>
       <input
         bind:value={username}
         autocomplete="username"
@@ -141,17 +146,17 @@
         maxlength="24"
         aria-invalid={!!error}
         aria-describedby={error ? 'login-error' : undefined} />
-      {#if error}<span class="field-error" id="login-error" role="alert">{error}</span>{/if}
+      {#if error}<span class="field-error" id="login-error" role="alert">{describeError(error)}</span>{/if}
     </label>
     {#if mode === 'register'}
       <label class="field">
-        <span class="field-label">E-Mail</span>
+        <span class="field-label">{m.field_email()}</span>
         <input type="email" bind:value={email} autocomplete="email" required maxlength="254" />
-        {#if provider}<span class="field-hint desk-hint">Darüber verknüpfen wir später auch {provider}.</span>{/if}
+        {#if provider}<span class="field-hint desk-hint">{m.login_email_hint({ provider })}</span>{/if}
       </label>
     {/if}
     <label class="field">
-      <span class="field-label" id="pw-label">Passwort</span>
+      <span class="field-label" id="pw-label">{m.field_password()}</span>
       <span class="pw">
         <!-- named by its label text only; the label also wraps the show/hide button -->
         <input
@@ -162,31 +167,32 @@
           required
           minlength={mode === 'register' ? 8 : undefined} />
         <button type="button" class="show" aria-pressed={show} onclick={() => (show = !show)}>
-          {show ? 'verbergen' : 'zeigen'}
+          {show ? m.password_hide() : m.password_show()}
         </button>
       </span>
-      {#if mode === 'register'}<span class="field-hint">Mindestens 8 Zeichen</span>{/if}
+      {#if mode === 'register'}<span class="field-hint">{m.password_min()}</span>{/if}
     </label>
     {#if mode === 'register'}
       <label class="field">
-        <span class="field-label">Passwort wiederholen</span>
+        <span class="field-label">{m.field_password_repeat()}</span>
         <input
           type={show ? 'text' : 'password'}
           bind:value={repeat}
           autocomplete="new-password"
           required
           aria-invalid={mismatch} />
-        {#if mismatch}<span class="field-error">Die Passwörter sind nicht gleich.</span>{/if}
+        {#if mismatch}<span class="field-error">{m.password_mismatch()}</span>{/if}
       </label>
     {/if}
     <Button type="submit" variant="primary" size="lg" block disabled={busy || mismatch}>
-      {mode === 'login' ? 'Anmelden' : 'Konto anlegen'}
+      {mode === 'login' ? m.login_sign_in() : m.login_create()}
     </Button>
   </form>
 {/snippet}
 
 <style>
   main {
+    position: relative;
     min-height: 100dvh;
     display: grid;
     grid-template-columns: 1fr 520px;
@@ -206,6 +212,12 @@
   .brand,
   .copy {
     position: relative;
+  }
+  .lang {
+    position: absolute;
+    z-index: 1;
+    top: 28px;
+    right: 32px;
   }
   .art .c {
     position: absolute;
@@ -352,6 +364,16 @@
     .art,
     .desk {
       display: none;
+    }
+    /* on the cobalt hero the pill is outlined in white */
+    .lang {
+      top: calc(env(safe-area-inset-top) + 8px);
+      right: 20px;
+      --ls-frame: var(--c-white);
+      --ls-bg: transparent;
+      --ls-fg: var(--c-white);
+      --ls-on-bg: var(--c-white);
+      --ls-on-fg: var(--c-ink);
     }
     .phone {
       display: inline;

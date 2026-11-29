@@ -3,6 +3,8 @@
   import { FADE_MS, FLY_MS, type FlyFrom, flyIn, TRICK_PAUSE_MS } from '../../lib/cardMotion';
   import { TONE_VAR } from '../../lib/seats';
   import { settings } from '../../lib/settings.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+
   import PlayingCard from '../PlayingCard.svelte';
   import type { Place, TableModel } from './model';
 
@@ -37,10 +39,10 @@
   class:reduced={settings.motionOff}
   style="--lift-at:{arrive}ms; --collect-at:{arrive + TRICK_PAUSE_MS}ms; --cx:{to[0]}; --cy:{to[1]}"
   role="group"
-  aria-label="Stich"
+  aria-label={msg.trick_label()}
   aria-live="polite">
   {#if waitingForMe}
-    <div class="slot bottom" aria-hidden="true"><span></span><b>Du</b></div>
+    <div class="slot bottom" aria-hidden="true"><span></span><b>{msg.seat_you()}</b></div>
   {/if}
   {#each cards as tc, i (tc.card)}
     {@const place = m.placeOf(tc.seat as Seat)}
@@ -55,8 +57,9 @@
   {/each}
   {#if collecting && h.lastTrick}
     <span class="took">
-      {m.seatName(h.lastTrick.winner)}
-      {h.lastTrick.winner === m.you ? 'stichst' : 'sticht'} · +{h.lastTrick.points} Augen
+      {h.lastTrick.winner === m.you
+        ? msg.trick_you_take({ points: h.lastTrick.points })
+        : msg.trick_player_takes({ name: m.seatName(h.lastTrick.winner), points: h.lastTrick.points })}
     </span>
   {/if}
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Account, Me } from '../lib/api';
+  import { m } from '../paraglide/messages.js';
   import Brand from './Brand.svelte';
   import Button from './Button.svelte';
   import PasswordForm from './PasswordForm.svelte';
@@ -12,11 +13,11 @@
 <main>
   <div class="card panel">
     <Brand />
-    <h1 class="display">Willkommen, {me.displayName || me.username}.</h1>
-    <p>Du hast dich mit einem Einmal-Passwort angemeldet. Setz jetzt ein eigenes, dann geht's los.</p>
+    <h1 class="display">{m.sp_welcome({ name: me.displayName || me.username })}</h1>
+    <p>{m.sp_note()}</p>
     <PasswordForm id="pw-first" needsCurrent={false} bind:busy {onDone} />
-    <Button type="submit" form="pw-first" variant="primary" size="lg" block disabled={busy}>Passwort speichern</Button>
-    <button type="button" class="out" onclick={onLogout}>Abmelden</button>
+    <Button type="submit" form="pw-first" variant="primary" size="lg" block disabled={busy}>{m.sp_save()}</Button>
+    <button type="button" class="out" onclick={onLogout}>{m.sign_out()}</button>
   </div>
 </main>
 

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type Account, type AdminAuth, type Me, ago, api } from '../../lib/api';
+  import { type Account, type AdminAuth, type Me, ago, api, describeError } from '../../lib/api';
+  import { collator, dateFmt } from '../../lib/i18n.svelte';
+  import { m } from '../../paraglide/messages.js';
   import { copyText, reportError, toasts } from '../../lib/toast.svelte';
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
@@ -24,14 +26,12 @@
   let newUsername = $state('');
   let newEmail = $state('');
   let newRole = $state<'member' | 'admin'>('member');
-  let createError = $state<string | null>(null);
+  let createError = $state<unknown>(null);
 
   let otp = $state<{ name: string; username: string; password: string } | null>(null);
   let otpOpen = $state(false);
   let deleteOpen = $state(false);
   let deleteConfirm = $state('');
-
-  const since = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric' });
 
   onMount(async () => {
     const loaded = await Promise.all([api<Account[]>('/api/admin/users'), api<AdminAuth>('/api/admin/auth')]).catch(
@@ -74,7 +74,7 @@
   }
 
   function ways(u: Account) {
-    return [u.hasPassword ? 'Passwort' : null, u.oidc.linked ? provider : null];
+    return [u.hasPassword ? m.field_password() : null, u.oidc.linked ? provider : null];
   }
 
   async function save() {
@@ -88,7 +88,7 @@
       const u = await api<Account>(`/api/admin/users/${selected.id}`, patch, 'PATCH');
       replace(u);
       select(u);
-      toasts.push('success', 'Änderungen gesichert');
+      toasts.push('success', m.adm_saved());
     } catch (err) {
       toasts.push('error', (err as Error).message);
     } finally {
@@ -106,7 +106,7 @@
         email: newEmail,
         isAdmin: newRole === 'admin',
       });
-      users = [...users, r.user].sort((a, b) => a.displayName.localeCompare(b.displayName, 'de'));
+      users = [...users, r.user].sort((a, b) => collator().compare(a.displayName, b.displayName));
       select(r.user);
       createOpen = false;
       otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
@@ -114,7 +114,7 @@
       newName = newUsername = newEmail = '';
       newRole = 'member';
     } catch (err) {
-      createError = (err as Error).message;
+      createError = err;
     }
   }
 
@@ -137,7 +137,7 @@
     if (!selected) return;
     try {
       await api(`/api/admin/users/${selected.id}`, { confirm: deleteConfirm }, 'DELETE');
-      toasts.push('info', `${selected.displayName}s Konto gelöscht`);
+      toasts.push('info', m.adm_deleted_toast({ name: selected.displayName }));
       users = users.filter((u) => u.id !== selected.id);
       selectedId = null;
       deleteOpen = false;
@@ -150,28 +150,28 @@
 
 <div class="users" class:detail-open={selected !== null}>
   <header class="head">
-    <h1 class="display">Konten</h1>
+    <h1 class="display">{m.adm_accounts()}</h1>
     <div class="tools">
       <label class="search">
-        <span class="sr-only">Konten suchen</span>
-        <input type="search" bind:value={q} placeholder="Suchen …" />
+        <span class="sr-only">{m.adm_search_label()}</span>
+        <input type="search" bind:value={q} placeholder={m.adm_search()} />
       </label>
-      <Button variant="primary" size="sm" onclick={() => (createOpen = true)}>Konto anlegen</Button>
+      <Button variant="primary" size="sm" onclick={() => (createOpen = true)}>{m.adm_create()}</Button>
     </div>
   </header>
 
   {#if auth && !auth.registrationEnabled.value}
-    <p class="banner"><span aria-hidden="true"></span>Registrierung ist geschlossen. Neue Konten legst du hier an.</p>
+    <p class="banner"><span aria-hidden="true"></span>{m.adm_registration_closed()}</p>
   {/if}
   <p class="counts">
-    <span class="chip">{users.length} {users.length === 1 ? 'Konto' : 'Konten'}</span>
-    <span class="chip">{admins} {admins === 1 ? 'Admin' : 'Admins'}</span>
+    <span class="chip">{m.set_accounts({ n: users.length })}</span>
+    <span class="chip">{m.adm_admins({ n: admins })}</span>
   </p>
 
   <div class="split">
-    <div class="panel list" role="group" aria-label="Konten">
+    <div class="panel list" role="group" aria-label={m.adm_accounts()}>
       <div class="row headrow" aria-hidden="true">
-        <span>Konto</span><span>Rolle · Status</span><span>Anmeldung</span>
+        <span>{m.adm_col_account()}</span><span>{m.adm_col_role()}</span><span>{m.adm_col_signin()}</span>
       </div>
       {#each filtered as u (u.id)}
         <button
@@ -183,13 +183,13 @@
           <span class="who">
             <Disc name={u.displayName} tone={u.id === me.id ? 'you' : 'white'} size={38} />
             <span>
-              <strong>{u.displayName}{u.id === me.id ? ' (du)' : ''}</strong>
+              <strong>{u.id === me.id ? m.name_you({ name: u.displayName }) : u.displayName}</strong>
               <small>@{u.username} · {ago(u.lastLoginAt)}</small>
             </span>
           </span>
           <span class="role">
-            {#if u.isAdmin}<span class="chip ink">Admin</span>{:else}Mitglied{/if}
-            {#if u.mustChangePassword}<span class="chip outline">eingeladen</span>{/if}
+            {#if u.isAdmin}<span class="chip ink">Admin</span>{:else}{m.adm_member()}{/if}
+            {#if u.mustChangePassword}<span class="chip outline">{m.adm_invited()}</span>{/if}
           </span>
           <span class="ways">
             {#each ways(u).filter(Boolean) as w, i (w)}
@@ -200,68 +200,72 @@
           <span class="chev" aria-hidden="true">›</span>
         </button>
       {:else}
-        <p class="empty">Kein Konto passt zu „{q}“.</p>
+        <p class="empty">{m.adm_no_match({ q })}</p>
       {/each}
     </div>
 
     {#if selected}
-      <section class="panel detail" aria-label="Konto {selected.displayName}">
-        <button type="button" class="back" onclick={() => (selectedId = null)}>‹ Konten</button>
+      <section class="panel detail" aria-label={m.adm_account_label({ name: selected.displayName })}>
+        <button type="button" class="back" onclick={() => (selectedId = null)}>{m.adm_back()}</button>
         <div class="dhead">
           <Disc name={selected.displayName} tone={selected.id === me.id ? 'you' : 'white'} size={64} />
           <div>
             <strong>{selected.displayName}</strong>
             <small>
-              @{selected.username} · seit {since.format(selected.createdAt)} · zuletzt {ago(selected.lastLoginAt)}
+              {m.adm_meta({
+                username: selected.username,
+                since: dateFmt({ month: 'short', year: 'numeric' }).format(selected.createdAt),
+                last: ago(selected.lastLoginAt),
+              })}
             </small>
           </div>
         </div>
         <label class="field">
-          <span class="field-label">Anzeigename</span>
+          <span class="field-label">{m.field_display_name()}</span>
           <input bind:value={editName} maxlength="40" required />
         </label>
         <label class="field">
-          <span class="field-label">E-Mail</span>
+          <span class="field-label">{m.field_email()}</span>
           <input type="email" bind:value={editEmail} maxlength="254" required />
         </label>
         <div class="field">
-          <span class="field-label">Rolle</span>
+          <span class="field-label">{m.adm_role()}</span>
           {#if roleLocked}
             <p class="locked">
-              {selected.isAdmin ? 'Admin' : 'Mitglied'} · {selected.isEnvAdmin
-                ? 'kommt aus der Server-Konfiguration'
-                : 'deine eigene Rolle änderst du nicht selbst'}
+              {selected.isAdmin ? 'Admin' : m.adm_member()} · {selected.isEnvAdmin
+                ? m.adm_role_env()
+                : m.adm_role_self()}
             </p>
           {:else}
             <Segmented
               bind:value={editRole}
-              label="Rolle"
+              label={m.adm_role()}
               options={[
-                { value: 'member', label: 'Mitglied' },
+                { value: 'member', label: m.adm_member() },
                 { value: 'admin', label: 'Admin' },
               ]} />
             {#if auth?.oidcAdminClaim && selected.oidc.linked}
-              <span class="field-hint">Bei der nächsten Anmeldung über {provider} setzt die Gruppe die Rolle neu.</span>
+              <span class="field-hint">{m.adm_role_group_hint({ provider })}</span>
             {/if}
           {/if}
         </div>
         <div class="field">
-          <span class="field-label">Anmeldewege</span>
+          <span class="field-label">{m.acc_ways()}</span>
           <div class="wbox">
             <div class="way">
               <div>
-                <strong>Passwort</strong>
+                <strong>{m.field_password()}</strong>
                 <small>
                   {selected.mustChangePassword
-                    ? 'Einmal-Passwort · noch nicht geändert'
+                    ? m.adm_pw_otp_unchanged()
                     : selected.hasPassword
-                      ? 'gesetzt'
-                      : 'nicht gesetzt'}
+                      ? m.adm_pw_set()
+                      : m.acc_pw_not_set()}
                 </small>
               </div>
               {#if !selected.isEnvAdmin}
                 <Button size="sm" onclick={resetPassword}>
-                  {selected.hasPassword ? 'Zurücksetzen' : 'Einmal-Passwort'}
+                  {selected.hasPassword ? m.adm_reset() : m.adm_otp()}
                 </Button>
               {/if}
             </div>
@@ -273,8 +277,10 @@
                     <strong>{provider}</strong>
                     <small>
                       {selected.oidc.linked
-                        ? `verknüpft${selected.oidc.email ? ` · ${selected.oidc.email}` : ''}`
-                        : `nicht verknüpft · passiert beim ersten ${provider}-Login über die E-Mail`}
+                        ? selected.oidc.email
+                          ? m.acc_linked_email({ email: selected.oidc.email })
+                          : m.acc_linked()
+                        : m.adm_not_linked_hint({ provider })}
                     </small>
                   </div>
                 </div>
@@ -285,24 +291,24 @@
         <div class="spacer"></div>
         <hr />
         {#if selected.id !== me.id && !selected.isEnvAdmin}
-          <button type="button" class="danger" onclick={() => (deleteOpen = true)}>Konto löschen</button>
+          <button type="button" class="danger" onclick={() => (deleteOpen = true)}>{m.adm_delete()}</button>
         {/if}
         <Button variant="primary" block disabled={!dirty || saving || !editName.trim()} onclick={save}>
-          Änderungen sichern
+          {m.admin_save_changes()}
         </Button>
       </section>
     {/if}
   </div>
 </div>
 
-<Dialog bind:open={createOpen} title="Neues Konto">
+<Dialog bind:open={createOpen} title={m.adm_new()}>
   <form id="create-user" class="form" onsubmit={create}>
     <label class="field">
-      <span class="field-label">Anzeigename</span>
+      <span class="field-label">{m.field_display_name()}</span>
       <input bind:value={newName} required maxlength="40" />
     </label>
     <label class="field">
-      <span class="field-label">Benutzername</span>
+      <span class="field-label">{m.field_username()}</span>
       <input
         bind:value={newUsername}
         required
@@ -310,70 +316,77 @@
         maxlength="24"
         pattern={'[\\p{L}\\p{N}_.\\-]+'}
         autocomplete="off" />
-      <span class="field-hint">Damit meldet sich {newName.trim() || 'die Person'} an. Buchstaben, Ziffern, _ . -</span>
+      <span class="field-hint">
+        {newName.trim() ? m.adm_username_hint({ name: newName.trim() }) : m.adm_username_hint_anon()}
+      </span>
     </label>
     <label class="field">
-      <span class="field-label">E-Mail</span>
+      <span class="field-label">{m.field_email()}</span>
       <input type="email" bind:value={newEmail} required maxlength="254" autocomplete="off" />
     </label>
     <div class="field">
-      <span class="field-label">Rolle</span>
+      <span class="field-label">{m.adm_role()}</span>
       <Segmented
         bind:value={newRole}
-        label="Rolle"
+        label={m.adm_role()}
         options={[
-          { value: 'member', label: 'Mitglied' },
+          { value: 'member', label: m.adm_member() },
           { value: 'admin', label: 'Admin' },
         ]} />
     </div>
     <p class="note">
-      {newName.trim() || 'Das neue Konto'} bekommt ein Einmal-Passwort.{oidcShown
-        ? ` Meldet sich ${newName.trim() || 'die Person'} mit ${provider} und derselben E-Mail an, wird das Konto automatisch verknüpft.`
-        : ' Beim ersten Anmelden wird es durch ein eigenes ersetzt.'}
+      {newName.trim() ? m.adm_new_otp({ name: newName.trim() }) : m.adm_new_otp_anon()}
+      {oidcShown
+        ? newName.trim()
+          ? m.adm_new_oidc({ name: newName.trim(), provider })
+          : m.adm_new_oidc_anon({ provider })
+        : m.adm_new_replace()}
     </p>
-    {#if createError}<p class="field-error" role="alert">{createError}</p>{/if}
+    {#if createError}<p class="field-error" role="alert">{describeError(createError)}</p>{/if}
   </form>
   {#snippet footer()}
-    <Button onclick={() => (createOpen = false)}>Abbrechen</Button>
-    <Button type="submit" form="create-user" variant="primary">Konto anlegen</Button>
+    <Button onclick={() => (createOpen = false)}>{m.cancel()}</Button>
+    <Button type="submit" form="create-user" variant="primary">{m.adm_create()}</Button>
   {/snippet}
 </Dialog>
 
-<Dialog bind:open={otpOpen} title="Einmal-Passwort">
+<Dialog bind:open={otpOpen} title={m.adm_otp()}>
   {#if otp}
     <p class="note">
-      Gib {otp.name} diese Zugangsdaten. Das Passwort wird nur jetzt angezeigt und muss beim ersten Anmelden ersetzt werden.
+      {m.adm_otp_note({ name: otp.name })}
     </p>
     <dl class="otp">
-      <dt>Benutzername</dt>
+      <dt>{m.field_username()}</dt>
       <dd><code>{otp.username}</code></dd>
-      <dt>Einmal-Passwort</dt>
+      <dt>{m.adm_otp()}</dt>
       <dd><code>{otp.password}</code></dd>
     </dl>
   {/if}
   {#snippet footer()}
-    <Button onclick={() => otp && copyText(`${otp.username} / ${otp.password}`, 'Kopiert')}>Kopieren</Button>
-    <Button variant="primary" onclick={() => (otpOpen = false)}>Fertig</Button>
+    <Button onclick={() => otp && copyText(`${otp.username} / ${otp.password}`, m.adm_copied())}>{m.adm_copy()}</Button>
+    <Button variant="primary" onclick={() => (otpOpen = false)}>{m.adm_done()}</Button>
   {/snippet}
 </Dialog>
 
-<Dialog bind:open={deleteOpen} title="{selected?.displayName ?? ''}s Konto löschen?">
+<Dialog bind:open={deleteOpen} title={m.adm_delete_title({ name: selected?.displayName ?? '' })}>
   {#if selected}
     <form id="delete-user" class="form" onsubmit={(e) => (e.preventDefault(), remove())}>
       <p class="note">
-        {selected.displayName} kann sich danach nicht mehr anmelden. Die Spiele bleiben in Liste und Statistik, dort steht
-        dann „{selected.displayName} (gelöscht)“. Das lässt sich nicht rückgängig machen.
+        {m.adm_delete_note({
+          name: selected.displayName,
+          shown: `${selected.displayName} ${m.user_deleted_suffix()}`,
+        })}
       </p>
       <label class="field">
-        <span class="field-label">Zum Bestätigen „{selected.username}“ eingeben</span>
+        <span class="field-label">{m.adm_delete_confirm({ username: selected.username })}</span>
         <input bind:value={deleteConfirm} autocomplete="off" />
       </label>
     </form>
   {/if}
   {#snippet footer()}
-    <Button onclick={() => (deleteOpen = false)}>Abbrechen</Button>
+    <Button onclick={() => (deleteOpen = false)}>{m.cancel()}</Button>
     <button type="submit" form="delete-user" class="danger" disabled={deleteConfirm !== selected?.username}>
-      Endgültig löschen
+      {m.adm_delete_final()}
     </button>
   {/snippet}
 </Dialog>

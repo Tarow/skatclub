@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Me } from '../lib/api';
+  import { m } from '../paraglide/messages.js';
   import TopBar, { NAV_LINKS as links } from './TopBar.svelte';
 
   let { me, route, children }: { me: Me; route: string; children: Snippet } = $props();
@@ -13,10 +14,10 @@
     {@render children()}
   </main>
 
-  <nav class="tabs" aria-label="Hauptnavigation">
+  <nav class="tabs" aria-label={m.nav_main()}>
     {#each links as l (l.href)}
       <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>
-        {#if l.match(route)}<span aria-hidden="true">●</span>{/if}{l.short}
+        {#if l.match(route)}<span aria-hidden="true">●</span>{/if}{l.short()}
       </a>
     {/each}
   </nav>

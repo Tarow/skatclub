@@ -2,6 +2,7 @@
   import type { TableSettings, TableSummary } from '@skat/engine';
   import { onMount } from 'svelte';
   import { api, type Me } from '../lib/api';
+  import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import Disc from './Disc.svelte';
@@ -32,33 +33,47 @@
     const mine = all.filter(seated).sort((a, b) => Number(myTurn(b)) - Number(myTurn(a)));
     const rest = all.filter((t) => !seated(t));
     return [
-      { title: 'Deine Tische', hint: 'du sitzt mit am Tisch', list: mine },
-      { title: 'Freie Plätze', hint: 'du kannst beitreten', list: rest.filter((t) => t.status === 'waiting') },
-      { title: 'Laufen gerade', hint: 'du kannst zuschauen', list: rest.filter((t) => t.status === 'playing') },
+      { id: 'mine', title: m.lobby_mine(), hint: m.lobby_mine_hint(), list: mine },
+      {
+        id: 'free',
+        title: m.lobby_free(),
+        hint: m.lobby_free_hint(),
+        list: rest.filter((t) => t.status === 'waiting'),
+      },
+      {
+        id: 'running',
+        title: m.lobby_running(),
+        hint: m.lobby_running_hint(),
+        list: rest.filter((t) => t.status === 'playing'),
+      },
     ].filter((g) => g.list.length);
   });
 
   const rules = (s: TableSettings) => [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean);
-  const plural = (n: number) => (n === 1 ? '1 Platz frei' : `${n} Plätze frei`);
   const presence = (t: TableSummary) =>
-    t.members < MIN_PLAYERS ? `${t.members} von ${MIN_PLAYERS} da` : `${t.members} da · bereit zum Start`;
+    t.members < MIN_PLAYERS
+      ? m.lobby_present_of({ n: t.members, min: MIN_PLAYERS })
+      : m.lobby_present_ready({ n: t.members });
 
   function meta(t: TableSummary) {
-    if (t.status === 'playing') return [`Spiel ${t.handNo}`, ...rules(t.settings)].join(' · ');
-    if (seated(t)) return `${t.hostId === me.id ? 'Du lädst' : `${t.hostName} lädt`} ein · ${presence(t)}`;
-    return free(t) ? `${presence(t)} · ${plural(free(t))}` : presence(t);
+    if (t.status === 'playing') return [m.table_game_no({ n: t.handNo }), ...rules(t.settings)].join(' · ');
+    if (seated(t))
+      return t.hostId === me.id
+        ? m.lobby_you_invite({ presence: presence(t) })
+        : m.lobby_host_invites({ name: t.hostName, presence: presence(t) });
+    return free(t) ? `${presence(t)} · ${m.lobby_seats_free({ n: free(t) })}` : presence(t);
   }
 
   function card(t: TableSummary): { chip: Chip; action: string; variant: 'you' | 'primary' | 'secondary' } {
     const mine = seated(t);
     if (t.status === 'waiting')
       return mine
-        ? { chip: 'waiting', action: 'Warteraum', variant: 'secondary' }
-        : { chip: 'waiting', action: 'Beitreten', variant: 'primary' };
-    if (!mine) return { chip: 'running', action: 'Zuschauen', variant: 'secondary' };
+        ? { chip: 'waiting', action: m.lobby_waiting_room(), variant: 'secondary' }
+        : { chip: 'waiting', action: m.lobby_join(), variant: 'primary' };
+    if (!mine) return { chip: 'running', action: m.lobby_watch(), variant: 'secondary' };
     return myTurn(t)
-      ? { chip: 'turn', action: 'Weiterspielen', variant: 'you' }
-      : { chip: 'running', action: 'Weiterspielen', variant: 'secondary' };
+      ? { chip: 'turn', action: m.lobby_continue(), variant: 'you' }
+      : { chip: 'running', action: m.lobby_continue(), variant: 'secondary' };
   }
 
   function join(e: SubmitEvent) {
@@ -70,13 +85,13 @@
 
 <section class="lobby">
   <header>
-    <h1 class="display">Tische</h1>
-    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.displayName}">
+    <h1 class="display">{m.lobby_title()}</h1>
+    <a class="me" href="#/stats" aria-label={m.lobby_stats_label({ name: me.displayName })}>
       <Disc name={me.displayName} tone="you" size={44} />
     </a>
     <div class="desk-actions">
-      <Button onclick={() => (codeOpen = true)}>Mit Code beitreten</Button>
-      <Button variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
+      <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
+      <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
     </div>
   </header>
 
@@ -88,11 +103,11 @@
     </div>
   {:else if tables.length === 0}
     <div class="empty on-cobalt">
-      <h2>Noch kein Tisch offen</h2>
-      <p>Eröffne einen Tisch und teile den Link mit deiner Runde. Ab drei Leuten geht es los.</p>
+      <h2>{m.lobby_empty_title()}</h2>
+      <p>{m.lobby_empty_text()}</p>
     </div>
   {:else}
-    {#each groups as g, i (g.title)}
+    {#each groups as g, i (g.id)}
       <section class="group" aria-labelledby="group-{i}">
         <h2 id="group-{i}">{g.title} <span>{g.list.length} · {g.hint}</span></h2>
         <div class="grid">
@@ -114,21 +129,21 @@
   {/if}
 
   <div class="phone-actions">
-    <Button onclick={() => (codeOpen = true)}>Code</Button>
-    <Button variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
+    <Button onclick={() => (codeOpen = true)}>{m.lobby_code()}</Button>
+    <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
   </div>
 </section>
 
-<Dialog bind:open={codeOpen} title="Mit Code beitreten">
+<Dialog bind:open={codeOpen} title={m.lobby_join_code()}>
   <form id="join" class="join" onsubmit={join}>
     <label class="field">
-      <span class="field-label">Tischnummer</span>
-      <input bind:value={code} inputmode="numeric" autocomplete="off" placeholder="z. B. 12" />
-      <span class="field-hint">Die Nummer steht im Warteraum des Tisches.</span>
+      <span class="field-label">{m.lobby_table_number()}</span>
+      <input bind:value={code} inputmode="numeric" autocomplete="off" placeholder={m.lobby_code_placeholder()} />
+      <span class="field-hint">{m.lobby_code_hint()}</span>
     </label>
   </form>
   {#snippet footer()}
-    <Button variant="primary" type="submit" form="join" disabled={!code.replace(/\D/g, '')}>Beitreten</Button>
+    <Button variant="primary" type="submit" form="join" disabled={!code.replace(/\D/g, '')}>{m.lobby_join()}</Button>
   {/snippet}
 </Dialog>
 

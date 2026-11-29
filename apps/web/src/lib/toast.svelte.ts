@@ -1,3 +1,5 @@
+import { m } from '../paraglide/messages.js';
+
 interface Toast {
   id: number;
   kind: 'error' | 'info' | 'success';
@@ -33,7 +35,7 @@ export async function copyText(text: string, success?: string): Promise<boolean>
     if (success) toasts.push('success', success);
     return true;
   } catch {
-    toasts.push('error', 'Kopieren hat nicht geklappt. Bitte von Hand markieren.');
+    toasts.push('error', m.error_copy_failed());
     return false;
   }
 }

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "set_title": "Settings",
+  "set_deck": "Deck",
+  "set_device_only": "this device only",
+  "set_deck_french": "French",
+  "set_deck_german": "German",
+  "set_blurb_french": "Tournament pattern, 4 colours",
+  "set_blurb_german": "Acorns, leaves, hearts, bells",
+  "set_all_cards": "View all 32 cards",
+  "set_language": "Language",
+  "set_language_other": "Sprache",
+  "set_play": "Playing",
+  "set_reduced": "Reduced motion",
+  "set_reduced_hint": "Cards fade in instead of flying. Otherwise follows the system setting.",
+  "set_double_click": "Play a card with a double-click",
+  "set_double_tap": "Play a card with a double-tap",
+  "set_double_click_hint": "Off: one click selects, the button plays.",
+  "set_double_tap_hint": "Off: one tap selects, the button plays.",
+  "set_account": "Account",
+  "set_manage": "Manage",
+  "set_admin": "Administration",
+  "set_admin_title": "Accounts and sign-in",
+  "set_admin_default": "Create accounts, roles, sign-in methods",
+  "set_open": "Open",
+  "set_accounts": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} account",
+        "nPlural=*": "{n} accounts"
+      }
+    }
+  ],
+  "set_registration_open": "Registration open",
+  "set_registration_closed": "Registration closed",
+  "set_provider_active": "{provider} active",
+  "set_language_failed": "The language applies on this device but couldn't be saved to your account."
+}

@@ -93,6 +93,7 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX hand_players_user ON hand_players(user_id);
   `,
+  `ALTER TABLE users ADD COLUMN locale TEXT`,
 ];
 
 export type DB = DatabaseSync;

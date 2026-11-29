@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Account } from '../lib/api';
+  import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import PasswordForm from './PasswordForm.svelte';
@@ -12,7 +13,7 @@
   let busy = $state(false);
 </script>
 
-<Dialog bind:open title={hasPassword ? 'Passwort ändern' : 'Passwort setzen'}>
+<Dialog bind:open title={hasPassword ? m.pw_change() : m.pw_set()}>
   {#if open}
     <PasswordForm
       id="pw-dialog"
@@ -24,7 +25,7 @@
       }} />
   {/if}
   {#snippet footer()}
-    <Button onclick={() => (open = false)}>Abbrechen</Button>
-    <Button type="submit" form="pw-dialog" variant="primary" disabled={busy}>Speichern</Button>
+    <Button onclick={() => (open = false)}>{m.cancel()}</Button>
+    <Button type="submit" form="pw-dialog" variant="primary" disabled={busy}>{m.save()}</Button>
   {/snippet}
 </Dialog>

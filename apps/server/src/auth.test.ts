@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Events, OAuth2Server } from 'oauth2-mock-server';
+import { DELETED_MARK } from '@skat/engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
 import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
@@ -54,6 +55,32 @@ describe('registration and password login toggles', () => {
     expect((await reg({ username: 'heinz', password: 'secret123' })).status).toBe(400);
     expect((await reg({ username: 'heinz', email: 'Heinz@Club.test', password: 'secret123' })).status).toBe(200);
     expect((await reg({ username: 'heinz2', email: 'heinz@club.test', password: 'secret123' })).status).toBe(409);
+    await s.app.close();
+  });
+});
+
+describe('account language', () => {
+  it('stores the language from registration and lets the account change it', async () => {
+    const s = await start();
+    const reg = await s.call('POST', '/api/register', '', {
+      username: 'mia',
+      email: 'mia@club.test',
+      password: 'secret123',
+      locale: 'en',
+    });
+    expect(reg.status).toBe(200);
+    expect((await s.call('GET', '/api/me', reg.cookie)).body.locale).toBe('en');
+    expect((await s.call('PATCH', '/api/account', reg.cookie, { locale: 'de' })).body.locale).toBe('de');
+    const bad = await s.call('PATCH', '/api/account', reg.cookie, { locale: 'fr' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toBe('invalid_profile');
+
+    const noLocale = await s.call('POST', '/api/register', '', {
+      username: 'jörg',
+      email: 'joerg@club.test',
+      password: 'secret123',
+    });
+    expect((await s.call('GET', '/api/me', noLocale.cookie)).body.locale).toBeNull();
     await s.app.close();
   });
 });
@@ -163,7 +190,7 @@ describe('admin user management', () => {
     expect((await s.call('GET', '/api/me', heinz)).status).toBe(401);
     expect((await s.login('heinz_w', reset.body.oneTimePassword)).status).toBe(401);
     const tables = (await s.call('GET', '/api/tables', admin)).body as { hostName: string }[];
-    expect(tables.map((t) => t.hostName)).toContain('Heinz (gelöscht)');
+    expect(tables.map((t) => t.hostName)).toContain(`Heinz${DELETED_MARK}`);
     const users = (await s.call('GET', '/api/admin/users', admin)).body as { id: number }[];
     expect(users.some((u) => u.id === id)).toBe(false);
     // the username is free again

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { api, type Account } from '../lib/api';
+  import { api, type Account, describeError } from '../lib/api';
+  import { m } from '../paraglide/messages.js';
 
   let {
     id,
@@ -11,7 +12,7 @@
   let current = $state('');
   let next = $state('');
   let repeat = $state('');
-  let error = $state<string | null>(null);
+  let error = $state<unknown>(null);
   const mismatch = $derived(repeat.length > 0 && repeat !== next);
 
   async function submit(e: SubmitEvent) {
@@ -22,7 +23,7 @@
     try {
       onDone(await api<Account>('/api/account/password', { current: needsCurrent ? current : undefined, next }));
     } catch (err) {
-      error = (err as Error).message;
+      error = err;
     } finally {
       busy = false;
     }
@@ -32,21 +33,21 @@
 <form {id} class="pwform" onsubmit={submit}>
   {#if needsCurrent}
     <label class="field">
-      <span class="field-label">Aktuelles Passwort</span>
+      <span class="field-label">{m.pw_current()}</span>
       <input type="password" bind:value={current} autocomplete="current-password" required />
     </label>
   {/if}
   <label class="field">
-    <span class="field-label">Neues Passwort</span>
+    <span class="field-label">{m.pw_new()}</span>
     <input type="password" bind:value={next} autocomplete="new-password" required minlength="8" />
-    <span class="field-hint">Mindestens 8 Zeichen</span>
+    <span class="field-hint">{m.password_min()}</span>
   </label>
   <label class="field">
-    <span class="field-label">Neues Passwort wiederholen</span>
+    <span class="field-label">{m.pw_new_repeat()}</span>
     <input type="password" bind:value={repeat} autocomplete="new-password" required aria-invalid={mismatch} />
-    {#if mismatch}<span class="field-error">Die Passwörter sind nicht gleich.</span>{/if}
+    {#if mismatch}<span class="field-error">{m.password_mismatch()}</span>{/if}
   </label>
-  {#if error}<p class="field-error" role="alert">{error}</p>{/if}
+  {#if error}<p class="field-error" role="alert">{describeError(error)}</p>{/if}
 </form>
 
 <style>

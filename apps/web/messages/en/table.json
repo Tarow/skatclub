@@ -1,0 +1,311 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "position_forehand": "Forehand",
+  "position_middlehand": "Middlehand",
+  "position_rearhand": "Rearhand",
+  "phase_bidding": "Bidding",
+  "phase_skat": "Skat",
+  "phase_declaring": "Declaration",
+  "phase_playing": "Tricks",
+  "phase_done": "Settlement",
+  "matadors_with": "with {n}",
+  "matadors_without": "without {n}",
+  "member_former": "Former member",
+  "seat_you": "You",
+  "bid_passes": "passes",
+  "bid_holds": "holds {value}",
+  "bid_says": "bids {value}",
+  "role_declarer": "Declarer",
+  "role_defender": "Defender",
+  "contract_you": "You play {contract}",
+  "contract_player": "{name} plays {contract}",
+  "table_connecting": "Connecting to the table …",
+  "table_trick_of": "Trick {n} of 10",
+  "table_pressing": "Discard",
+  "table_game_no": "Game {n}",
+  "table_phases_label": "Game phase",
+  "table_liste": "Score sheet",
+  "table_offline": [
+    {
+      "declarations": ["input count", "input names", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{names} is offline.",
+        "countPlural=*": "{names} are offline."
+      }
+    }
+  ],
+  "table_redeal_in": [
+    {
+      "declarations": ["input count", "input names", "input seconds", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dealing again without {names} in {seconds} s.",
+        "countPlural=*": "Dealing again without them in {seconds} s."
+      }
+    }
+  ],
+  "table_too_few": "Too few at the table, the game is waiting.",
+  "table_bid_at": "bid {bid}",
+  "table_you_play": "You're playing!",
+  "table_won_bidding": "Won the bidding at {bid}",
+  "table_stage_label": "Game table",
+  "table_me_turn": "Your turn · {role}",
+  "table_me_tricks": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "You · {n} trick",
+        "nPlural=*": "You · {n} tricks"
+      }
+    }
+  ],
+  "table_me_role": "You · {role}",
+  "table_the_game": "THE GAME",
+  "table_bock_round": "Bock round",
+  "table_no_kontra": "no Kontra",
+  "table_last_trick": "Last trick",
+  "table_bock_left": "Bock: {n} left",
+  "table_games_count": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} game",
+        "nPlural=*": "{n} games"
+      }
+    }
+  ],
+  "table_your_hand": "Your hand",
+  "table_skat_hidden": "Skat is face down",
+  "table_cards_count": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} card",
+        "nPlural=*": "{n} cards"
+      }
+    }
+  ],
+  "table_last_trick_you": "You took it with +{points} card points.",
+  "table_last_trick_player": "{name} took it with +{points} card points.",
+  "act_you_lead": "You lead",
+  "act_free": "free · can't follow",
+  "act_trump": "trump",
+  "act_follow": [
+    {
+      "declarations": ["input n", "input what", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "follow {what} · {n} card",
+        "nPlural=*": "follow {what} · {n} cards"
+      }
+    }
+  ],
+  "act_log_pass_you": "You pass",
+  "act_log_pass": "{name} passes",
+  "act_turn_of": "It's {name}'s turn",
+  "act_watching_next": "You're watching and will play in one of the next rounds.",
+  "act_watching_break": "You're watching and taking a break.",
+  "act_kontra_said": "{name} says Kontra. The game counts double.",
+  "act_re_note": "Re doubles it once more. You can say it until you play your first card.",
+  "act_re_skip": "Continue without Re",
+  "act_bidder_says": "{name} bids {value}",
+  "act_pass": "Pass",
+  "act_hold": "Yes, {value}",
+  "act_all_passed": "Everyone passed",
+  "act_pass_in": "Throw in",
+  "act_play_18": "Play 18",
+  "act_you_bid_to": "You bid · {name} listens",
+  "act_you_bid": "You bid",
+  "act_jump": "Jump",
+  "act_bid_value": "Bid {value}",
+  "act_skat_title": "Pick up the skat or play hand?",
+  "act_skat_note": "In a hand game you play without the skat. It counts one level more, and you may announce Schneider, Schwarz and Ouvert.",
+  "act_play_hand": "Play hand",
+  "act_take_skat": "Pick up the skat",
+  "act_declarer_deciding": "{name} plays, bid {bid}",
+  "act_skat_or_hand": "Skat or hand",
+  "act_declarer_declaring": "{name} is declaring",
+  "act_discard_title": "Discard two cards",
+  "act_skat_was": "The skat held {a} and {b}.",
+  "act_pick_two_discard": "Choose two cards to discard.",
+  "act_chosen_of_two": "{n} of 2 selected",
+  "act_swap_click": "click to swap",
+  "act_swap_tap": "tap to swap",
+  "act_pick_two_click": "click two cards",
+  "act_pick_two_tap": "tap two cards",
+  "act_put_back": "Put back",
+  "act_discard_continue": "Discard & continue",
+  "act_what_play": "What are you playing?",
+  "act_change_discard": "‹ Change discard",
+  "act_game_type": "Game type",
+  "act_base_value": "Base value {n}",
+  "act_hand_only": "Hand · only without skat",
+  "act_level": "game {n}",
+  "act_announcements": "announcements",
+  "act_declare": "Declare {game}",
+  "act_your_turn": "Your turn",
+  "act_trick_short": "Trick {n} / 10",
+  "act_play_card": "Play {card}",
+  "act_choose_card": "Choose a card",
+  "seat_says_kontra": "says Kontra",
+  "seat_says_re": "says Re",
+  "seat_offline": "offline",
+  "seat_tricks": [
+    {
+      "declarations": ["input n", "input role", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{role} · {n} trick",
+        "nPlural=*": "{role} · {n} tricks"
+      }
+    }
+  ],
+  "seat_to_act": "{role} · to play",
+  "seat_waiting": "{role} · waiting",
+  "seat_passed": "{position} · passes",
+  "seat_label": "{name}, {line}",
+  "seat_label_turn": "{name}, {line}, to move",
+  "seat_open_cards": "{name}'s open cards",
+  "center_discarded": "Discarded · {points} card points for you",
+  "center_take_click": "Skat · click to pick up",
+  "center_take_tap": "Skat · tap to pick up",
+  "center_deciding": "{name} decides",
+  "center_says": "{name} bids",
+  "center_you_listen": "you listen",
+  "center_listens": "{name} listens",
+  "trick_label": "Trick",
+  "trick_you_take": "You take it · +{points} card points",
+  "trick_player_takes": "{name} takes it · +{points} card points",
+  "hand_label": "Your cards",
+  "sitout_deals": "{name} deals",
+  "sitout_you_deal": "You deal",
+  "sitout_out": "sits out",
+  "sitout_you_out": "sit out",
+  "res_passed": "Thrown in",
+  "res_you_win": "You win",
+  "res_you_lose": "You lose",
+  "res_player_wins": "{name} wins",
+  "res_player_loses": "{name} loses",
+  "res_team_lost": "your side lost",
+  "res_team_won": "your side won",
+  "res_all_passed": "Everyone passed. The cards are dealt again.",
+  "res_in_skat": "In the skat",
+  "res_discarded": "Discarded",
+  "res_standings": "Score sheet standings",
+  "res_after_game": "after game {n}",
+  "res_next_game": "Next game",
+  "res_group_starts": "The group starts the next game.",
+  "rb_yes": "yes",
+  "rb_no": "no",
+  "rb_listed": "Onto the score sheet",
+  "rb_nothing": "nothing",
+  "rb_points_of": "{name}'s card points",
+  "rb_game_value": "Game value",
+  "rb_points_defenders": "Defenders' card points",
+  "rb_bar_label": "{a} to {b} card points, 61 to win",
+  "rb_to_win": "↑ 61 to win",
+  "rb_tricks_of": "{name}'s tricks",
+  "rb_null_none": "no",
+  "rb_null_one": "one",
+  "rb_null_allowed": "trick allowed",
+  "rb_game": "game",
+  "rb_announced": "announced",
+  "rb_bid_overbid": "Bid {bid} · overbid",
+  "rb_kontra_re": "Kontra and Re",
+  "rb_loses": "{name} loses",
+  "rb_ramsch_line": [
+    {
+      "declarations": ["input n", "input points", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{points} card points · {n} trick",
+        "nPlural=*": "{points} card points · {n} tricks"
+      }
+    }
+  ],
+  "gr_back": "‹ Score sheet",
+  "gr_prev": "Previous game",
+  "gr_durchmarsch": "Durchmarsch {name}",
+  "gr_versus": "vs",
+  "gr_all_tricks": "All tricks",
+  "gr_trick_split": "{name} {a} · defenders {b}",
+  "gr_trick_no": "Trick {n}",
+  "li_filter_all": "All",
+  "li_filter_lost": "Lost",
+  "li_filter_bock": "Bock",
+  "li_filter_mine": "My games",
+  "li_all_passed_meta": "everyone passed",
+  "li_ramsch_meta": [
+    {
+      "declarations": ["input count", "input names", "input points", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{names} loses with {points} card points",
+        "countPlural=*": "{names} lose with {points} card points"
+      }
+    }
+  ],
+  "li_lost": "lost",
+  "li_won": "won",
+  "li_overbid": "overbid",
+  "li_versus": "vs {names}",
+  "li_role_deals": "deals",
+  "li_role_plays": "plays",
+  "li_role_watching": "watching",
+  "li_role_ready": "ready",
+  "li_role_break_after": "break after this game",
+  "li_back_table": "‹ Table",
+  "li_no_game": "no game yet",
+  "li_standings": "Standings",
+  "li_lost_count": " · {n} lost",
+  "li_filter_label": "Filter",
+  "li_no_match": "No game matches this filter.",
+  "li_empty": "After the first game, all of the group's games show up here.",
+  "li_col_no": "No.",
+  "li_col_game": "Game",
+  "li_col_announcements": "Announcements",
+  "li_col_value": "Value",
+  "li_col_result": "Result",
+  "li_total_after": "Standings after game {n}",
+  "li_at_table": "At the table",
+  "li_invite": "Invite",
+  "li_play_again": "Play again",
+  "li_redeal": "Redeal",
+  "wr_title": "Waiting room",
+  "wr_present": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} is here · you can start with 3",
+        "nPlural=*": "{n} are here · you can start with 3"
+      }
+    }
+  ],
+  "wr_table_number": "Table number",
+  "wr_share": "Share",
+  "wr_is_here": "is here",
+  "wr_ready": "✓ ready",
+  "wr_not_ready": "not ready yet",
+  "wr_free_seat": "Free seat",
+  "wr_rules": "Rules",
+  "wr_missing": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "One more person is needed. Share the link with your group.",
+        "nPlural=*": "{n} more people are needed. Share the link with your group."
+      }
+    }
+  ],
+  "wr_dealer_sits_out": "With four or more players, the dealer sits out each round.",
+  "wr_lot": "Who deals first is drawn by lot.",
+  "wr_host_starts": "{name} starts the game.",
+  "wr_join_in": "Join in",
+  "wr_start": "Start game"
+}

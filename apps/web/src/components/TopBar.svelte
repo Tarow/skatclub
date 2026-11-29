@@ -1,17 +1,19 @@
 <script lang="ts" module>
+  import { m } from '../paraglide/messages.js';
+
   export const NAV_LINKS = [
     {
       href: '#/',
-      label: 'Tische',
-      short: 'Tische',
+      label: m.nav_tables,
+      short: m.nav_tables,
       match: (r: string) => r === '' || r === '#/' || r.startsWith('#/new') || r.startsWith('#/table'),
     },
-    { href: '#/stats', label: 'Statistik', short: 'Statistik', match: (r: string) => r.startsWith('#/stats') },
-    { href: '#/deck', label: 'Karten', short: 'Karten', match: (r: string) => r.startsWith('#/deck') },
+    { href: '#/stats', label: m.nav_stats, short: m.nav_stats_short, match: (r: string) => r.startsWith('#/stats') },
+    { href: '#/deck', label: m.nav_cards, short: m.nav_cards, match: (r: string) => r.startsWith('#/deck') },
     {
       href: '#/settings',
-      label: 'Einstellungen',
-      short: 'Einstell.',
+      label: m.nav_settings,
+      short: m.nav_settings_short,
       match: (r: string) => /^#\/(settings|account|admin)/.test(r),
     },
   ];
@@ -27,12 +29,12 @@
 
 <header class="top {tone}">
   <Brand />
-  <nav aria-label="Hauptnavigation">
+  <nav aria-label={m.nav_main()}>
     {#each NAV_LINKS as l (l.href)}
-      <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>{l.label}</a>
+      <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>{l.label()}</a>
     {/each}
   </nav>
-  <a class="me" href="#/stats" aria-label="Deine Statistik, {me.displayName}">
+  <a class="me" href="#/stats" aria-label={m.lobby_stats_label({ name: me.displayName })}>
     <Disc name={me.displayName} tone="you" size={40} />
   </a>
 </header>

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { errorBody } from '@skat/engine';
 import * as client from 'openid-client';
 import { z } from 'zod';
 import { USERNAME_RE, usernameTaken } from './auth.ts';
@@ -220,18 +221,18 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post('/api/admin/auth/test', async (req, reply) => {
     if (!ctx.requireAdmin(req, reply)) return reply;
     const b = testBody.safeParse(req.body ?? {});
-    if (!b.success) return reply.code(400).send({ error: 'Ungültige Eingabe' });
+    if (!b.success) return reply.code(400).send(errorBody('invalid_input'));
     const s = ctx.settings();
     const issuer = b.data.issuerUrl || s.oidcIssuerUrl.value;
     const clientId = b.data.clientId || s.oidcClientId.value;
-    if (!issuer || !clientId) return { ok: false, error: 'Issuer-URL und Client-ID fehlen' };
+    if (!issuer || !clientId) return { ok: false, error: 'oidc_missing_config' };
     try {
       const cfg = await discover(issuer, clientId, b.data.clientSecret || s.oidcClientSecret.value || undefined);
       const testedAt = Date.now();
       storeSetting(db, 'oidcTestedAt', testedAt);
       return { ok: true, issuer: cfg.serverMetadata().issuer, testedAt };
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      return { ok: false, error: 'oidc_test_failed', params: { detail: e instanceof Error ? e.message : String(e) } };
     }
   });
 }

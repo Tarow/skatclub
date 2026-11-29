@@ -37,7 +37,7 @@ class Client {
     this.ws.on('message', (raw) => {
       const m = JSON.parse(String(raw)) as ServerMessage;
       if (m.type === 'table') this.view = m.table;
-      if (m.type === 'error') this.errors.push(m.message);
+      if (m.type === 'error') this.errors.push(m.code);
       this.waiters.splice(0).forEach((w) => w());
     });
     return new Promise((r) => this.ws.on('open', r));
@@ -139,7 +139,7 @@ describe('server', () => {
 
     clients[1]!.send({ type: 'start' });
     await clients[1]!.until(() => clients[1]!.errors.length > 0);
-    expect(clients[1]!.errors[0]).toMatch(/Gastgeber/);
+    expect(clients[1]!.errors[0]).toBe('host_only_start');
 
     clients[0]!.send({ type: 'start' });
     const v1 = await clients[0]!.until((v) => v.hand !== null);
@@ -189,7 +189,7 @@ describe('server', () => {
     const v3 = await clients[0]!.until((v) => v.handNo === 2 && v.hand?.phase === 'bidding');
     const playing = clients.find((c) => c.user.id === v3.players[0])!;
     playing.send({ type: 'leave' });
-    await playing.until(() => playing.errors.some((e) => /verlassen/.test(e)));
+    await playing.until(() => playing.errors.includes('leave_while_playing'));
     const out = clients.find((c) => !v3.players.includes(c.user.id))!;
     out.send({ type: 'leave' });
     await clients[0]!.until((v) => v.members.length === 3 || clients[0] === out);

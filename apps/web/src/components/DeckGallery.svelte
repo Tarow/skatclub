@@ -2,24 +2,31 @@
   import { type Card, type Rank, SUITS } from '@skat/engine';
   import { DECKS, type DeckId } from '../lib/deck';
   import { settings } from '../lib/settings.svelte';
+  import { m } from '../paraglide/messages.js';
   import PlayingCard from './PlayingCard.svelte';
   import Segmented from './Segmented.svelte';
 
   let deck = $state<DeckId>(settings.deckId);
   const ranks: Rank[] = ['A', '10', 'K', 'Q', 'J', '9', '8', '7'];
+  const COURTS: Rank[] = ['J', 'Q', 'K', 'A'];
+  const index = $derived(
+    m.deck_index({
+      list: COURTS.map((r) => `${DECKS[deck].ranks[r].label} = ${DECKS[deck].ranks[r].name}`).join(', '),
+    }),
+  );
 </script>
 
 <section class="gallery">
   <header>
-    <h1 class="display">Karten</h1>
+    <h1 class="display">{m.deck_title()}</h1>
     <div class="switch">
       <Segmented
         bind:value={deck}
-        label="Kartenblatt"
+        label={m.set_deck()}
         height={40}
         options={[
-          { value: 'french', label: 'Französisch' },
-          { value: 'german', label: 'Deutsch' },
+          { value: 'french', label: m.set_deck_french() },
+          { value: 'german', label: m.set_deck_german() },
         ]} />
     </div>
   </header>
@@ -33,11 +40,7 @@
     </div>
   {/each}
 
-  {#if deck === 'german'}
-    <p class="note">Index: U = Unter, O = Ober, K = König, A = Daus.</p>
-  {:else}
-    <p class="note">Index: B = Bube, D = Dame, K = König, A = Ass.</p>
-  {/if}
+  <p class="note">{index}</p>
 </section>
 
 <style>

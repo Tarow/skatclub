@@ -1,59 +1,89 @@
 import type { Card, GameType, Rank, Suit } from '@skat/engine';
 import { rankOf, suitOf } from '@skat/engine';
+import { m } from '../paraglide/messages.js';
 
 export type DeckId = 'french' | 'german';
 
 export interface DeckDef {
   id: DeckId;
-  name: string;
-  description: string;
-  suits: Record<Suit, { name: string; color: string }>;
-  ranks: Record<Rank, { label: string; name: string }>;
+  readonly name: string;
+  readonly description: string;
+  suits: Record<Suit, { readonly name: string; color: string }>;
+  ranks: Record<Rank, { readonly label: string; readonly name: string }>;
 }
 
+// getters: names follow the current language wherever a template reads them
+const fixed = (label: string, name: () => string) => ({
+  label,
+  get name() {
+    return name();
+  },
+});
 const numeric = {
-  '7': { label: '7', name: 'Sieben' },
-  '8': { label: '8', name: 'Acht' },
-  '9': { label: '9', name: 'Neun' },
-  '10': { label: '10', name: 'Zehn' },
+  '7': fixed('7', m.rank_7),
+  '8': fixed('8', m.rank_8),
+  '9': fixed('9', m.rank_9),
+  '10': fixed('10', m.rank_10),
 };
+const suit = (name: () => string, color: string) => ({
+  color,
+  get name() {
+    return name();
+  },
+});
+const rank = (label: () => string, name: () => string) => ({
+  get label() {
+    return label();
+  },
+  get name() {
+    return name();
+  },
+});
 
 /** Engine suits are C/S/H/D; each deck maps them onto its own names and symbols. */
 export const DECKS: Record<DeckId, DeckDef> = {
   french: {
     id: 'french',
-    name: 'Französisches Blatt',
-    description: 'Turnierbild mit Kreuz, Pik, Herz und Karo in vier Farben.',
+    get name() {
+      return m.deck_french_name();
+    },
+    get description() {
+      return m.deck_french_description();
+    },
     suits: {
-      C: { name: 'Kreuz', color: 'var(--suit-kreuz)' },
-      S: { name: 'Pik', color: 'var(--suit-pik)' },
-      H: { name: 'Herz', color: 'var(--suit-herz)' },
-      D: { name: 'Karo', color: 'var(--suit-karo)' },
+      C: suit(m.suit_french_c, 'var(--suit-kreuz)'),
+      S: suit(m.suit_french_s, 'var(--suit-pik)'),
+      H: suit(m.suit_french_h, 'var(--suit-herz)'),
+      D: suit(m.suit_french_d, 'var(--suit-karo)'),
     },
     ranks: {
       ...numeric,
-      J: { label: 'B', name: 'Bube' },
-      Q: { label: 'D', name: 'Dame' },
-      K: { label: 'K', name: 'König' },
-      A: { label: 'A', name: 'Ass' },
+      J: rank(m.rank_french_j_label, m.rank_french_j),
+      Q: rank(m.rank_french_q_label, m.rank_french_q),
+      K: fixed('K', m.rank_french_k),
+      A: fixed('A', m.rank_french_a),
     },
   },
   german: {
     id: 'german',
-    name: 'Deutsches Blatt',
-    description: 'Eichel, Grün, Herz und Schellen mit Unter und Ober.',
+    get name() {
+      return m.deck_german_name();
+    },
+    get description() {
+      return m.deck_german_description();
+    },
     suits: {
-      C: { name: 'Eichel', color: 'var(--suit-eichel)' },
-      S: { name: 'Grün', color: 'var(--suit-gruen)' },
-      H: { name: 'Herz', color: 'var(--suit-herz-de)' },
-      D: { name: 'Schellen', color: 'var(--suit-schellen)' },
+      C: suit(m.suit_german_c, 'var(--suit-eichel)'),
+      S: suit(m.suit_german_s, 'var(--suit-gruen)'),
+      H: suit(m.suit_german_h, 'var(--suit-herz-de)'),
+      D: suit(m.suit_german_d, 'var(--suit-schellen)'),
     },
     ranks: {
       ...numeric,
-      J: { label: 'U', name: 'Unter' },
-      Q: { label: 'O', name: 'Ober' },
-      K: { label: 'K', name: 'König' },
-      A: { label: 'A', name: 'Daus' },
+      J: fixed('U', m.rank_german_j),
+      Q: fixed('O', m.rank_german_q),
+      K: fixed('K', m.rank_german_k),
+      A: fixed('A', m.rank_german_a),
     },
   },
 };
@@ -66,7 +96,7 @@ export function suitTone(suit: Suit, deck: DeckId): string {
 }
 
 export function cardName(card: Card, deck: DeckDef): string {
-  return `${deck.suits[suitOf(card)].name} ${deck.ranks[rankOf(card)].name}`;
+  return m.card_name({ suit: deck.suits[suitOf(card)].name, rank: deck.ranks[rankOf(card)].name });
 }
 
 export function gameName(g: GameType, deck: DeckDef): string {

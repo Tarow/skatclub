@@ -1,4 +1,5 @@
 import { type Card, type Deal, deal, sumPoints } from './cards.ts';
+import { CodedError, type ErrorCode } from './errors.ts';
 import {
   type Announcements,
   type GameType,
@@ -134,7 +135,7 @@ export interface HandState {
   endedAt: number | null;
 }
 
-export class RuleError extends Error {}
+export class RuleError extends CodedError {}
 
 const NO_ANN: Announcements = { hand: false, schneider: false, schwarz: false, ouvert: false };
 
@@ -223,22 +224,22 @@ export function legalMoves(s: HandState, seat: Seat): Card[] {
   );
 }
 
-function fail(msg: string): never {
-  throw new RuleError(msg);
+function fail(code: ErrorCode): never {
+  throw new RuleError(code);
 }
 
 /** Applies an action, returning a new state. Throws RuleError on illegal actions. */
 export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now()): HandState {
   const s: HandState = structuredClone(prev);
   if (action.type === 'kontra') {
-    if (!canKontra(s, seat)) fail('Kontra ist jetzt nicht erlaubt');
+    if (!canKontra(s, seat)) fail('kontra_not_allowed');
     s.kontra = seat;
     s.kontraAtCard = cardsPlayed(s);
   } else if (action.type === 're') {
-    if (!canRe(s, seat)) fail('Re ist jetzt nicht erlaubt');
+    if (!canRe(s, seat)) fail('re_not_allowed');
     s.re = true;
   } else {
-    if (toAct(s) !== seat) fail('Du bist nicht dran');
+    if (toAct(s) !== seat) fail('not_your_turn');
     switch (s.phase) {
       case 'bidding':
         doBidding(s, seat, action);
@@ -253,7 +254,7 @@ export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now
         doPlay(s, seat, action);
         break;
       default:
-        fail('Das Spiel ist vorbei');
+        fail('hand_over');
     }
   }
   s.log.push({ seat, action, at });
@@ -265,13 +266,13 @@ function doBidding(s: HandState, seat: Seat, a: Action) {
   const b = s.bidding;
   const asBidder = b.awaiting === 'bidder';
   if (a.type === 'bid') {
-    if (!asBidder) fail('Du musst halten oder passen');
-    if (!BID_VALUES.includes(a.value) || a.value <= b.value) fail('Ungültiger Reizwert');
+    if (!asBidder) fail('must_hold_or_pass');
+    if (!BID_VALUES.includes(a.value) || a.value <= b.value) fail('invalid_bid');
     b.value = a.value;
     if (b.step === 3) return becomeDeclarer(s, seat);
     b.awaiting = 'listener';
   } else if (a.type === 'hold') {
-    if (asBidder) fail('Du musst reizen oder passen');
+    if (asBidder) fail('must_bid_or_pass');
     b.awaiting = 'bidder';
   } else if (a.type === 'pass') {
     if (b.step === 3) return allPassed(s);
@@ -284,7 +285,7 @@ function doBidding(s: HandState, seat: Seat, a: Action) {
       Object.assign(b, { step: 3, bidder: survivor, listener: null, awaiting: 'bidder' });
     }
   } else {
-    fail('Es wird noch gereizt');
+    fail('still_bidding');
   }
 }
 
@@ -316,15 +317,15 @@ function doSkat(s: HandState, a: Action) {
     s.announcements.hand = true;
     s.phase = 'declaring';
   } else {
-    fail('Nimm den Skat oder spiel Hand');
+    fail('take_skat_or_hand');
   }
 }
 
 function doDeclare(s: HandState, a: Action) {
-  if (a.type !== 'declare') fail('Sag ein Spiel an');
+  if (a.type !== 'declare') fail('declare_game');
   const d = s.declarer!;
   const g = a.game;
-  if (g.kind === 'ramsch') fail('Ungültiges Spiel');
+  if (g.kind === 'ramsch') fail('invalid_game');
   const hand = s.announcements.hand;
   const ann: Announcements = {
     hand,
@@ -334,18 +335,17 @@ function doDeclare(s: HandState, a: Action) {
   };
   if (g.kind === 'null') {
     ann.schneider = ann.schwarz = false;
-    if (nullValue(ann) < s.bid) fail('Der Nullwert liegt unter deinem Reizwert');
+    if (nullValue(ann) < s.bid) fail('null_below_bid');
   } else if ((ann.schneider || ann.ouvert) && !hand) {
-    fail('Schneider, Schwarz und Ouvert gehen nur im Handspiel');
+    fail('announcement_hand_only');
   }
   if (s.skatTaken) {
     const dis = a.discard ?? [];
-    if (dis.length !== 2 || dis[0] === dis[1] || !dis.every((c) => s.hands[d].includes(c)))
-      fail('Drück genau zwei deiner Karten');
+    if (dis.length !== 2 || dis[0] === dis[1] || !dis.every((c) => s.hands[d].includes(c))) fail('discard_two');
     s.hands[d] = s.hands[d].filter((c) => !dis.includes(c));
     s.discarded = [...dis];
   } else if (a.discard?.length) {
-    fail('Im Handspiel wird nicht gedrückt');
+    fail('no_discard_in_hand');
   }
   s.game = g;
   s.announcements = ann;
@@ -353,8 +353,8 @@ function doDeclare(s: HandState, a: Action) {
 }
 
 function doPlay(s: HandState, seat: Seat, a: Action) {
-  if (a.type !== 'play') fail('Spiel eine Karte aus');
-  if (!legalMoves(s, seat).includes(a.card)) fail('Diese Karte darfst du nicht spielen');
+  if (a.type !== 'play') fail('play_a_card');
+  if (!legalMoves(s, seat).includes(a.card)) fail('illegal_card');
   s.hands[seat] = s.hands[seat].filter((c) => c !== a.card);
   s.trick.push({ seat, card: a.card });
   if (s.trick.length < 3) return;

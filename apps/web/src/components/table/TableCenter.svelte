@@ -1,7 +1,9 @@
 <script lang="ts">
   import { type Card, sumPoints } from '@skat/engine';
-  import { tap } from '../../lib/pointer';
+  import { finePointer } from '../../lib/pointer';
   import { socket } from '../../lib/socket.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+
   import PlayingCard from '../PlayingCard.svelte';
   import type { TableModel } from './model';
   import TrickArea from './TrickArea.svelte';
@@ -33,7 +35,7 @@
         {/each}
       </div>
       <span class="label">
-        {discard.length ? `Gedrückt · ${sumPoints(discard)} Augen für dich` : 'Zwei Karten drücken'}
+        {discard.length ? msg.center_discarded({ points: sumPoints(discard) }) : msg.act_discard_title()}
       </span>
     </div>
   {:else if canTake}
@@ -42,7 +44,7 @@
         <span class="ring"><PlayingCard size="sm" /></span>
         <span class="ring"><PlayingCard size="sm" /></span>
       </span>
-      <span class="label">Skat · {tap.verb} zum Aufnehmen</span>
+      <span class="label">{finePointer ? msg.center_take_click() : msg.center_take_tap()}</span>
     </button>
   {:else}
     <div class="stack skat">
@@ -51,15 +53,18 @@
         <span class="tilt-r"><PlayingCard size="xs" /></span>
       </div>
       <span class="label">
-        {#if h.phase === 'bidding'}Skat{:else if h.declarer !== null}{m.seatName(h.declarer)}
-          {h.phase === 'skat' ? 'entscheidet' : 'sagt an'}{/if}
+        {#if h.phase === 'bidding'}Skat{:else if h.declarer !== null}{h.phase === 'skat'
+            ? msg.center_deciding({ name: m.seatName(h.declarer) })
+            : msg.act_declarer_declaring({ name: m.seatName(h.declarer) })}{/if}
       </span>
     </div>
     {#if h.phase === 'bidding' && speaker !== null}
       <div class="bid" class:mine={myBid} aria-hidden="true">
-        <span>{speaker === m.you ? 'Du sagst' : `${m.seatName(speaker)} sagt`}</span>
+        <span>{speaker === m.you ? msg.act_you_bid() : msg.center_says({ name: m.seatName(speaker) })}</span>
         <strong>{b.value || 18}</strong>
-        {#if listener !== null}<span>{listener === m.you ? 'du hörst' : `${m.seatName(listener)} hört`}</span>{/if}
+        {#if listener !== null}<span>
+            {listener === m.you ? msg.center_you_listen() : msg.center_listens({ name: m.seatName(listener) })}
+          </span>{/if}
       </div>
     {/if}
   {/if}

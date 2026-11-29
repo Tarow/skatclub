@@ -1,19 +1,22 @@
 import type { GameType, HandView, Seat, TableView } from '@skat/engine';
 import type { Me } from '../../lib/api';
+import { m as msg } from '../../paraglide/messages.js';
 import { gameName } from '../../lib/deck';
 import { seatTone, type Tone } from '../../lib/seats';
 import { settings } from '../../lib/settings.svelte';
 
-export const POSITION = ['Vorhand', 'Mittelhand', 'Hinterhand'] as const;
+const POSITION = [msg.position_forehand, msg.position_middlehand, msg.position_rearhand];
+export const position = (s: number) => POSITION[s]!();
 export type Place = 'bottom' | 'left' | 'right';
 
-export const PHASE_LABEL: Record<HandView['phase'], string> = {
-  bidding: 'Reizen',
-  skat: 'Skat',
-  declaring: 'Ansage',
-  playing: 'Stiche',
-  done: 'Abrechnung',
+const PHASE: Record<HandView['phase'], () => string> = {
+  bidding: msg.phase_bidding,
+  skat: msg.phase_skat,
+  declaring: msg.phase_declaring,
+  playing: msg.phase_playing,
+  done: msg.phase_done,
 };
+export const phaseLabel = (p: HandView['phase']) => PHASE[p]();
 
 /** "Pik Hand", "Grand Ouvert", in the viewer's deck terminology. */
 export function contractName(g: GameType, a: HandView['announcements']): string {
@@ -24,7 +27,8 @@ export function contractName(g: GameType, a: HandView['announcements']): string 
 }
 
 /** "mit 2", "ohne 3": matadors as players say them */
-export const matadorText = (matadors: number) => `${matadors > 0 ? 'mit' : 'ohne'} ${Math.abs(matadors)}`;
+export const matadorText = (matadors: number) =>
+  matadors > 0 ? msg.matadors_with({ n: matadors }) : msg.matadors_without({ n: Math.abs(matadors) });
 
 /** Read-only helpers derived from the server's table view; no game logic lives here. */
 export function tableModel(t: TableView, me: Me) {
@@ -34,9 +38,9 @@ export function tableModel(t: TableView, me: Me) {
   const seatAt = (offset: number) => ((base + offset) % 3) as Seat;
   const memberIds = t.members.map((m) => m.userId);
   const member = (id: number | undefined) => t.members.find((m) => m.userId === id);
-  const nameOf = (id: number | undefined) => member(id)?.name ?? 'Ehemalig';
+  const nameOf = (id: number | undefined) => member(id)?.name ?? msg.member_former();
   const seatUser = (s: number) => t.players[s];
-  const seatName = (s: number) => (seatUser(s) === me.id ? 'Du' : nameOf(seatUser(s)));
+  const seatName = (s: number) => (seatUser(s) === me.id ? msg.seat_you() : nameOf(seatUser(s)));
   const toneOf = (id: number): Tone => seatTone(memberIds, me.id, id);
   const seatToneOf = (s: number): Tone => toneOf(seatUser(s) ?? -1);
   const placeOf = (s: Seat): Place => (s === seatAt(0) ? 'bottom' : s === seatAt(1) ? 'left' : 'right');
@@ -47,20 +51,20 @@ export function tableModel(t: TableView, me: Me) {
     const a = h.bidLog.filter((b) => b.seat === s).at(-1)?.action;
     if (!a) return '';
     return a.type === 'pass'
-      ? 'passt'
+      ? msg.bid_passes()
       : a.type === 'hold'
-        ? `hält ${h.bidding.value}`
+        ? msg.bid_holds({ value: h.bidding.value })
         : a.type === 'bid'
-          ? `sagt ${a.value}`
+          ? msg.bid_says({ value: a.value })
           : '';
   };
   // the seat only sets bidding order and the first lead, so after bidding the role is what matters
   const roleOf = (s: Seat) =>
     !h || h.phase === 'bidding' || h.declarer === null
-      ? POSITION[s]
+      ? position(s)
       : h.declarer === s
-        ? 'Alleinspieler'
-        : 'Gegenspieler';
+        ? msg.role_declarer()
+        : msg.role_defender();
   // with four or more members the dealer (and anyone else not dealt in) sits out
   const sittingOut = h ? t.members.filter((x) => x.active && !t.players.includes(x.userId)) : [];
   // the server counts finished hands, so a running hand is the next number
@@ -70,8 +74,8 @@ export function tableModel(t: TableView, me: Me) {
   const contractLine =
     contract && h?.declarer !== null && h
       ? h.declarer === you
-        ? `Du spielst ${contract}`
-        : `${seatName(h.declarer)} spielt ${contract}`
+        ? msg.contract_you({ contract })
+        : msg.contract_player({ name: seatName(h.declarer), contract })
       : null;
   return {
     t,

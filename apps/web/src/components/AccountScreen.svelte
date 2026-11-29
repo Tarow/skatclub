@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type Account, type AuthConfig, type Me, ago, api, takeHashFlags } from '../lib/api';
+  import { type Account, type AuthConfig, type Me, ago, api, authErrorText, takeHashFlags } from '../lib/api';
+  import { dateFmt } from '../lib/i18n.svelte';
+  import { m } from '../paraglide/messages.js';
   import { reportError, toasts } from '../lib/toast.svelte';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
@@ -21,13 +23,12 @@
   let savingName = $state(false);
   let pwOpen = $state(false);
   let unlinkOpen = $state(false);
-  const since = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 
   onMount(async () => {
     const flags = takeHashFlags();
-    if (flags.authError) toasts.push('error', flags.authError, 7000);
+    if (flags.authError) toasts.push('error', authErrorText(flags.authError), 7000);
     cfg = await api<AuthConfig>('/api/auth/config').catch(reportError);
-    if (cfg && flags.linked) toasts.push('success', `${cfg.oidc.providerName} verknüpft`);
+    if (cfg && flags.linked) toasts.push('success', m.acc_linked_toast({ provider: cfg.oidc.providerName }));
   });
 
   const provider = $derived(cfg?.oidc.providerName ?? 'SSO');
@@ -39,7 +40,7 @@
     savingName = true;
     try {
       onChange(await api<Account>('/api/account', { displayName: name, email }, 'PATCH'));
-      toasts.push('success', 'Profil gesichert');
+      toasts.push('success', m.acc_saved());
     } catch (err) {
       toasts.push('error', (err as Error).message);
     } finally {
@@ -51,7 +52,7 @@
     try {
       onChange(await api<Account>('/api/account/oidc', {}, 'DELETE'));
       unlinkOpen = false;
-      toasts.push('info', `${provider} getrennt`);
+      toasts.push('info', m.acc_unlinked_toast({ provider }));
     } catch (err) {
       toasts.push('error', (err as Error).message);
     }
@@ -59,33 +60,38 @@
 </script>
 
 <section class="account">
-  <a class="back" href="#/settings">‹ Einstellungen</a>
-  <h1 class="display">Mein Konto</h1>
+  <a class="back" href="#/settings">{m.nav_back_settings()}</a>
+  <h1 class="display">{m.acc_title()}</h1>
 
   <div class="cols">
     <section class="group" aria-labelledby="acc-profile">
-      <h2 id="acc-profile">Profil</h2>
+      <h2 id="acc-profile">{m.acc_profile()}</h2>
       <div class="panel profile">
         <div class="who">
           <Disc name={me.displayName} tone="you" size={64} />
           <div>
             <strong>{me.displayName}</strong>
-            <span>@{me.username} · seit {since.format(me.createdAt)}</span>
+            <span>
+              {m.acc_since({
+                username: me.username,
+                date: dateFmt({ month: 'long', year: 'numeric' }).format(me.createdAt),
+              })}
+            </span>
           </div>
         </div>
         <form class="name" onsubmit={saveName}>
           <label class="field">
-            <span class="field-label">Anzeigename</span>
+            <span class="field-label">{m.field_display_name()}</span>
             <input bind:value={name} required maxlength="40" />
           </label>
           <label class="field">
-            <span class="field-label">E-Mail</span>
+            <span class="field-label">{m.field_email()}</span>
             <input type="email" bind:value={email} required maxlength="254" autocomplete="email" />
-            {#if cfg?.oidc.enabled}<span class="field-hint">Darüber wird dein {provider}-Konto zugeordnet.</span>{/if}
+            {#if cfg?.oidc.enabled}<span class="field-hint">{m.acc_email_hint({ provider })}</span>{/if}
           </label>
           {#if profileDirty}
             <Button type="submit" variant="primary" size="sm" disabled={savingName || !name.trim() || !email.trim()}>
-              Sichern
+              {m.acc_save()}
             </Button>
           {/if}
         </form>
@@ -93,20 +99,22 @@
     </section>
 
     <section class="group" aria-labelledby="acc-ways">
-      <h2 id="acc-ways">Anmeldewege</h2>
+      <h2 id="acc-ways">{m.acc_ways()}</h2>
       {#if cfg}
         <div class="panel ways">
           {#if cfg.passwordLoginEnabled}
             <div class="way">
               <div>
-                <strong>Passwort</strong>
+                <strong>{m.field_password()}</strong>
                 <span>
                   {me.hasPassword
-                    ? `gesetzt · ${me.passwordChangedAt ? `${ago(me.passwordChangedAt)} geändert` : 'Einmal-Passwort'}`
-                    : 'nicht gesetzt'}
+                    ? me.passwordChangedAt
+                      ? m.acc_pw_changed({ when: ago(me.passwordChangedAt) })
+                      : m.acc_pw_otp()
+                    : m.acc_pw_not_set()}
                 </span>
               </div>
-              <Button size="sm" onclick={() => (pwOpen = true)}>{me.hasPassword ? 'Ändern' : 'Setzen'}</Button>
+              <Button size="sm" onclick={() => (pwOpen = true)}>{me.hasPassword ? m.acc_change() : m.acc_set()}</Button>
             </div>
           {/if}
           {#if cfg.oidc.enabled}
@@ -116,11 +124,15 @@
                 <div>
                   <strong>{provider}</strong>
                   <span>
-                    {me.oidc.linked ? `verknüpft${me.oidc.email ? ` · ${me.oidc.email}` : ''}` : 'nicht verknüpft'}
+                    {me.oidc.linked
+                      ? me.oidc.email
+                        ? m.acc_linked_email({ email: me.oidc.email })
+                        : m.acc_linked()
+                      : m.acc_not_linked()}
                   </span>
                   {#if me.oidc.linked && (onlyOidc || !cfg.passwordLoginEnabled)}
                     <span class="why">
-                      Dein einziger Anmeldeweg.{cfg.passwordLoginEnabled ? ' Setz erst ein Passwort.' : ''}
+                      {m.acc_only_way()}{cfg.passwordLoginEnabled ? ` ${m.acc_set_pw_first()}` : ''}
                     </span>
                   {/if}
                 </div>
@@ -131,21 +143,21 @@
                   variant={onlyOidc || !cfg.passwordLoginEnabled ? 'dashed' : 'secondary'}
                   disabled={onlyOidc || !cfg.passwordLoginEnabled}
                   onclick={() => (unlinkOpen = true)}>
-                  Trennen
+                  {m.acc_unlink()}
                 </Button>
               {:else}
-                <Button size="sm" href="/api/auth/oidc/start?mode=link">Verknüpfen</Button>
+                <Button size="sm" href="/api/auth/oidc/start?mode=link">{m.acc_link()}</Button>
               {/if}
             </div>
           {/if}
         </div>
         {#if cfg.oidc.enabled}
           <p class="note">
-            Du brauchst mindestens einen Anmeldeweg. {provider} wird über deine E-Mail-Adresse zugeordnet.
+            {m.acc_note({ provider })}
           </p>
         {/if}
       {/if}
-      <Button onclick={onLogout}>Abmelden</Button>
+      <Button onclick={onLogout}>{m.sign_out()}</Button>
     </section>
   </div>
 </section>
@@ -155,16 +167,16 @@
   hasPassword={me.hasPassword}
   onDone={(a) => {
     onChange(a);
-    toasts.push('success', 'Passwort gesichert');
+    toasts.push('success', m.acc_pw_saved());
   }} />
 
-<Dialog bind:open={unlinkOpen} title="{provider} trennen?">
+<Dialog bind:open={unlinkOpen} title={m.acc_unlink_title({ provider })}>
   <p class="confirm">
-    Danach meldest du dich nur noch mit Benutzername und Passwort an. Verknüpfen kannst du jederzeit wieder.
+    {m.acc_unlink_confirm()}
   </p>
   {#snippet footer()}
-    <Button onclick={() => (unlinkOpen = false)}>Abbrechen</Button>
-    <Button variant="primary" onclick={unlink}>Trennen</Button>
+    <Button onclick={() => (unlinkOpen = false)}>{m.cancel()}</Button>
+    <Button variant="primary" onclick={unlink}>{m.acc_unlink()}</Button>
   {/snippet}
 </Dialog>
 

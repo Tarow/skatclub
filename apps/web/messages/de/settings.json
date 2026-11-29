@@ -1,0 +1,40 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "set_title": "Einstellungen",
+  "set_deck": "Kartenblatt",
+  "set_device_only": "nur auf diesem Gerät",
+  "set_deck_french": "Französisch",
+  "set_deck_german": "Deutsch",
+  "set_blurb_french": "Turnierbild, 4 Farben",
+  "set_blurb_german": "Eichel, Grün, Herz, Schellen",
+  "set_all_cards": "Alle 32 Karten ansehen",
+  "set_language": "Sprache",
+  "set_language_other": "Language",
+  "set_play": "Spielen",
+  "set_reduced": "Reduzierte Bewegung",
+  "set_reduced_hint": "Karten blenden ein statt zu fliegen. Folgt sonst dem System.",
+  "set_double_click": "Karte mit Doppelklick spielen",
+  "set_double_tap": "Karte mit Doppeltipp spielen",
+  "set_double_click_hint": "Aus: einmal klicken wählt, Knopf spielt.",
+  "set_double_tap_hint": "Aus: einmal tippen wählt, Knopf spielt.",
+  "set_account": "Konto",
+  "set_manage": "Verwalten",
+  "set_admin": "Verwaltung",
+  "set_admin_title": "Konten und Anmeldung",
+  "set_admin_default": "Konten anlegen, Rollen, Anmeldewege",
+  "set_open": "Öffnen",
+  "set_accounts": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Konto",
+        "nPlural=*": "{n} Konten"
+      }
+    }
+  ],
+  "set_registration_open": "Registrierung offen",
+  "set_registration_closed": "Registrierung geschlossen",
+  "set_provider_active": "{provider} aktiv",
+  "set_language_failed": "Die Sprache gilt auf diesem Gerät, konnte aber nicht im Konto gespeichert werden."
+}

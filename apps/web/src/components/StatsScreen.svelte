@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Suit } from '@skat/engine';
   import { onMount } from 'svelte';
-  import { api, type Me } from '../lib/api';
+  import { api, describeError, type Me } from '../lib/api';
   import { gameName } from '../lib/deck';
+  import { dateFmt, numFmt, rich } from '../lib/i18n.svelte';
   import { userTone } from '../lib/seats';
   import { settings } from '../lib/settings.svelte';
   import Disc from './Disc.svelte';
+  import { m } from '../paraglide/messages.js';
   import SuitIcon from './SuitIcon.svelte';
 
   let { userId, me }: { userId: number; me: Me } = $props();
@@ -42,33 +44,28 @@
   }
 
   let data = $state<Stats | null>(null);
-  let error = $state<string | null>(null);
+  let error = $state<unknown>(null);
   onMount(() => {
     api<Stats>(`/api/users/${userId}/stats`)
       .then((d) => (data = d))
-      .catch((e) => (error = (e as Error).message));
+      .catch((e) => (error = e));
   });
 
   const isSuit = (g: string | null): g is Suit => !!g && ['C', 'S', 'H', 'D'].includes(g);
-  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–');
+  const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
   const label = (game: string | null) => {
     if (!game) return '–';
     if (isSuit(game)) return gameName({ kind: 'suit', trump: game }, settings.deck);
     return gameName({ kind: game as 'grand' }, settings.deck);
   };
-  const ROLE: Record<string, string> = {
-    declarer: 'Alleinspieler',
-    defender: 'Gegenspieler',
-    ramsch: 'Ramsch',
-    passed: 'Eingepasst',
+  const ROLE: Record<string, () => string> = {
+    declarer: m.role_declarer,
+    defender: m.role_defender,
+    ramsch: () => 'Ramsch',
+    passed: m.res_passed,
   };
-  const dateFmt = new Intl.DateTimeFormat('de-DE', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const since = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
+  const when = (ts: number) =>
+    dateFmt({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ts);
   const own = $derived(data ? data.user.id === me.id : false);
   const last10 = $derived(data?.recent.filter((r) => r.role === 'declarer' && r.kind === 'game').slice(0, 10) ?? []);
 </script>
@@ -80,7 +77,7 @@
 {/snippet}
 
 {#if error}
-  <p class="field-error">{error}</p>
+  <p class="field-error">{describeError(error)}</p>
 {:else if !data}
   <div class="loading" aria-busy="true"></div>
 {:else}
@@ -88,8 +85,13 @@
   <section class="stats">
     <header>
       <div>
-        <h1 class="display">{own ? 'Statistik' : data.user.username}</h1>
-        <p>Dabei seit {since.format(data.user.createdAt)} · an {s.tables} {s.tables === 1 ? 'Tisch' : 'Tischen'}</p>
+        <h1 class="display">{own ? m.st_title() : data.user.username}</h1>
+        <p>
+          {m.st_since({
+            date: dateFmt({ month: 'long', year: 'numeric' }).format(data.user.createdAt),
+            n: s.tables,
+          })}
+        </p>
       </div>
       <Disc name={data.user.username} tone={userTone(me.id, data.user.id)} size={44} />
     </header>
@@ -99,26 +101,28 @@
         <dl class="kpis on-cobalt">
           <div>
             <dd class="big">{s.handsPlayed}</dd>
-            <dt>Spiele mitgespielt</dt>
+            <dt>{m.st_hands()}</dt>
           </div>
           <div>
             <dd class="big" class:mine={own}>{pct(s.declarerWins, s.declarerGames)}</dd>
-            <dt>als Alleinspieler gewonnen</dt>
+            <dt>{m.st_decl_won()}</dt>
           </div>
           <div>
             <dd>{s.declarerGames}</dd>
-            <dt>selbst gespielt</dt>
+            <dt>{m.st_decl_games()}</dt>
           </div>
           <div>
-            <dd>{s.avgDeclarerPoints ?? '–'}</dd>
-            <dt>Ø Augen als Alleinspieler</dt>
+            <dd>
+              {s.avgDeclarerPoints === null ? '–' : numFmt({ maximumFractionDigits: 1 }).format(s.avgDeclarerPoints)}
+            </dd>
+            <dt>{m.st_avg_points()}</dt>
           </div>
         </dl>
 
         <section class="panel card">
           <div class="head">
-            <h2>Lieblingsspiele</h2>
-            <span>Anteil · gewonnen</span>
+            <h2>{m.st_favorites()}</h2>
+            <span>{m.st_share_won()}</span>
           </div>
           {#if data.byGame.length}
             <ul class="bars">
@@ -133,79 +137,85 @@
               {/each}
             </ul>
           {:else}
-            <p class="muted">Noch kein Spiel als Alleinspieler.</p>
+            <p class="muted">{m.st_no_decl()}</p>
           {/if}
         </section>
 
         <section class="panel card">
           <div class="head">
-            <h2>Letzte 10 eigene Spiele</h2>
-            <span>● gewonnen ✕ verloren</span>
+            <h2>{m.st_last10()}</h2>
+            <span>{m.st_legend()}</span>
           </div>
           {#if last10.length}
             <ol class="streak">
               {#each last10 as r (r.tableId + '-' + r.handNo)}
-                <li class:lost={!r.won} title="{label(r.game)} {r.won ? 'gewonnen' : 'verloren'}">
-                  {#if !r.won}✕{/if}<span class="sr-only">{label(r.game)} {r.won ? 'gewonnen' : 'verloren'}</span>
+                {@const text = r.won ? m.st_game_won({ game: label(r.game) }) : m.st_game_lost({ game: label(r.game) })}
+                <li class:lost={!r.won} title={text}>
+                  {#if !r.won}✕{/if}<span class="sr-only">{text}</span>
                 </li>
               {/each}
             </ol>
           {:else}
-            <p class="muted">Noch keine eigenen Spiele.</p>
+            <p class="muted">{m.st_no_own()}</p>
           {/if}
         </section>
       </div>
 
       <div class="col">
         <section class="panel card">
-          <h2>Weitere Werte</h2>
+          <h2>{m.st_more()}</h2>
           <dl class="facts">
             <div>
-              <dt>Bilanz laut Liste</dt>
+              <dt>{m.st_balance()}</dt>
               <dd>{s.totalDelta}</dd>
             </div>
             <div>
-              <dt>Als Gegenspieler gewonnen</dt>
+              <dt>{m.st_def_won()}</dt>
               <dd>{pct(s.defenderWins, s.defenderGames)}</dd>
             </div>
             <div>
-              <dt>Kontra gegeben</dt>
+              <dt>{m.st_kontra()}</dt>
               <dd>{s.kontraGiven}</dd>
             </div>
             <div>
-              <dt>Ramsch gespielt · verloren</dt>
+              <dt>{m.st_ramsch()}</dt>
               <dd>{s.ramschHands} · {s.ramschLosses}</dd>
             </div>
             <div>
-              <dt>Teuerstes Spiel</dt>
+              <dt>{m.st_worst()}</dt>
               <dd>{s.worstHand}</dd>
             </div>
           </dl>
         </section>
 
         <section class="panel card">
-          <h2>Letzte Spiele</h2>
+          <h2>{m.st_recent()}</h2>
           {#if data.recent.length}
             <ul class="recent">
               {#each data.recent as r (r.tableId + '-' + r.handNo)}
                 <li>
                   <span class="what">
-                    <strong>{@render suit(r.game ?? '')}{r.kind === 'passed' ? 'Eingepasst' : label(r.game)}</strong>
+                    <strong>{@render suit(r.game ?? '')}{r.kind === 'passed' ? m.res_passed() : label(r.game)}</strong>
                     <span>
-                      <a href="#/table/{r.tableId}">{r.tableName}</a> · Spiel {r.handNo} · {ROLE[r.role] ?? r.role}
+                      <a href="#/table/{r.tableId}">{r.tableName}</a> · {m.table_game_no({ n: r.handNo })} ·
+                      {ROLE[r.role]?.() ?? r.role}
                     </span>
                   </span>
                   <span class="res">
                     <strong>{r.delta || (r.value ?? '–')}</strong>
                     <span class:lost={r.kind === 'game' && !r.won}>
-                      {r.kind === 'game' ? (r.won ? 'gewonnen' : 'verloren') : dateFmt.format(r.endedAt)}
+                      {r.kind === 'game' ? (r.won ? m.li_won() : m.li_lost()) : when(r.endedAt)}
                     </span>
                   </span>
                 </li>
               {/each}
             </ul>
           {:else}
-            <p class="muted">Noch keine Spiele. Setz dich an einen <a href="#/">Tisch</a>.</p>
+            <p class="muted">
+              {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a href="#/">
+                    {part.text}
+                  </a>{:else}{part.text}{/if}{/each}
+            </p>
           {/if}
         </section>
       </div>

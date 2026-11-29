@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { SCORING_MODES } from '@skat/engine';
+  import { scoringName } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import TopBar from '../TopBar.svelte';
@@ -14,33 +15,39 @@
   const rules = $derived(
     [
       t.settings.ramsch && 'Ramsch',
-      t.settings.bock && 'Bockrunden',
+      t.settings.bock && msg.rule_bock_rounds(),
       t.settings.kontra && 'Kontra & Re',
-      SCORING_MODES[t.settings.scoringMode]?.name,
+      scoringName(t.settings.scoringMode),
     ].filter(Boolean) as string[],
   );
   const status = (x: (typeof t.members)[number]) =>
-    !x.online ? 'offline' : !x.active ? 'macht Pause' : x.userId === t.hostId ? 'Gastgeber' : 'ist da';
+    !x.online
+      ? msg.status_offline()
+      : !x.active
+        ? msg.status_on_break()
+        : x.userId === t.hostId
+          ? msg.role_host()
+          : msg.wr_is_here();
 </script>
 
 <div class="room on-cobalt">
   <TopBar me={m.me} route="#/table" tone="cobalt" />
   <div class="body">
     <div class="top">
-      <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>‹ Tische</Button>
-      <span>Warteraum</span>
+      <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>{msg.nav_back_tables()}</Button>
+      <span>{msg.wr_title()}</span>
     </div>
     <div class="title">
       <h1>{t.name}</h1>
-      <p>{present.length} {present.length === 1 ? 'ist' : 'sind'} da · ab 3 kann es losgehen</p>
+      <p>{msg.wr_present({ n: present.length })}</p>
     </div>
 
     <div class="code">
       <div>
-        <span>Tischnummer</span>
+        <span>{msg.wr_table_number()}</span>
         <strong>{t.id}</strong>
       </div>
-      <Button variant="light" size="sm" onclick={oninvite}>{copied ? 'Link kopiert' : 'Teilen'}</Button>
+      <Button variant="light" size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share()}</Button>
     </div>
 
     <ul class="members">
@@ -48,19 +55,19 @@
         <li class:away={!x.online || !x.active}>
           <Disc name={x.name} tone={m.toneOf(x.userId)} size={44} />
           <span class="who">
-            <strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong>
-            <span>{x.userId === t.hostId && x.online && x.active ? 'Gastgeber' : status(x)}</span>
+            <strong>{x.userId === m.me.id ? msg.name_you({ name: x.name }) : x.name}</strong>
+            <span>{x.userId === t.hostId && x.online && x.active ? msg.role_host() : status(x)}</span>
           </span>
-          <span class="ready">{x.online && x.active ? '✓ bereit' : 'noch nicht bereit'}</span>
+          <span class="ready">{x.online && x.active ? msg.wr_ready() : msg.wr_not_ready()}</span>
         </li>
       {/each}
       {#each Array(missing) as _, i (i)}
-        <li class="free"><span class="ph" aria-hidden="true"></span><span>Platz frei</span></li>
+        <li class="free"><span class="ph" aria-hidden="true"></span><span>{msg.wr_free_seat()}</span></li>
       {/each}
     </ul>
 
     {#if rules.length}
-      <ul class="rules" aria-label="Regeln">
+      <ul class="rules" aria-label={msg.wr_rules()}>
         {#each rules as r (r)}<li>{r}</li>{/each}
       </ul>
     {/if}
@@ -68,29 +75,26 @@
     <div class="sheet">
       <p>
         {#if missing}
-          Es {missing === 1 ? 'fehlt noch eine Person' : `fehlen noch ${missing} Personen`}. Teile den Link mit deiner
-          Runde.
+          {msg.wr_missing({ n: missing })}
         {:else if m.isHost}
-          {present.length > 3
-            ? 'Ab vier Spielern setzt der Geber jede Runde aus.'
-            : 'Wer zuerst gibt, entscheidet das Los.'}
+          {present.length > 3 ? msg.wr_dealer_sits_out() : msg.wr_lot()}
         {:else}
-          {m.nameOf(t.hostId)} startet das Spiel.
+          {msg.wr_host_starts({ name: m.nameOf(t.hostId) })}
         {/if}
       </p>
       <div class="row" class:single={!m.isHost}>
         {#if m.myMember}
           <Button size="lg" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
-            {m.myMember.active ? 'Pause machen' : 'Mitspielen'}
+            {m.myMember.active ? msg.take_break() : msg.wr_join_in()}
           </Button>
         {/if}
         {#if m.isHost}
           <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>
-            Spiel starten
+            {msg.wr_start()}
           </Button>
         {/if}
       </div>
-      <button class="leave" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</button>
+      <button class="leave" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</button>
     </div>
   </div>
 </div>
