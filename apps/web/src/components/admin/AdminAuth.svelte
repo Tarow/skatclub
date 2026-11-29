@@ -227,24 +227,6 @@
             `Aus: alle melden sich nur noch über ${provider} an.`,
           )}
         </div>
-        <div class="preview" aria-label="Vorschau der Anmeldung">
-          <span class="kicker">So sieht die Anmeldung aus</span>
-          <div class="mock" aria-hidden="true">
-            {#if a.oidcActive}
-              <span class="mbtn"><KeyIcon size={16} />Mit {provider} anmelden</span>
-              {#if a.passwordLoginEnabled.value}<span class="mor"><i></i>oder mit Benutzername<i></i></span>{/if}
-            {/if}
-            {#if a.passwordLoginEnabled.value}
-              <span class="mfield"></span>
-              <span class="mfield"></span>
-            {/if}
-          </div>
-          <small>
-            {a.registrationEnabled.value && a.passwordLoginEnabled.value
-              ? 'Mit offener Registrierung zeigt die Anmeldung zusätzlich den Tab „Registrieren“.'
-              : 'Ohne Registrierung zeigt die Anmeldung keinen Tab „Registrieren“ und verweist auf die Admins.'}
-          </small>
-        </div>
       </div>
     </div>
   {/if}
@@ -434,61 +416,6 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-  .preview {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 16px;
-    border: var(--bw) dashed var(--c-line-soft);
-    border-radius: var(--r-card);
-  }
-  .kicker {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-muted);
-  }
-  .mock {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px;
-    border-radius: 18px;
-    background: var(--c-cream);
-  }
-  .mbtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 38px;
-    border: 2px solid var(--c-ink);
-    border-radius: 19px;
-    background: var(--c-white);
-    font-size: var(--fs-sm);
-    font-weight: 800;
-  }
-  .mor {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-label);
-    font-weight: 700;
-    color: var(--c-muted);
-  }
-  .mor i {
-    flex: 1;
-    height: 1.5px;
-    background: var(--c-switch-off);
-  }
-  .mfield {
-    height: 30px;
-    border: 2px solid var(--c-ink);
-    border-radius: 12px;
-    background: var(--c-white);
-  }
-
   @media (max-width: 1000px) {
     h1 {
       display: none;
@@ -498,9 +425,6 @@
     }
     .split > .stack:last-child {
       order: -1;
-    }
-    .preview {
-      display: none;
     }
     .grid {
       grid-template-columns: 1fr;

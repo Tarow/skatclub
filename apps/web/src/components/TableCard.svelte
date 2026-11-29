@@ -21,14 +21,13 @@
     free: number;
     action: string;
     variant: 'you' | 'primary' | 'secondary';
-    /** without it the card is a static preview */
-    href?: string;
+    href: string;
   } = $props();
 
   const CHIP: Record<Chip, string> = { turn: 'Du bist dran', running: 'läuft', waiting: 'wartet' };
 </script>
 
-<article class="card" class:live={href}>
+<article class="card">
   <div class="head">
     <div class="txt">
       <h3>{name}</h3>
@@ -45,11 +44,7 @@
         <span class="free"></span>
       {/each}
     </span>
-    {#if href}
-      <Button size="sm" {variant} {href}>{action}</Button>
-    {:else}
-      <span class="preview-btn"><Button size="sm" {variant} tabindex={-1}>{action}</Button></span>
-    {/if}
+    <Button size="sm" {variant} {href}>{action}</Button>
   </div>
 </article>
 
@@ -66,13 +61,13 @@
     background: var(--c-white);
   }
   /* the action link covers the whole card, so the card is clickable as one target */
-  .live :global(a.btn)::after {
+  .card :global(a.btn)::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: var(--r-card);
   }
-  .live:has(:global(a.btn:hover)) {
+  .card:has(:global(a.btn:hover)) {
     box-shadow: var(--sh-pop);
   }
   .head,
@@ -136,8 +131,5 @@
     height: 30px;
     border: var(--bw-thin) dashed var(--c-disabled);
     border-radius: 50%;
-  }
-  .preview-btn {
-    pointer-events: none;
   }
 </style>

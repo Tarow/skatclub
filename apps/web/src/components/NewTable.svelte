@@ -2,7 +2,6 @@
   import { DEFAULT_SETTINGS, SCORING_MODES, type TableSettings } from '@skat/engine';
   import { api, type Me } from '../lib/api';
   import Button from './Button.svelte';
-  import TableCard from './TableCard.svelte';
 
   let { me }: { me: Me } = $props();
   let name = $state('');
@@ -89,22 +88,12 @@
     </div>
   </fieldset>
 
-  <section class="preview" aria-labelledby="preview-title">
-    <h2 id="preview-title">So sehen andere deinen Tisch</h2>
-    <TableCard
-      name={name.trim() || `Tisch von ${me.displayName}`}
-      meta="Du lädst ein · 1 von 3 da"
-      chip="waiting"
-      seats={[{ name: me.displayName, you: true }]}
-      free={2}
-      action="Warteraum"
-      variant="secondary" />
-    <p>Nach dem Eröffnen bekommst du eine Tischnummer. Wer sie hat, sieht den Tisch unter „Freie Plätze“.</p>
-  </section>
-
   <div class="submit">
     {#if error}<p class="field-error" role="alert">{error}</p>{/if}
-    <Button type="submit" variant="primary" size="lg" block disabled={busy}>Tisch eröffnen</Button>
+    <div class="buttons">
+      <span class="desk-only"><Button href="#/" size="lg">Abbrechen</Button></span>
+      <Button type="submit" variant="primary" size="lg" block disabled={busy}>Tisch eröffnen</Button>
+    </div>
   </div>
 </form>
 
@@ -126,19 +115,8 @@
     flex-direction: column;
     gap: 6px;
   }
-  .desk-only,
-  .preview {
+  .desk-only {
     display: none;
-  }
-  .preview h2 {
-    font-size: var(--fs-lg);
-    font-weight: 900;
-    font-stretch: 105%;
-  }
-  .preview p {
-    font-size: var(--fs-sm);
-    line-height: 1.45;
-    color: var(--c-text-2);
   }
   .back {
     display: inline-grid;
@@ -236,23 +214,18 @@
     gap: var(--sp-2);
   }
 
-  /* desktop: settings, rules and a live lobby-card preview side by side */
   @media (min-width: 1001px) {
     .new {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 400px;
-      grid-template-rows: auto auto auto 1fr auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-areas:
-        'head head head'
-        'name rules preview'
-        'scoring rules preview'
-        '. rules preview'
-        '. . submit';
-      gap: 18px 28px;
-      max-width: none;
-      /* the button ends 28px above the window edge, inside the shell's bottom padding */
-      min-height: calc(100dvh - 72px - var(--sp-1) - 28px);
-      margin-bottom: calc(28px - var(--sp-10));
+        'head head'
+        'name rules'
+        'scoring rules'
+        '. rules'
+        'submit submit';
+      gap: 18px 40px;
+      max-width: 1000px;
     }
     .head {
       grid-area: head;
@@ -275,20 +248,19 @@
       grid-area: scoring;
       align-self: start;
     }
-    .preview {
-      grid-area: preview;
-      align-self: start;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
     .desk-only {
       display: block;
     }
     .submit {
       grid-area: submit;
-      align-self: end;
-      padding-top: 0;
+      align-items: flex-end;
+    }
+    .buttons {
+      display: flex;
+      gap: 10px;
+    }
+    .buttons :global(.btn.block) {
+      width: auto;
     }
   }
   @media (max-width: 760px) {
