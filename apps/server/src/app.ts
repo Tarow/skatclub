@@ -9,13 +9,21 @@ import {
   type User,
   createSession,
   deleteSession,
+  deleteUserSessions,
+  ensureEnvAdmin,
   hashPassword,
+  nameSql,
   SESSION_COOKIE,
   userForSession,
   verifyPassword,
 } from './auth.ts';
+import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
+import type { Ctx } from './context.ts';
 import { openDb } from './db.ts';
+import { registerOidcRoutes } from './oidc.ts';
+import { oidcActive, resolveAuthSettings } from './settings.ts';
 import { type Table, TableError, TableManager } from './table.ts';
+import { email, newPassword, registerUserRoutes, username } from './users.ts';
 
 const card = z.string().refine(isCard);
 const gameType = z.discriminatedUnion('kind', [
@@ -50,15 +58,8 @@ const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setActive'), active: z.boolean() }),
   z.object({ type: z.literal('action'), action }),
 ]);
-const credentials = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(2)
-    .max(24)
-    .regex(/^[\p{L}\p{N}_.-]+$/u),
-  password: z.string().min(6).max(200),
-});
+const registration = z.object({ username, email, password: newPassword });
+const credentials = z.object({ username: z.string().trim().min(1).max(24), password: z.string().min(1).max(200) });
 const settingsSchema = z.object({
   ramsch: z.boolean(),
   kontra: z.boolean(),
@@ -80,50 +81,123 @@ export interface AppOptions {
   logger?: boolean;
   /** how long a running hand waits for a disconnected player before it is re-dealt without them */
   reconnectGraceMs?: number;
+  /** auth configuration from the environment; tests pass it explicitly */
+  auth?: AuthEnv;
 }
 
 export async function buildApp(opts: AppOptions) {
+  const env = opts.auth ?? DEFAULT_AUTH_ENV;
   const db = openDb(opts.dbPath);
+  if (env.adminUsername && env.adminPassword) await ensureEnvAdmin(db, env.adminUsername, env.adminPassword, env.adminEmail);
   const manager = new TableManager(db);
   const conns = new Set<Conn>();
   const app = Fastify({ logger: opts.logger ?? false });
   await app.register(cookie);
   await app.register(websocket);
 
+  const settings = () => resolveAuthSettings(db, env);
+  if (!settings().passwordLoginEnabled.value && !oidcActive(settings()))
+    app.log.warn('Password login and OIDC are both disabled: nobody can log in');
+
   const currentUser = (req: { cookies: Record<string, string | undefined> }) =>
     userForSession(db, req.cookies[SESSION_COOKIE]);
 
-  const setSession = (reply: { setCookie: Function }, userId: number) =>
-    reply.setCookie(SESSION_COOKIE, createSession(db, userId), {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 30 * 24 * 3600,
-    });
+  const ctx: Ctx = {
+    db,
+    env,
+    settings,
+    currentUser,
+    requireUser(req, reply, o) {
+      const u = currentUser(req);
+      if (!u) {
+        reply.code(401).send({ error: 'Nicht angemeldet' });
+        return null;
+      }
+      if (u.mustChangePassword && !o?.allowPendingPassword) {
+        reply.code(403).send({ error: 'Bitte zuerst ein eigenes Passwort setzen' });
+        return null;
+      }
+      return u;
+    },
+    requireAdmin(req, reply) {
+      const u = ctx.requireUser(req, reply);
+      if (u && !u.isAdmin) {
+        reply.code(403).send({ error: 'Nur für Admins' });
+        return null;
+      }
+      return u;
+    },
+    setSession(reply, userId) {
+      reply.setCookie(SESSION_COOKIE, createSession(db, userId), {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: env.publicUrl?.startsWith('https:') ?? false,
+        maxAge: 30 * 24 * 3600,
+      });
+    },
+    kickUser(userId, keepToken) {
+      deleteUserSessions(db, userId, keepToken);
+      if (keepToken) return;
+      for (const c of conns) if (c.user.id === userId) c.socket.close(4001, 'unauthorized');
+    },
+    userChanged(userId) {
+      const row = db.prepare('SELECT display_name FROM users WHERE id = ?').get(userId) as
+        | { display_name: string }
+        | undefined;
+      for (const c of conns) if (c.user.id === userId && row) c.user.displayName = row.display_name;
+      for (const t of manager.refreshName(userId)) refresh(t);
+    },
+    redirectUri(req) {
+      return `${env.publicUrl ?? `${req.protocol}://${req.host}`}/api/auth/oidc/callback`;
+    },
+  };
+  const requireUser = ctx.requireUser;
+
+  app.get('/api/auth/config', async () => {
+    const s = settings();
+    return {
+      registrationEnabled: s.registrationEnabled.value && s.passwordLoginEnabled.value,
+      passwordLoginEnabled: s.passwordLoginEnabled.value,
+      oidc: { enabled: oidcActive(s), providerName: s.oidcProviderName.value },
+    };
+  });
 
   app.post('/api/register', async (req, reply) => {
-    const p = credentials.safeParse(req.body);
-    if (!p.success) return reply.code(400).send({ error: 'Ungültiger Name oder Passwort (min. 6 Zeichen)' });
-    const exists = db.prepare('SELECT 1 FROM users WHERE username = ?').get(p.data.username);
-    if (exists) return reply.code(409).send({ error: 'Name bereits vergeben' });
+    // registration creates password accounts, so it closes together with password login
+    const s = settings();
+    if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
+      return reply.code(403).send({ error: 'Registrierung ist geschlossen. Frag den Admin deiner Runde.' });
+    const p = registration.safeParse(req.body);
+    if (!p.success)
+      return reply.code(400).send({ error: 'Ungültiger Name, E-Mail-Adresse oder Passwort (min. 8 Zeichen)' });
+    if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(p.data.username))
+      return reply.code(409).send({ error: 'Diesen Namen gibt es schon' });
+    if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(p.data.email))
+      return reply.code(409).send({ error: 'Diese E-Mail-Adresse gibt es schon' });
+    const now = Date.now();
     const res = db
-      .prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
-      .run(p.data.username, await hashPassword(p.data.password), Date.now());
+      .prepare(
+        'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(p.data.username, p.data.username, p.data.email, await hashPassword(p.data.password), now, now);
     const id = Number(res.lastInsertRowid);
-    setSession(reply, id);
+    ctx.setSession(reply, id);
     return { id, username: p.data.username };
   });
 
   app.post('/api/login', async (req, reply) => {
+    if (!settings().passwordLoginEnabled.value)
+      return reply.code(403).send({ error: 'Anmeldung mit Passwort ist ausgeschaltet' });
     const p = credentials.safeParse(req.body);
     const row = p.success
-      ? (db.prepare('SELECT id, username, password_hash FROM users WHERE username = ?').get(p.data.username) as
-          | { id: number; username: string; password_hash: string }
-          | undefined)
+      ? (db
+          .prepare('SELECT id, username, password_hash FROM users WHERE username = ? AND deleted_at IS NULL')
+          .get(p.data.username) as { id: number; username: string; password_hash: string | null } | undefined)
       : undefined;
     if (!row || !(await verifyPassword(p.data!.password, row.password_hash)))
       return reply.code(401).send({ error: 'Name oder Passwort falsch' });
-    setSession(reply, row.id);
+    ctx.setSession(reply, row.id);
     return { id: row.id, username: row.username };
   });
 
@@ -134,30 +208,26 @@ export async function buildApp(opts: AppOptions) {
     return { ok: true };
   });
 
-  app.get('/api/me', async (req, reply) => {
-    const u = currentUser(req);
-    if (!u) return reply.code(401).send({ error: 'Nicht angemeldet' });
-    const row = db.prepare('SELECT created_at AS createdAt FROM users WHERE id = ?').get(u.id) as { createdAt: number };
-    return { ...u, createdAt: row.createdAt };
-  });
+  registerUserRoutes(app, ctx);
+  registerOidcRoutes(app, ctx);
 
   app.get('/api/tables', async (req, reply) => {
-    if (!currentUser(req)) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    if (!requireUser(req, reply)) return reply;
     return manager.list();
   });
 
   app.post('/api/tables', async (req, reply) => {
-    const u = currentUser(req);
-    if (!u) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const u = requireUser(req, reply);
+    if (!u) return reply;
     const p = createTable.safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Ungültige Eingabe' });
-    const t = manager.create(u.id, u.username, p.data.name, p.data.settings ?? DEFAULT_SETTINGS);
+    const t = manager.create(u.id, u.displayName, p.data.name, p.data.settings ?? DEFAULT_SETTINGS);
     return { id: t.id };
   });
 
   // Full replayable record of a single hand, for analysis tooling.
   app.get('/api/tables/:id/hands/:no', async (req, reply) => {
-    if (!currentUser(req)) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    if (!requireUser(req, reply)) return reply;
     const { id, no } = req.params as { id: string; no: string };
     const row = db
       .prepare('SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?')
@@ -167,9 +237,11 @@ export async function buildApp(opts: AppOptions) {
   });
 
   app.get('/api/users/:id/stats', async (req, reply) => {
-    if (!currentUser(req)) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    if (!requireUser(req, reply)) return reply;
     const id = +(req.params as { id: string }).id;
-    const user = db.prepare('SELECT id, username, created_at AS createdAt FROM users WHERE id = ?').get(id);
+    const user = db
+      .prepare(`SELECT u.id, ${nameSql('u')} AS username, u.created_at AS createdAt FROM users u WHERE u.id = ?`)
+      .get(id);
     if (!user) return reply.code(404).send({ error: 'Nicht gefunden' });
     const summary = db
       .prepare(
@@ -251,7 +323,7 @@ export async function buildApp(opts: AppOptions) {
       const prev = c.table;
       c.table = t;
       attach(t);
-      t.join(c.user.id, c.user.username);
+      t.join(c.user.id, c.user.displayName);
       if (prev && prev !== t) refresh(prev);
       refresh(t);
       return;
@@ -288,7 +360,7 @@ export async function buildApp(opts: AppOptions) {
 
   app.get('/ws', { websocket: true }, (socket, req) => {
     const user = currentUser(req);
-    if (!user) {
+    if (!user || user.mustChangePassword) {
       socket.close(4001, 'unauthorized');
       return;
     }

@@ -144,7 +144,7 @@
         <div class="center"><TableCenter {m} {discard} /></div>
         {#if m.you !== null}
           <div class="me-chip" class:turn={m.myTurn}>
-            <Disc name={me.username} tone="you" size={34} winner={winnerSeat === m.you} />
+            <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
             <span>
               {#if m.myTurn}Du bist dran · {POSITION[m.you]}{:else if h.phase === 'playing'}Du · {h.tricksWon[m.you]}
                 {h.tricksWon[m.you] === 1 ? 'Stich' : 'Stiche'}{:else}Du · {POSITION[m.you]}{/if}

@@ -3,7 +3,7 @@
     { href: '#/', label: 'Tische', short: 'Tische', match: (r: string) => r === '' || r === '#/' || r.startsWith('#/new') || r.startsWith('#/table') },
     { href: '#/stats', label: 'Statistik', short: 'Statistik', match: (r: string) => r.startsWith('#/stats') },
     { href: '#/deck', label: 'Karten', short: 'Karten', match: (r: string) => r.startsWith('#/deck') },
-    { href: '#/settings', label: 'Einstellungen', short: 'Einstell.', match: (r: string) => r.startsWith('#/settings') },
+    { href: '#/settings', label: 'Einstellungen', short: 'Einstell.', match: (r: string) => /^#\/(settings|account|admin)/.test(r) },
   ];
 </script>
 
@@ -22,8 +22,8 @@
       <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>{l.label}</a>
     {/each}
   </nav>
-  <a class="me" href="#/stats" aria-label="Deine Statistik, {me.username}">
-    <Disc name={me.username} tone="you" size={40} />
+  <a class="me" href="#/stats" aria-label="Deine Statistik, {me.displayName}">
+    <Disc name={me.displayName} tone="you" size={40} />
   </a>
 </header>
 

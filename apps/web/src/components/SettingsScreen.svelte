@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Card } from '@skat/engine';
-  import type { Me } from '../lib/api';
+  import { onMount } from 'svelte';
+  import { type Account, type AuthConfig, type Me, api } from '../lib/api';
   import { DECKS, type DeckId } from '../lib/deck';
   import { tap } from '../lib/pointer';
   import { settings } from '../lib/settings.svelte';
@@ -12,7 +13,28 @@
 
   const preview: Card[] = ['CJ', 'HA', 'D10'];
   const blurb: Record<DeckId, string> = { french: 'Turnierbild, 4 Farben', german: 'Eichel, Grün, Herz, Schellen' };
-  const since = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
+  let cfg = $state<AuthConfig | null>(null);
+  let adminSummary = $state<string | null>(null);
+
+  onMount(async () => {
+    cfg = await api<AuthConfig>('/api/auth/config');
+    if (!me.isAdmin) return;
+    const users = await api<Account[]>('/api/admin/users').catch(() => null);
+    if (!users) return;
+    adminSummary = [
+      `${users.length} ${users.length === 1 ? 'Konto' : 'Konten'}`,
+      cfg.registrationEnabled ? 'Registrierung offen' : 'Registrierung geschlossen',
+      cfg.oidc.enabled ? `${cfg.oidc.providerName} aktiv` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
+
+  const ways = $derived(
+    [`@${me.username}`, me.hasPassword ? 'Passwort' : null, me.oidc.linked ? (cfg?.oidc.providerName ?? 'SSO') : null]
+      .filter(Boolean)
+      .join(' · '),
+  );
 </script>
 
 <section class="settings">
@@ -68,14 +90,28 @@
       <section class="group" aria-labelledby="s-account">
         <h2 id="s-account">Konto</h2>
         <div class="panel account">
-          <span class="avatar"><Disc name={me.username} tone="you" size={48} /></span>
+          <span class="avatar"><Disc name={me.displayName} tone="you" size={48} /></span>
           <div>
-            <strong>{me.username}</strong>
-            <span>{me.createdAt ? `Mitglied seit ${since.format(me.createdAt)}` : 'angemeldet auf diesem Gerät'}</span>
+            <strong>Mein Konto</strong>
+            <span>{ways}</span>
           </div>
-          <Button size="sm" onclick={onLogout}>Abmelden</Button>
+          <Button size="sm" href="#/account">Verwalten</Button>
         </div>
+        <Button size="sm" onclick={onLogout}>Abmelden</Button>
       </section>
+
+      {#if me.isAdmin}
+        <section class="group" aria-labelledby="s-admin">
+          <h2 id="s-admin">Verwaltung</h2>
+          <div class="panel account">
+            <div>
+              <strong>Konten und Anmeldung <span class="chip">Admin</span></strong>
+              <span>{adminSummary ?? 'Konten anlegen, Rollen, Anmeldewege'}</span>
+            </div>
+            <Button size="sm" href="#/admin/users">Öffnen</Button>
+          </div>
+        </section>
+      {/if}
     </div>
   </div>
 </section>
@@ -248,8 +284,14 @@
     gap: 2px;
   }
   .account strong {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
     font-size: var(--fs-lg);
     font-weight: 800;
+  }
+  .group > :global(.btn:last-child) {
+    align-self: flex-start;
   }
   .account span {
     font-size: var(--fs-sm);

@@ -5,8 +5,23 @@ const MIGRATIONS: string[] = [
   CREATE TABLE users (
     id INTEGER PRIMARY KEY,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash TEXT NOT NULL,
-    created_at INTEGER NOT NULL
+    display_name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT,
+    password_changed_at INTEGER,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
+    is_admin INTEGER NOT NULL DEFAULT 0,
+    oidc_issuer TEXT,
+    oidc_sub TEXT,
+    oidc_email TEXT,
+    last_login_at INTEGER,
+    deleted_at INTEGER,
+    created_at INTEGER NOT NULL,
+    UNIQUE (oidc_issuer, oidc_sub)
+  );
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
   );
   CREATE TABLE sessions (
     token TEXT PRIMARY KEY,

@@ -21,7 +21,7 @@
     error = null;
     busy = true;
     try {
-      const { id } = await api<{ id: number }>('/api/tables', { name: name.trim() || `Tisch von ${me.username}`, settings });
+      const { id } = await api<{ id: number }>('/api/tables', { name: name.trim() || `Tisch von ${me.displayName}`, settings });
       location.hash = `#/table/${id}`;
     } catch (err) {
       error = (err as Error).message;
@@ -39,7 +39,7 @@
 
   <label class="field name">
     <span class="field-label">Name des Tisches</span>
-    <input bind:value={name} placeholder="Tisch von {me.username}" maxlength="40" />
+    <input bind:value={name} placeholder="Tisch von {me.displayName}" maxlength="40" />
   </label>
 
   <div class="rules-col">
@@ -89,10 +89,10 @@
   <section class="preview" aria-labelledby="preview-title">
     <h2 id="preview-title">So sehen andere deinen Tisch</h2>
     <TableCard
-      name={name.trim() || `Tisch von ${me.username}`}
+      name={name.trim() || `Tisch von ${me.displayName}`}
       meta="Du lädst ein · 1 von 3 da"
       chip="waiting"
-      seats={[{ name: me.username, you: true }]}
+      seats={[{ name: me.displayName, you: true }]}
       free={2}
       action="Warteraum"
       variant="secondary" />

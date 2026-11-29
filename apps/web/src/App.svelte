@@ -1,11 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
+  import AccountScreen from './components/AccountScreen.svelte';
+  import AdminScreen from './components/admin/AdminScreen.svelte';
   import AppShell from './components/AppShell.svelte';
   import DeckGallery from './components/DeckGallery.svelte';
   import Lobby from './components/Lobby.svelte';
   import Login from './components/Login.svelte';
   import NewTable from './components/NewTable.svelte';
+  import SetPasswordScreen from './components/SetPasswordScreen.svelte';
   import SettingsScreen from './components/SettingsScreen.svelte';
   import StatsScreen from './components/StatsScreen.svelte';
   import TableScreen from './components/table/TableScreen.svelte';
@@ -18,16 +21,19 @@
   onMount(() => {
     const onHash = () => (route = location.hash);
     window.addEventListener('hashchange', onHash);
-    api<Me>('/api/me')
-      .then((u) => (me = u))
-      .catch(() => {})
-      .finally(() => (ready = true));
+    loadMe().finally(() => (ready = true));
     return () => window.removeEventListener('hashchange', onHash);
   });
 
   // #/table/:id, #/table/:id/liste and #/table/:id/liste/:handNo all stay on the same table connection
   const tableRoute = $derived(route.match(/^#\/table\/(\d+)(?:\/(liste)(?:\/(\d+))?)?/));
   const statsId = $derived(route.match(/^#\/stats(?:\/(\d+))?/));
+
+  function loadMe() {
+    return api<Me>('/api/me')
+      .then((u) => (me = u))
+      .catch(() => (me = null));
+  }
 
   async function logout() {
     await api('/api/logout', {});
@@ -38,7 +44,9 @@
 
 {#if ready}
   {#if !me}
-    <Login onLogin={(u) => (me = u)} />
+    <Login onLogin={loadMe} />
+  {:else if me.mustChangePassword}
+    <SetPasswordScreen {me} onDone={(a) => (me = a)} onLogout={logout} />
   {:else if tableRoute}
     {#key tableRoute[1]}
       <TableScreen
@@ -54,6 +62,10 @@
         {#key statsId[1]}
           <StatsScreen userId={statsId[1] ? +statsId[1] : me.id} {me} />
         {/key}
+      {:else if route.startsWith('#/account')}
+        <AccountScreen {me} onChange={(a) => (me = a)} onLogout={logout} />
+      {:else if route.startsWith('#/admin')}
+        <AdminScreen {me} tab={route.startsWith('#/admin/auth') ? 'auth' : 'users'} />
       {:else if route.startsWith('#/settings')}
         <SettingsScreen {me} onLogout={logout} />
       {:else if route.startsWith('#/deck')}

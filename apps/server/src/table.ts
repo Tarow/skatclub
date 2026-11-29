@@ -18,6 +18,7 @@ import {
   SCORING_MODES,
   toAct,
 } from '@skat/engine';
+import { nameSql } from './auth.ts';
 import { type DB, tx } from './db.ts';
 
 export interface Member {
@@ -77,7 +78,7 @@ export class Table {
     this.members = (
       db
         .prepare(
-          `SELECT m.user_id, u.username, m.seat_order, m.active FROM table_members m JOIN users u ON u.id = m.user_id
+          `SELECT m.user_id, ${nameSql('u')} AS username, m.seat_order, m.active FROM table_members m JOIN users u ON u.id = m.user_id
            WHERE m.table_id = ? AND m.left_at IS NULL ORDER BY m.seat_order`,
         )
         .all(this.id) as { user_id: number; username: string; seat_order: number; active: number }[]
@@ -120,7 +121,9 @@ export class Table {
   nameOf(userId: number): string {
     return (
       this.members.find((m) => m.userId === userId)?.name ??
-      (this.db.prepare('SELECT username FROM users WHERE id = ?').get(userId) as { username: string } | undefined)
+      (this.db.prepare(`SELECT ${nameSql('u')} AS username FROM users u WHERE u.id = ?`).get(userId) as
+        | { username: string }
+        | undefined)
         ?.username ??
       '?'
     );
@@ -464,5 +467,21 @@ export class TableManager {
 
   drop(t: Table) {
     this.tables.delete(t.id);
+  }
+
+  /** re-reads a user's shown name into loaded tables after a rename or deletion */
+  refreshName(userId: number): Table[] {
+    const row = this.db.prepare(`SELECT ${nameSql('u')} AS name FROM users u WHERE u.id = ?`).get(userId) as
+      | { name: string }
+      | undefined;
+    if (!row) return [];
+    const changed: Table[] = [];
+    for (const t of this.tables.values())
+      for (const m of t.members)
+        if (m.userId === userId && m.name !== row.name) {
+          m.name = row.name;
+          changed.push(t);
+        }
+    return changed;
   }
 }

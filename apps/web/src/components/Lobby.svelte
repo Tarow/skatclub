@@ -45,7 +45,7 @@
 
   function meta(t: TableSummary) {
     if (t.status === 'playing') return [`Spiel ${t.handNo}`, ...rules(t.settings)].join(' · ');
-    if (seated(t)) return `${t.hostName === me.username ? 'Du lädst' : `${t.hostName} lädt`} ein · ${presence(t)}`;
+    if (seated(t)) return `${t.hostName === me.displayName ? 'Du lädst' : `${t.hostName} lädt`} ein · ${presence(t)}`;
     return free(t) ? `${presence(t)} · ${plural(free(t))}` : presence(t);
   }
 
@@ -71,7 +71,7 @@
 <section class="lobby">
   <header>
     <h1 class="display">Tische</h1>
-    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.username}"><Disc name={me.username} tone="you" size={44} /></a>
+    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.displayName}"><Disc name={me.displayName} tone="you" size={44} /></a>
     <div class="desk-actions">
       <Button onclick={() => (codeOpen = true)}>Mit Code beitreten</Button>
       <Button variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>

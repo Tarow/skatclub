@@ -18,7 +18,7 @@ async function register(username: string) {
   const res = await fetch(`http://${base}/api/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password: 'secret123' }),
+    body: JSON.stringify({ username, email: `${username}@test.local`, password: 'secret123' }),
   });
   expect(res.status).toBe(200);
   const user = (await res.json()) as { id: number };
