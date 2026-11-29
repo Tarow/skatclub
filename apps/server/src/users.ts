@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { LOCALES, type LocaleId, errorBody } from '@skat/engine';
+import { DELETED_MARK, LOCALES, type LocaleId, errorBody } from '@skat/engine';
 import {
   SESSION_COOKIE,
   USERNAME_RE,
@@ -18,7 +18,14 @@ import { type SettingsPatch, SettingsError, oidcActive, updateAuthSettings } fro
 
 export const username = z.string().trim().min(2).max(24).regex(USERNAME_RE);
 export const newPassword = z.string().min(8).max(200);
-const displayName = z.string().trim().min(1).max(40);
+// DELETED_MARK in a name would make it show as a deleted account
+export const nameText = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .refine((s) => !s.includes(DELETED_MARK));
+const displayName = nameText;
 export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
 interface UserRow {

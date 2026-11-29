@@ -75,7 +75,6 @@ export class CodedError extends Error {
   }
 }
 
-/** HTTP error body */
 export const errorBody = (code: ErrorCode, params?: ErrorParams) =>
   params ? { error: code, params } : { error: code };
 

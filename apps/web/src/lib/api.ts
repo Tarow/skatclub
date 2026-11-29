@@ -104,7 +104,8 @@ export function takeHashFlags(): { authError: string | null; linked: boolean } {
   return { authError: q.get('authError'), linked: q.get('linked') === '1' };
 }
 
-export const authErrorText = (code: string) => (AUTH_ERRORS[code] ?? m.auth_error_unknown)();
+export const authErrorText = (code: string) =>
+  (Object.hasOwn(AUTH_ERRORS, code) ? AUTH_ERRORS[code]! : m.auth_error_unknown)();
 
 /** "gerade eben", "heute", "gestern", "vor 3 Monaten", "noch nie" */
 export function ago(ts: number | null | undefined): string {

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { errorBody } from '@skat/engine';
+import { DELETED_MARK, errorBody } from '@skat/engine';
 import * as client from 'openid-client';
 import { z } from 'zod';
 import { USERNAME_RE, usernameTaken } from './auth.ts';
@@ -186,9 +186,9 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
       const base = sanitizeUsername(typeof claimedName === 'string' ? claimedName : verifiedEmail.split('@')[0]!);
       let name = base;
       for (let n = 2; usernameTaken(db, name); n++) name = `${base}_${n}`;
-      const displayName = [claims.name, claims.given_name, name].find(
-        (v) => typeof v === 'string' && v.trim(),
-      ) as string;
+      const displayName = [claims.name, claims.given_name, name]
+        .map((v) => (typeof v === 'string' ? v.replaceAll(DELETED_MARK, '') : ''))
+        .find((v) => v.trim())!;
       const res = db
         .prepare(
           `INSERT INTO users (username, display_name, email, oidc_issuer, oidc_sub, oidc_email, created_at)

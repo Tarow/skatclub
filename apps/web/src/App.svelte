@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
-  import { reconcileAccountLocale } from './lib/i18n.svelte';
+  import { accountLocaleSaved, reconcileAccountLocale } from './lib/i18n.svelte';
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
   import AppShell from './components/AppShell.svelte';
@@ -30,15 +30,18 @@
   const tableRoute = $derived(route.match(/^#\/table\/(\d+)(?:\/(liste)(?:\/(\d+))?)?/));
   const statsId = $derived(route.match(/^#\/stats(?:\/(\d+))?/));
 
+  function setMe(u: Me) {
+    me = u;
+    // the account follows the person across devices, unless they just picked a language while signed out
+    const save = reconcileAccountLocale(u.locale);
+    // a pending one-time password blocks account changes; setting the password calls this again
+    if (save && !u.mustChangePassword)
+      api('/api/account', { locale: save }, 'PATCH').then(accountLocaleSaved, () => {});
+  }
+
   function loadMe() {
     return api<Me>('/api/me')
-      .then((u) => {
-        me = u;
-        // the account follows the person across devices, unless they just picked a language while signed out
-        const save = reconcileAccountLocale(u.locale);
-        // a pending one-time password blocks account changes; the next load stores it
-        if (save && !u.mustChangePassword) api('/api/account', { locale: save }, 'PATCH').catch(() => {});
-      })
+      .then(setMe)
       .catch(() => (me = null));
   }
 
@@ -53,7 +56,7 @@
   {#if !me}
     <Login onLogin={loadMe} />
   {:else if me.mustChangePassword}
-    <SetPasswordScreen {me} onDone={(a) => (me = a)} onLogout={logout} />
+    <SetPasswordScreen {me} onDone={setMe} onLogout={logout} />
   {:else if tableRoute}
     {#key tableRoute[1]}
       <TableScreen

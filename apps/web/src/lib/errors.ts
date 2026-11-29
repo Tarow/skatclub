@@ -65,8 +65,9 @@ const TEXT: Record<ErrorCode, Text> = {
 };
 
 export function errorText(code: unknown, params: ErrorParams = {}, status?: number): string {
-  const t = typeof code === 'string' ? TEXT[code as ErrorCode] : undefined;
-  return t ? t(params) : m.error_unknown({ status: status ?? '' });
+  const t = typeof code === 'string' && Object.hasOwn(TEXT, code) ? TEXT[code as ErrorCode] : undefined;
+  if (t) return t(params);
+  return status === undefined ? m.error_unknown() : m.error_unknown_status({ status });
 }
 
 /** turns the server's marker for deleted accounts into the translated suffix */

@@ -173,6 +173,9 @@ describe('admin user management', () => {
     await s.call('POST', '/api/account/password', heinz, { next: 'heinz-123' });
     const table = await s.call('POST', '/api/tables', heinz, { name: 'Heinz’ Tisch' });
     expect(table.status).toBe(200);
+    // names can't pose as deleted accounts
+    expect((await s.call('POST', '/api/tables', heinz, { name: `Tisch${DELETED_MARK}` })).status).toBe(400);
+    expect((await s.call('PATCH', '/api/account', heinz, { displayName: `Heinz${DELETED_MARK}` })).status).toBe(400);
 
     const patch = (body: object) => s.call('PATCH', `/api/admin/users/${id}`, admin, body);
     expect((await patch({ email: 'uschi_k@club.test' })).status).toBe(409);

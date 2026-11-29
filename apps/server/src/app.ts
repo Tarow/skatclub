@@ -39,7 +39,7 @@ import { openDb, uniqueViolation } from './db.ts';
 import { registerOidcRoutes } from './oidc.ts';
 import { oidcActive, resolveAuthSettings } from './settings.ts';
 import { type Table, TableError, TableManager } from './table.ts';
-import { email, newPassword, registerUserRoutes, username } from './users.ts';
+import { email, nameText, newPassword, registerUserRoutes, username } from './users.ts';
 
 const card = z.custom<Card>(isCard);
 const gameType = z.discriminatedUnion('kind', [
@@ -83,7 +83,7 @@ const settingsSchema: z.ZodType<TableSettings> = z.object({
   bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),
   scoringMode: z.enum(Object.keys(SCORING_MODES) as [ScoringModeId, ...ScoringModeId[]]),
 });
-const createTable = z.object({ name: z.string().trim().min(1).max(40), settings: settingsSchema.optional() });
+const createTable = z.object({ name: nameText, settings: settingsSchema.optional() });
 
 interface Conn {
   user: User;
