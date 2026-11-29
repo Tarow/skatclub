@@ -10,7 +10,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:3210',
+      // keep the browser's Host header so the request stays same-origin for Better Auth's origin check
+      '/api': { target: 'http://127.0.0.1:3210', changeOrigin: false },
       '/ws': { target: 'ws://127.0.0.1:3210', ws: true },
     },
   },

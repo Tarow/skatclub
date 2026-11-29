@@ -35,18 +35,17 @@
     // the account follows the person across devices, unless they just picked a language while signed out
     const save = reconcileAccountLocale(u.locale);
     // a pending one-time password blocks account changes; setting the password calls this again
-    if (save && !u.mustChangePassword)
-      api('/api/account', { locale: save }, 'PATCH').then(accountLocaleSaved, () => {});
+    if (save && !u.mustChangePassword) api('PATCH /api/account', { locale: save }).then(accountLocaleSaved, () => {});
   }
 
   function loadMe() {
-    return api<Me>('/api/me')
+    return api('GET /api/me')
       .then(setMe)
       .catch(() => (me = null));
   }
 
   async function logout() {
-    await api('/api/logout', {});
+    await api('POST /api/auth/sign-out');
     me = null;
     location.hash = '#/';
   }

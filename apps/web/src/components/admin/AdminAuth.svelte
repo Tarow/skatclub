@@ -48,7 +48,7 @@
     };
   }
   onMount(() => {
-    api<AdminAuth>('/api/admin/auth').then(load, reportError);
+    api('GET /api/admin/auth').then(load, reportError);
   });
 
   const locked = (s: Setting<unknown>) => s.source === 'env';
@@ -64,7 +64,7 @@
 
   async function put(patch: Record<string, unknown>) {
     try {
-      load(await api<AdminAuth>('/api/admin/auth', patch, 'PUT'));
+      load(await api('PUT /api/admin/auth', patch));
       return true;
     } catch (err) {
       toasts.push('error', (err as Error).message, 7000);
@@ -94,7 +94,7 @@
       clientId: draft.oidcClientId,
       clientSecret: draft.oidcClientSecret || undefined,
     };
-    test = await api<OidcTestResult>('/api/admin/auth/test', body).catch((thrown) => ({ ok: false as const, thrown }));
+    test = await api('POST /api/admin/auth/test', body).catch((thrown) => ({ ok: false as const, thrown }));
     if (test.ok && a) a.oidcTestedAt = test.testedAt;
     testing = false;
   }

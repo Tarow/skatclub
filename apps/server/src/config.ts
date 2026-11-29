@@ -1,5 +1,7 @@
 export interface AuthEnv {
   publicUrl?: string;
+  /** signs session cookies; it must live outside the database so a leaked DB yields no usable sessions */
+  authSecret: string;
   registrationEnabled?: boolean;
   passwordLoginEnabled?: boolean;
   adminUsername?: string;
@@ -17,7 +19,11 @@ export interface AuthEnv {
   oidcScopes: string;
 }
 
+// development and tests only; loadAuthEnv refuses it in production
+const DEV_SECRET = 'skatclub-development-secret-do-not-use-in-production';
+
 export const DEFAULT_AUTH_ENV: AuthEnv = {
+  authSecret: DEV_SECRET,
   oidcUsernameClaim: 'preferred_username',
   oidcScopes: 'openid profile email groups',
 };
@@ -33,8 +39,13 @@ function bool(name: string, v: string | undefined): boolean | undefined {
 }
 
 export function loadAuthEnv(env: Record<string, string | undefined>): AuthEnv {
+  const secret = env.BETTER_AUTH_SECRET || undefined;
+  if (!secret && env.NODE_ENV === 'production')
+    throw new Error('BETTER_AUTH_SECRET is required in production (generate one with: openssl rand -base64 32)');
+  if (secret && secret.length < 32) throw new Error('BETTER_AUTH_SECRET must be at least 32 characters');
   return {
     publicUrl: str(env.PUBLIC_URL)?.replace(/\/+$/, ''),
+    authSecret: secret ?? DEV_SECRET,
     registrationEnabled: bool('REGISTRATION_ENABLED', env.REGISTRATION_ENABLED),
     passwordLoginEnabled: bool('PASSWORD_LOGIN_ENABLED', env.PASSWORD_LOGIN_ENABLED),
     adminUsername: str(env.ADMIN_USERNAME),

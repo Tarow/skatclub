@@ -6,6 +6,7 @@ import { DELETED_MARK } from '@skat/engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
 import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
+import { cookiesOf, sessionCookie } from './testing.ts';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 
@@ -17,30 +18,33 @@ async function start(auth: Partial<AuthEnv> = {}, dbPath = ':memory:') {
     const res = await fetch(base + path, {
       method,
       redirect: 'manual',
-      headers: { cookie, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      headers: { cookie, origin: base, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const text = await res.text();
     return {
       status: res.status,
       body: text ? JSON.parse(text) : null,
-      cookie: res.headers.get('set-cookie')?.split(';')[0] ?? '',
+      /** the session cookie this response sets, or '' */
+      cookie: sessionCookie(res),
+      cookies: cookiesOf(res),
       location: res.headers.get('location') ?? '',
     };
   };
-  const login = async (username: string, password: string) => {
-    const r = await call('POST', '/api/login', '', { username, password });
-    return { ...r, cookie: r.cookie };
-  };
-  return { app, base, call, login };
+  const login = (username: string, password: string) =>
+    call('POST', '/api/auth/sign-in/username', '', { username, password });
+  const register = (body: object) => call('POST', '/api/auth/sign-up/email', '', body);
+  return { app, base, call, login, register };
 }
 
 describe('registration and password login toggles', () => {
-  it('blocks register and login when switched off by env and reports it in /api/auth/config', async () => {
+  it('blocks register and login when switched off by env and reports it in /api/config/auth', async () => {
     const s = await start({ registrationEnabled: false, passwordLoginEnabled: false });
-    expect((await s.call('POST', '/api/register', '', { username: 'heinz', password: 'secret123' })).status).toBe(403);
-    expect((await s.call('POST', '/api/login', '', { username: 'heinz', password: 'secret123' })).status).toBe(403);
-    expect((await s.call('GET', '/api/auth/config')).body).toEqual({
+    const reg = await s.register({ username: 'heinz', email: 'h@club.test', password: 'secret123' });
+    expect(reg).toMatchObject({ status: 403, body: { error: 'registration_closed' } });
+    const login = await s.login('heinz', 'secret123');
+    expect(login).toMatchObject({ status: 403, body: { error: 'password_login_disabled' } });
+    expect((await s.call('GET', '/api/config/auth')).body).toEqual({
       registrationEnabled: false,
       passwordLoginEnabled: false,
       oidc: { enabled: false, providerName: 'SSO' },
@@ -50,11 +54,24 @@ describe('registration and password login toggles', () => {
 
   it('requires a unique email and 8 character passwords for new accounts', async () => {
     const s = await start();
-    const reg = (body: object) => s.call('POST', '/api/register', '', body);
+    const reg = s.register;
     expect((await reg({ username: 'heinz', email: 'h@club.test', password: 'short' })).status).toBe(400);
     expect((await reg({ username: 'heinz', password: 'secret123' })).status).toBe(400);
-    expect((await reg({ username: 'heinz', email: 'Heinz@Club.test', password: 'secret123' })).status).toBe(200);
+    // fields the server sets itself can't be smuggled in
+    expect((await reg({ username: 'heinz', email: 'h@club.test', password: 'secret123', isAdmin: true })).status).toBe(
+      400,
+    );
+    const ok = await reg({ username: 'heinz', email: 'Heinz@Club.test', password: 'secret123' });
+    expect(ok.status).toBe(200);
+    expect(JSON.stringify(ok.body)).not.toContain(ok.cookie.split('=')[1]!.split('.')[0]);
+    expect((await s.call('GET', '/api/me', ok.cookie)).body).toMatchObject({
+      email: 'heinz@club.test',
+      isAdmin: false,
+    });
     expect((await reg({ username: 'heinz2', email: 'heinz@club.test', password: 'secret123' })).status).toBe(409);
+    expect((await reg({ username: 'HEINZ', email: 'other@club.test', password: 'secret123' })).body.error).toBe(
+      'username_taken',
+    );
     await s.app.close();
   });
 });
@@ -62,7 +79,7 @@ describe('registration and password login toggles', () => {
 describe('account language', () => {
   it('stores the language from registration and lets the account change it', async () => {
     const s = await start();
-    const reg = await s.call('POST', '/api/register', '', {
+    const reg = await s.register({
       username: 'mia',
       email: 'mia@club.test',
       password: 'secret123',
@@ -75,7 +92,7 @@ describe('account language', () => {
     expect(bad.status).toBe(400);
     expect(bad.body.error).toBe('invalid_profile');
 
-    const noLocale = await s.call('POST', '/api/register', '', {
+    const noLocale = await s.register({
       username: 'jörg',
       email: 'joerg@club.test',
       password: 'secret123',
@@ -255,17 +272,34 @@ describe('OIDC', () => {
   });
 
   /** runs the browser redirect dance and returns the app's final redirect */
-  async function oidcFlow(user: Record<string, unknown>, cookie = '', mode = 'login') {
+  async function oidcFlow(
+    user: Record<string, unknown>,
+    cookie = '',
+    mode: 'login' | 'link' = 'login',
+    app: Awaited<ReturnType<typeof start>> = s,
+  ) {
     claims = user;
-    const startRes = await s.call('GET', `/api/auth/oidc/start?mode=${mode}`, cookie);
-    expect(startRes.status).toBe(302);
-    const authorize = await fetch(startRes.location, { redirect: 'manual' });
+    const startRes = await app.call(
+      'POST',
+      mode === 'link' ? '/api/auth/link-social' : '/api/auth/sign-in/social',
+      cookie,
+      mode === 'link'
+        ? { provider: 'oidc', callbackURL: '/#/account?linked=1', errorCallbackURL: '/#/account' }
+        : { provider: 'oidc', callbackURL: '/#/', errorCallbackURL: '/#/' },
+    );
+    expect(startRes.status).toBe(200);
+    const authorizeUrl = new URL(startRes.body.url as string);
+    const authorize = await fetch(authorizeUrl, { redirect: 'manual' });
     const callback = new URL(authorize.headers.get('location')!);
-    return s.call('GET', callback.pathname + callback.search, cookie);
+    const jar = [cookie, ...startRes.cookies].filter(Boolean).join('; ');
+    return {
+      ...(await app.call('GET', callback.pathname + callback.search, jar)),
+      clientId: authorizeUrl.searchParams.get('client_id'),
+    };
   }
 
   it('exposes the provider in the public config', async () => {
-    expect((await s.call('GET', '/api/auth/config')).body.oidc).toEqual({ enabled: true, providerName: 'Keycloak' });
+    expect((await s.call('GET', '/api/config/auth')).body.oidc).toEqual({ enabled: true, providerName: 'Keycloak' });
   });
 
   it('rejects unknown users while auto-create is off, creates them once it is on', async () => {
@@ -290,9 +324,12 @@ describe('OIDC', () => {
     expect(ok.location).toBe('/#/');
     const me = (await s.call('GET', '/api/me', ok.cookie)).body;
     expect(me).toMatchObject({ username: 'anna_s', displayName: 'Anna', email: 'anna@club.test', hasPassword: false });
-    expect(me.oidc.linked).toBe(true);
+    expect(me.oidc).toEqual({ linked: true, email: 'anna@club.test' });
     // an account without a password can't drop its only login method
     expect((await s.call('DELETE', '/api/account/oidc', ok.cookie)).status).toBe(409);
+    // a second provider user with the same preferred name gets a free variant
+    const anna2 = await oidcFlow({ ...anna, sub: 'anna-2', email: 'anna2@club.test', name: undefined });
+    expect((await s.call('GET', '/api/me', anna2.cookie)).body).toMatchObject({ username: 'anna_s_2' });
     await s.call('PUT', '/api/admin/auth', admin, { oidcAutoCreate: false });
   });
 
@@ -303,35 +340,38 @@ describe('OIDC', () => {
     expect((await s.call('GET', '/api/me', r.cookie)).body.isAdmin).toBe(false);
   });
 
-  it('links an existing account once by verified email, then only by subject', async () => {
+  it('never links by email: existing accounts link explicitly, then sign in by subject only', async () => {
     const created = await s.call('POST', '/api/admin/users', admin, {
       displayName: 'Mia',
       username: 'mia_b',
       email: 'Mia.B@Club.test',
     });
     const miaId = created.body.user.id as number;
-    // a matching username alone links nothing, nor does an unverified email
-    expect((await oidcFlow({ sub: 'mia-1', preferred_username: 'mia_b' })).location).toBe('/#/?authError=no_account');
-    expect((await oidcFlow({ sub: 'mia-1', email: 'mia.b@club.test' })).location).toBe('/#/?authError=no_account');
+    // neither a matching username nor a verified matching email links anything
+    expect((await oidcFlow({ sub: 'mia-1', preferred_username: 'mia_b' })).location).toBe('/#/?authError=no_email');
+    const byEmail = await oidcFlow({ sub: 'mia-1', email: 'mia.b@club.test', email_verified: true });
+    expect(byEmail.location).toBe('/#/?authError=conflict');
+    expect(byEmail.cookie).toBe('');
 
-    const first = await oidcFlow({ sub: 'mia-1', email: 'mia.b@club.test', email_verified: true });
+    // Mia signs in with her invitation and links the provider herself
+    const mia = (await s.login('mia_b', created.body.oneTimePassword)).cookie;
+    const linked = await oidcFlow({ sub: 'mia-1', email: 'mia@provider.test' }, mia, 'link');
+    expect(linked.location).toBe('/#/account?linked=1');
+
+    // her first provider login answers the invitation: the unused one-time password is dropped
+    const first = await oidcFlow({ sub: 'mia-1', email: 'mia@provider.test', email_verified: true });
     expect(first.location).toBe('/#/');
-    expect((await s.call('GET', '/api/me', first.cookie)).body.id).toBe(miaId);
-    // the unused one-time password is dropped, so the invitation can't be used by whoever knows it
     expect((await s.call('GET', '/api/me', first.cookie)).body).toMatchObject({
+      id: miaId,
       mustChangePassword: false,
       hasPassword: false,
     });
+    expect((await s.login('mia_b', created.body.oneTimePassword)).status).toBe(401);
 
-    // the provider-side address changes: still the same account through iss+sub
+    // the provider-side address changes: still the same account through the subject
     const later = await oidcFlow({ sub: 'mia-1', email: 'mia@new.test', email_verified: true });
     const me = (await s.call('GET', '/api/me', later.cookie)).body;
     expect(me).toMatchObject({ id: miaId, email: 'mia.b@club.test', oidc: { linked: true, email: 'mia@new.test' } });
-
-    // another identity that now presents Mia's address can't take the account over
-    const intruder = await oidcFlow({ sub: 'evil-1', email: 'mia.b@club.test', email_verified: true });
-    expect(intruder.location).toBe('/#/?authError=conflict');
-    expect(intruder.cookie).toBe('');
 
     // changing the app-side email doesn't break the link either
     expect((await s.call('PATCH', '/api/account', later.cookie, { email: 'mia@club.test' })).status).toBe(200);
@@ -339,7 +379,7 @@ describe('OIDC', () => {
   });
 
   it('lets users link and unlink themselves', async () => {
-    const chefLink = await oidcFlow({ sub: 'chef-1', email: 'other@club.test', email_verified: true }, admin, 'link');
+    const chefLink = await oidcFlow({ sub: 'chef-1', email: 'other@club.test' }, admin, 'link');
     expect(chefLink.location).toBe('/#/account?linked=1');
     expect((await s.call('GET', '/api/me', admin)).body.oidc.linked).toBe(true);
     // the env admin stays admin even without the group
@@ -349,12 +389,58 @@ describe('OIDC', () => {
     const taken = await oidcFlow({ sub: 'mia-1' }, admin, 'link');
     expect(taken.location).toBe('/#/account?authError=taken');
     expect((await s.call('DELETE', '/api/account/oidc', admin)).status).toBe(200);
+    expect((await s.call('GET', '/api/me', admin)).body.oidc).toEqual({ linked: false, email: null });
+    // linking needs a session
+    expect((await s.call('POST', '/api/auth/link-social', '', { provider: 'oidc', callbackURL: '/' })).status).toBe(
+      401,
+    );
+  });
+
+  it('applies provider settings changed in the admin UI without a restart', async () => {
+    const ui = await start({ adminUsername: 'chef', adminPassword: 'admin-pass' });
+    const chef = (await ui.login('chef', 'admin-pass')).cookie;
+    const put = (body: object) => ui.call('PUT', '/api/admin/auth', chef, body);
+    expect((await ui.call('GET', '/api/config/auth')).body.oidc.enabled).toBe(false);
+    expect(
+      (await put({ oidcEnabled: true, oidcIssuerUrl: idp.issuer.url!, oidcClientId: 'first', oidcAutoCreate: true }))
+        .status,
+    ).toBe(200);
+    const user = { sub: 'ui-1', email: 'ui@club.test', email_verified: true };
+    let r = await oidcFlow(user, '', 'login', ui);
+    expect(r).toMatchObject({ clientId: 'first', location: '/#/' });
+    expect((await put({ oidcClientId: 'second' })).status).toBe(200);
+    r = await oidcFlow(user, '', 'login', ui);
+    expect(r).toMatchObject({ clientId: 'second', location: '/#/' });
+    await ui.app.close();
+  });
+
+  it('keeps Better Auth endpoints the app does not use unreachable', async () => {
+    for (const path of [
+      '/api/auth/update-user',
+      '/api/auth/get-session',
+      '/api/auth/sign-in/email',
+      '/api/auth/unlink-account',
+    ])
+      expect((await s.call('POST', path, admin, {})).status).toBe(404);
   });
 
   it('tests the provider connection', async () => {
     expect((await s.call('POST', '/api/admin/auth/test', admin, {})).body).toMatchObject({ ok: true });
     const bad = await s.call('POST', '/api/admin/auth/test', admin, { issuerUrl: 'http://127.0.0.1:1/nope' });
     expect(bad.body.ok).toBe(false);
+  });
+});
+
+describe('sessions', () => {
+  it('only accept the signed cookie, not the raw token stored in the database', async () => {
+    const s = await start();
+    const reg = await s.register({ username: 'heinz', email: 'h@club.test', password: 'secret123' });
+    expect((await s.call('GET', '/api/me', reg.cookie)).status).toBe(200);
+    const [name, value] = reg.cookie.split('=') as [string, string];
+    const token = decodeURIComponent(value).split('.')[0]!;
+    expect((await s.call('GET', '/api/me', `${name}=${token}`)).status).toBe(401);
+    expect((await s.call('GET', '/api/me', `${name}=${token}.forged`)).status).toBe(401);
+    await s.app.close();
   });
 });
 

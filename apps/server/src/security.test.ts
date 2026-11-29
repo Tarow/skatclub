@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
 import { openDb } from './db.ts';
+import { sessionCookie } from './testing.ts';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 let app: App;
@@ -17,14 +18,16 @@ afterEach(() => app?.close());
 async function post(path: string, body: unknown, cookie = '') {
   const res = await fetch(`http://${base}${path}`, {
     method: 'POST',
-    headers: { cookie, 'content-type': 'application/json' },
+    headers: { cookie, origin: `http://${base}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] ?? '' };
+  return { status: res.status, body: await res.json(), cookie: sessionCookie(res) };
 }
 
 const register = (username: string) =>
-  post('/api/register', { username, email: `${username}@test.local`, password: 'secret123' });
+  post('/api/auth/sign-up/email', { username, email: `${username}@test.local`, password: 'secret123' });
+const login = (username: string, password: string, cookie = '') =>
+  post('/api/auth/sign-in/username', { username, password }, cookie);
 
 function socket(cookie: string, origin?: string) {
   const ws = new WebSocket(`ws://${base}/ws`, { headers: { cookie, ...(origin ? { origin } : {}) } });
@@ -35,7 +38,7 @@ function socket(cookie: string, origin?: string) {
 describe('hardening', () => {
   it('creates the schema on a fresh database', () => {
     const db = openDb(':memory:');
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 });
     db.close();
   });
 
@@ -48,19 +51,22 @@ describe('hardening', () => {
   it('rate-limits failed logins per account name', async () => {
     await start();
     await register('heinz');
-    for (let i = 0; i < 10; i++)
-      expect((await post('/api/login', { username: 'heinz', password: 'wrong' })).status).toBe(401);
-    const blocked = await post('/api/login', { username: 'heinz', password: 'secret123' });
+    for (let i = 0; i < 10; i++) {
+      const r = await login('heinz', 'wrong-password');
+      expect(r.status).toBe(401);
+      expect(r.body.error).toBe('wrong_credentials');
+    }
+    const blocked = await login('heinz', 'secret123');
     expect(blocked.status).toBe(429);
     expect(blocked.body.error).toBe('rate_limited');
-    expect((await post('/api/login', { username: 'erna', password: 'wrong' })).status).toBe(401);
+    expect((await login('erna', 'wrong-password')).status).toBe(401);
   });
 
   it('answers concurrent registrations of one name with 409 instead of a server error', async () => {
     await start();
     const results = await Promise.all(
       [1, 2, 3].map((i) =>
-        post('/api/register', { username: 'heinz', email: `h${i}@test.local`, password: 'secret123' }),
+        post('/api/auth/sign-up/email', { username: 'heinz', email: `h${i}@test.local`, password: 'secret123' }),
       ),
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409, 409]);
@@ -69,7 +75,7 @@ describe('hardening', () => {
   it('closes the sockets of other sessions after a password change and of a session after logout', async () => {
     await start();
     const a = await register('heinz');
-    const b = await post('/api/login', { username: 'heinz', password: 'secret123' });
+    const b = await login('heinz', 'secret123');
     const kept = socket(a.cookie);
     const other = socket(b.cookie);
     await Promise.all([kept.opened, other.opened]);
@@ -80,7 +86,7 @@ describe('hardening', () => {
     expect(await other.closed).toBe(4001);
     expect(kept.ws.readyState).toBe(WebSocket.OPEN);
 
-    await post('/api/logout', {}, a.cookie);
+    await post('/api/auth/sign-out', {}, a.cookie);
     expect(await kept.closed).toBe(4001);
   });
 

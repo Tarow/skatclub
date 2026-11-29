@@ -22,7 +22,7 @@
     error = null;
     busy = true;
     try {
-      const { id } = await api<{ id: number }>('/api/tables', {
+      const { id } = await api('POST /api/tables', {
         name: name.trim() || m.new_default_name({ name: me.displayName }),
         settings,
       });

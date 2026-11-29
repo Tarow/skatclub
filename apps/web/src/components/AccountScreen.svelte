@@ -1,6 +1,15 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type Account, type AuthConfig, type Me, ago, api, authErrorText, takeHashFlags } from '../lib/api';
+  import {
+    type Account,
+    type AuthConfig,
+    type Me,
+    ago,
+    api,
+    authErrorText,
+    startOidc,
+    takeHashFlags,
+  } from '../lib/api';
   import { dateFmt } from '../lib/i18n.svelte';
   import { m } from '../paraglide/messages.js';
   import { reportError, toasts } from '../lib/toast.svelte';
@@ -27,7 +36,7 @@
   onMount(async () => {
     const flags = takeHashFlags();
     if (flags.authError) toasts.push('error', authErrorText(flags.authError), 7000);
-    cfg = await api<AuthConfig>('/api/auth/config').catch(reportError);
+    cfg = await api('GET /api/config/auth').catch(reportError);
     if (cfg && flags.linked) toasts.push('success', m.acc_linked_toast({ provider: cfg.oidc.providerName }));
   });
 
@@ -39,7 +48,7 @@
     if (!profileDirty) return;
     savingName = true;
     try {
-      onChange(await api<Account>('/api/account', { displayName: name, email }, 'PATCH'));
+      onChange(await api('PATCH /api/account', { displayName: name, email }));
       toasts.push('success', m.acc_saved());
     } catch (err) {
       toasts.push('error', (err as Error).message);
@@ -50,7 +59,7 @@
 
   async function unlink() {
     try {
-      onChange(await api<Account>('/api/account/oidc', {}, 'DELETE'));
+      onChange(await api('DELETE /api/account/oidc'));
       unlinkOpen = false;
       toasts.push('info', m.acc_unlinked_toast({ provider }));
     } catch (err) {
@@ -146,7 +155,7 @@
                   {m.acc_unlink()}
                 </Button>
               {:else}
-                <Button size="sm" href="/api/auth/oidc/start?mode=link">{m.acc_link()}</Button>
+                <Button size="sm" onclick={() => startOidc('link').catch(reportError)}>{m.acc_link()}</Button>
               {/if}
             </div>
           {/if}

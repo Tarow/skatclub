@@ -61,7 +61,9 @@ export function updateAuthSettings(db: DB, env: AuthEnv, patch: SettingsPatch): 
   for (const [key, value] of Object.entries(patch) as [SettingKey, unknown][]) next[key] = { value, source: 'db' };
   if (current.passwordLoginEnabled.value && !next.passwordLoginEnabled.value) {
     const oidcAdmin = db
-      .prepare('SELECT 1 FROM users WHERE is_admin = 1 AND oidc_sub IS NOT NULL AND deleted_at IS NULL')
+      .prepare(
+        `SELECT 1 FROM users u WHERE u.is_admin = 1 AND u.deleted_at IS NULL AND EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = 'oidc')`,
+      )
       .get();
     if (!oidcActive(next as AuthSettings) || !oidcAdmin) throw new SettingsError('password_login_required');
   }

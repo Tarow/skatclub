@@ -7,27 +7,64 @@ const MIGRATIONS: string[] = [
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     display_name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash TEXT,
-    password_changed_at INTEGER,
-    must_change_password INTEGER NOT NULL DEFAULT 0,
+    email_verified INTEGER NOT NULL DEFAULT 0,
+    image TEXT,
     is_admin INTEGER NOT NULL DEFAULT 0,
-    oidc_issuer TEXT,
-    oidc_sub TEXT,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
+    password_changed_at INTEGER,
     oidc_email TEXT,
+    locale TEXT,
     last_login_at INTEGER,
     deleted_at INTEGER,
-    created_at INTEGER NOT NULL,
-    UNIQUE (oidc_issuer, oidc_sub)
+    created_at TEXT NOT NULL,      -- Better Auth dates are ISO strings
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE session (
+    id INTEGER PRIMARY KEY,
+    token TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    ip_address TEXT,
+    user_agent TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX session_user ON session(user_id);
+  CREATE TABLE account (
+    id INTEGER PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    provider_id TEXT NOT NULL,     -- credential | oidc
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    access_token TEXT,
+    refresh_token TEXT,
+    id_token TEXT,
+    access_token_expires_at TEXT,
+    refresh_token_expires_at TEXT,
+    scope TEXT,
+    password TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (provider_id, account_id)
+  );
+  CREATE INDEX account_user ON account(user_id);
+  CREATE TABLE verification (
+    id INTEGER PRIMARY KEY,
+    identifier TEXT NOT NULL,
+    value TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX verification_identifier ON verification(identifier);
+  CREATE TABLE rate_limit (
+    id INTEGER PRIMARY KEY,
+    key TEXT NOT NULL UNIQUE,
+    count INTEGER NOT NULL,
+    last_request INTEGER NOT NULL
   );
   CREATE TABLE settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
-  );
-  CREATE TABLE sessions (
-    token TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id),
-    created_at INTEGER NOT NULL,
-    expires_at INTEGER NOT NULL
   );
   CREATE TABLE tables (
     id INTEGER PRIMARY KEY,
@@ -93,7 +130,6 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX hand_players_user ON hand_players(user_id);
   `,
-  `ALTER TABLE users ADD COLUMN locale TEXT`,
 ];
 
 export type DB = DatabaseSync;

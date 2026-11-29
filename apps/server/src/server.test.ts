@@ -2,6 +2,7 @@ import type { ClientMessage, ServerMessage, TableView } from '@skat/engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
+import { sessionCookie } from './testing.ts';
 
 let app: Awaited<ReturnType<typeof buildApp>>;
 let base: string;
@@ -15,15 +16,14 @@ beforeAll(async () => {
 afterAll(() => app.close());
 
 async function register(username: string) {
-  const res = await fetch(`http://${base}/api/register`, {
+  const res = await fetch(`http://${base}/api/auth/sign-up/email`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', origin: `http://${base}` },
     body: JSON.stringify({ username, email: `${username}@test.local`, password: 'secret123' }),
   });
   expect(res.status).toBe(200);
-  const user = (await res.json()) as { id: number };
-  const cookie = res.headers.get('set-cookie')!.split(';')[0]!;
-  return { ...user, cookie };
+  const { user } = (await res.json()) as { user: { id: string } };
+  return { id: Number(user.id), cookie: sessionCookie(res) };
 }
 
 class Client {
@@ -111,9 +111,9 @@ async function playHand(clients: Client[], ramschAll = false) {
 describe('server', () => {
   it('rejects unauthenticated access and bad credentials', async () => {
     expect((await api('/api/tables', '')).status).toBe(401);
-    const r = await fetch(`http://${base}/api/login`, {
+    const r = await fetch(`http://${base}/api/auth/sign-in/username`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', origin: `http://${base}` },
       body: JSON.stringify({ username: 'nobody', password: 'wrongpass' }),
     });
     expect(r.status).toBe(401);

@@ -31,7 +31,6 @@ export const account = z.object({
   createdAt: timestamp,
 });
 
-export const signedIn = z.object({ id: z.number(), username: z.string() });
 export const ok = z.object({ ok: z.literal(true) });
 export const created = z.object({ id: z.number() });
 export const accountWithPassword = z.object({ user: account, oneTimePassword: z.string() });
@@ -107,7 +106,9 @@ export const stats = z.object({
 });
 
 export type Account = z.output<typeof account>;
-export type SignedIn = z.output<typeof signedIn>;
+export type Ok = z.output<typeof ok>;
+export type Created = z.output<typeof created>;
+export type TableList = z.output<typeof tableList>;
 export type AccountWithPassword = z.output<typeof accountWithPassword>;
 export type AuthConfig = z.output<typeof authConfig>;
 export type AdminAuth = z.output<typeof adminAuth>;

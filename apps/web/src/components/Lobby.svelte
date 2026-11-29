@@ -14,7 +14,7 @@
   let code = $state('');
 
   async function load() {
-    tables = await api<TableSummary[]>('/api/tables').catch(() => tables ?? []);
+    tables = await api('GET /api/tables').catch(() => tables ?? []);
   }
 
   onMount(() => {

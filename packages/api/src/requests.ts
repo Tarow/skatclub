@@ -79,8 +79,6 @@ export const oidcTest = z
   })
   .optional();
 
-export const oidcStart = z.object({ mode: z.enum(['login', 'link']).catch('login') });
-
 const card = z.custom<Card>(isCard);
 const gameType = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('suit'), trump: z.enum(SUITS) }),
@@ -122,5 +120,6 @@ export type AccountPatch = z.input<typeof accountPatch>;
 export type PasswordChange = z.input<typeof passwordChange>;
 export type CreateUser = z.input<typeof createUser>;
 export type UserPatch = z.input<typeof userPatch>;
+export type DeleteUser = z.input<typeof deleteUser>;
 export type AuthPatch = z.input<typeof authPatch>;
 export type OidcTest = z.input<typeof oidcTest>;

@@ -8,3 +8,5 @@ dist/
 .claude/worktrees/
 apps/web/src/paraglide/
 apps/web/project.inlang/cache/
+test-results/
+playwright-report/

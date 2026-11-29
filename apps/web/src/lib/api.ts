@@ -1,4 +1,4 @@
-import type { Account } from '@skat/api';
+import type { Account, Route, RouteArgs, Routes } from '@skat/api';
 import type { ErrorParams } from '@skat/engine';
 import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
@@ -27,11 +27,16 @@ export class ApiError extends Error {
 export const describeError = (e: unknown) =>
   e instanceof ApiError ? e.text : e instanceof Error ? e.message : String(e);
 
-export async function api<T>(path: string, body?: unknown, method?: 'PATCH' | 'PUT' | 'DELETE'): Promise<T> {
+/** calls a route of the shared contract, e.g. api('PATCH /api/admin/users/:id', { id }, patch) */
+export async function api<R extends Route>(route: R, ...args: RouteArgs<R>): Promise<Routes[R]['res']> {
+  const [method, template] = route.split(' ') as [string, string];
+  const params = template.includes(':') ? (args.shift() as Record<string, string | number>) : {};
+  const path = template.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(String(params[k])));
+  const body = method === 'GET' ? undefined : JSON.stringify(args[0] ?? {});
   const res = await fetch(path, {
-    method: method ?? (body === undefined ? 'GET' : 'POST'),
+    method,
     headers: body === undefined ? {} : { 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body,
   });
   const text = await res.text();
   let data: { error?: string; params?: ErrorParams } = {};
@@ -41,7 +46,7 @@ export async function api<T>(path: string, body?: unknown, method?: 'PATCH' | 'P
     /* non-JSON error page */
   }
   if (!res.ok) throw new ApiError(data.error, res.status, data.params);
-  return data as T;
+  return data as Routes[R]['res'];
 }
 
 const AUTH_ERRORS: Record<string, () => string> = {
@@ -55,6 +60,17 @@ const AUTH_ERRORS: Record<string, () => string> = {
   session: () => m.auth_error_session(),
   provider: () => m.auth_error_provider(),
 };
+
+/** hands the browser to the OIDC provider; it returns to the hash route the server redirects to */
+export async function startOidc(mode: 'login' | 'link') {
+  const back = mode === 'link' ? '/#/account' : '/#/';
+  const { url } = await api(mode === 'link' ? 'POST /api/auth/link-social' : 'POST /api/auth/sign-in/social', {
+    provider: 'oidc',
+    callbackURL: mode === 'link' ? '/#/account?linked=1' : back,
+    errorCallbackURL: back,
+  });
+  location.href = url;
+}
 
 /** reads and strips ?authError=… and ?linked=1 from the hash; authError is a code for authErrorText */
 export function takeHashFlags(): { authError: string | null; linked: boolean } {

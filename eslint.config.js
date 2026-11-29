@@ -13,6 +13,8 @@ export default ts.config(
       '**/.svelte-check/',
       '.claude/',
       '.playwright-mcp/',
+      'test-results/',
+      'playwright-report/',
       'apps/web/src/paraglide/',
     ],
   },

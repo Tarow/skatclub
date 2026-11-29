@@ -16,7 +16,7 @@
   let data = $state<Stats | null>(null);
   let error = $state<unknown>(null);
   onMount(() => {
-    api<Stats>(`/api/users/${userId}/stats`)
+    api('GET /api/users/:id/stats', { id: userId })
       .then((d) => (data = d))
       .catch((e) => (error = e));
   });

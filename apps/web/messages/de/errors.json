@@ -63,7 +63,7 @@
   "error_copy_failed": "Kopieren hat nicht geklappt. Bitte von Hand markieren.",
   "error_ws_forbidden": "Verbindung abgelehnt: falsche Adresse",
   "auth_error_no_account": "Für dieses Konto gibt es hier noch keinen Zugang. Frag den Admin deiner Runde.",
-  "auth_error_conflict": "Diese E-Mail-Adresse gehört zu einem Konto, das schon mit einem anderen Anbieter-Konto verknüpft ist.",
+  "auth_error_conflict": "Zu dieser E-Mail-Adresse gibt es hier schon ein Konto. Melde dich mit deinem Passwort an und verknüpfe den Anbieter in deinen Kontoeinstellungen.",
   "auth_error_no_email": "Dein Anbieter-Konto hat keine bestätigte E-Mail-Adresse.",
   "auth_error_taken": "Dieses Anbieter-Konto ist schon mit einem anderen Konto verknüpft.",
   "auth_error_expired": "Die Anmeldung hat zu lange gedauert. Versuch es noch einmal.",

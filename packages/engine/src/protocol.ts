@@ -15,7 +15,6 @@ export interface ScoreRow {
   handNo: number;
   dealer: number;
   players: number[];
-  summary: string;
   /** structured outcome, so clients can describe it in their own deck terminology */
   result: HandResult;
   bock: boolean;

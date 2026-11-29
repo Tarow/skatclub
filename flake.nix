@@ -14,6 +14,8 @@
           # The Playwright MCP looks for Google Chrome in /opt by default, which doesn't exist on NixOS.
           PLAYWRIGHT_MCP_BROWSER = "chromium";
           PLAYWRIGHT_MCP_EXECUTABLE_PATH = "${pkgs.chromium}/bin/chromium";
+
+          E2E_CHROMIUM = "${pkgs.chromium}/bin/chromium";
         };
       });
     };

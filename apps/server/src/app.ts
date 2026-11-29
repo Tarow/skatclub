@@ -1,4 +1,3 @@
-import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
@@ -8,46 +7,37 @@ import {
   clientMessage,
   created,
   createTable,
-  credentials,
   hand,
   handParams,
   idParams,
-  ok,
-  registration,
-  signedIn,
   stats,
   tableList,
 } from '@skat/api';
 import { type ClientMessage, type ServerMessage, DEFAULT_SETTINGS, errorBody } from '@skat/engine';
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import {
+  type Auth,
+  type AuthDeps,
   type User,
-  createSession,
-  deleteSession,
+  createAuth,
   deleteUserSessions,
-  emailTaken,
   ensureEnvAdmin,
-  hashPassword,
   nameSql,
-  SESSION_COOKIE,
-  SESSION_MS,
-  userForSession,
-  usernameTaken,
-  verifyPassword,
+  sessionValid,
 } from './auth.ts';
+import { registerAuthHandler } from './authHttp.ts';
 import { type AuthEnv, DEFAULT_AUTH_ENV, type TrustProxy } from './config.ts';
 import type { Ctx } from './context.ts';
-import { openDb, uniqueViolation } from './db.ts';
-import { registerOidcRoutes } from './oidc.ts';
+import { openDb } from './db.ts';
 import { oidcActive, resolveAuthSettings } from './settings.ts';
 import { type Table, TableError, TableManager } from './table.ts';
 import { registerUserRoutes } from './users.ts';
 import { type ZodTypeProvider, responds, serializerCompiler, validatorCompiler } from './zod.ts';
+import { fromNodeHeaders } from 'better-auth/node';
 
 interface Conn {
   user: User;
-  token: string;
   socket: WebSocket;
   table: Table | null;
   /** start of the current rate window and messages received in it */
@@ -98,7 +88,6 @@ export async function buildApp(opts: AppOptions) {
     if (!(err instanceof Error)) return reply.code(e.statusCode ?? 500).send(err);
     throw err;
   });
-  await app.register(cookie);
   await app.register(websocket, { options: { maxPayload: WS_MAX_PAYLOAD } });
   await app.register(rateLimit, { global: false, errorResponseBuilder: () => tooMany });
 
@@ -106,16 +95,47 @@ export async function buildApp(opts: AppOptions) {
   if (!settings().passwordLoginEnabled.value && !oidcActive(settings()))
     app.log.warn('Password login and OIDC are both disabled: nobody can log in');
 
-  const currentUser = (req: { cookies: Record<string, string | undefined> }) =>
-    userForSession(db, req.cookies[SESSION_COOKIE]);
+  // Better Auth fixes its OIDC provider at creation, so the instance is rebuilt when those settings change.
+  // Everything it keeps between requests (sessions, OAuth state, rate limits) lives in the database.
+  const deps: AuthDeps = { db, env, settings, claims: new Map() };
+  let cached: { key: string; auth: Auth } | null = null;
+  const auth = () => {
+    const s = settings();
+    const key = JSON.stringify([
+      oidcActive(s),
+      s.oidcIssuerUrl.value,
+      s.oidcClientId.value,
+      s.oidcClientSecret.value,
+      s.oidcAutoCreate.value,
+    ]);
+    if (cached?.key !== key) cached = { key, auth: createAuth(deps) };
+    return cached.auth;
+  };
+
+  const currentUser = async (req: FastifyRequest): Promise<User | null> => {
+    const s = await auth().api.getSession({ headers: fromNodeHeaders(req.headers) });
+    if (!s || s.user.deletedAt) return null;
+    return {
+      id: Number(s.user.id),
+      username: s.user.username ?? '',
+      displayName: s.user.name,
+      isAdmin: !!s.user.isAdmin,
+      mustChangePassword: !!s.user.mustChangePassword,
+      sessionToken: s.session.token,
+    };
+  };
 
   const ctx: Ctx = {
     db,
     env,
     settings,
+    auth,
+    authChanged() {
+      cached = null;
+    },
     currentUser,
-    requireUser(req, reply, o) {
-      const u = currentUser(req);
+    async requireUser(req, reply, o) {
+      const u = await currentUser(req);
       if (!u) {
         reply.code(401).send(errorBody('not_signed_in'));
         return null;
@@ -126,27 +146,18 @@ export async function buildApp(opts: AppOptions) {
       }
       return u;
     },
-    requireAdmin(req, reply) {
-      const u = ctx.requireUser(req, reply);
+    async requireAdmin(req, reply) {
+      const u = await ctx.requireUser(req, reply);
       if (u && !u.isAdmin) {
         reply.code(403).send(errorBody('admin_only'));
         return null;
       }
       return u;
     },
-    setSession(reply, userId) {
-      reply.setCookie(SESSION_COOKIE, createSession(db, userId), {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: env.publicUrl ? env.publicUrl.startsWith('https:') : reply.request.protocol === 'https',
-        maxAge: SESSION_MS / 1000,
-      });
-    },
     kickUser(userId, keepToken) {
       deleteUserSessions(db, userId, keepToken);
       for (const c of conns)
-        if (c.user.id === userId && c.token !== keepToken) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
+        if (c.user.id === userId && c.user.sessionToken !== keepToken) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
     },
     userChanged(userId) {
       const row = db.prepare('SELECT display_name FROM users WHERE id = ?').get(userId) as
@@ -155,7 +166,7 @@ export async function buildApp(opts: AppOptions) {
       for (const t of manager.refreshName(userId)) refresh(t);
     },
     redirectUri(req) {
-      return `${env.publicUrl ?? `${req.protocol}://${req.host}`}/api/auth/oidc/callback`;
+      return `${env.publicUrl ?? `${req.protocol}://${req.host}`}/api/auth/callback/oidc`;
     },
   };
   const requireUser = ctx.requireUser;
@@ -167,7 +178,7 @@ export async function buildApp(opts: AppOptions) {
     return { ok: true };
   });
 
-  app.get('/api/auth/config', { schema: { response: responds(authConfig) } }, async () => {
+  app.get('/api/config/auth', { schema: { response: responds(authConfig) } }, async () => {
     const s = settings();
     return {
       registrationEnabled: s.registrationEnabled.value && s.passwordLoginEnabled.value,
@@ -176,79 +187,13 @@ export async function buildApp(opts: AppOptions) {
     };
   });
 
-  const registerRoute = {
-    config: { rateLimit: perIp(20, '1 hour'), invalid: { code: 'invalid_registration' } },
-    schema: { body: registration, response: responds(signedIn) },
-    // registration creates password accounts, so it closes together with password login
-    preValidation: async (_req: FastifyRequest, reply: FastifyReply) => {
-      const s = settings();
-      if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
-        return reply.code(403).send(errorBody('registration_closed'));
-    },
-  } as const;
-  app.post('/api/register', registerRoute, async (req, reply) => {
-    const USERNAME_TAKEN = errorBody('username_taken');
-    const EMAIL_TAKEN = errorBody('email_taken');
-    if (usernameTaken(db, req.body.username)) return reply.code(409).send(USERNAME_TAKEN);
-    if (emailTaken(db, req.body.email)) return reply.code(409).send(EMAIL_TAKEN);
-    const hash = await hashPassword(req.body.password);
-    const now = Date.now();
-    let id: number;
-    try {
-      const res = db
-        .prepare(
-          'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, locale, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        )
-        .run(req.body.username, req.body.username, req.body.email, hash, now, req.body.locale ?? null, now);
-      id = Number(res.lastInsertRowid);
-    } catch (e) {
-      const col = uniqueViolation(e);
-      if (col === null) throw e;
-      return reply.code(409).send(col === 'users.email' ? EMAIL_TAKEN : USERNAME_TAKEN);
-    }
-    ctx.setSession(reply, id);
-    return { id, username: req.body.username };
+  registerAuthHandler(app, db, auth, (token) => {
+    for (const c of conns) if (c.user.sessionToken === token) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
   });
-
-  const loginKey = (req: FastifyRequest) => {
-    const name = (req.body as { username?: unknown } | undefined)?.username;
-    return `${req.ip}|${typeof name === 'string' ? name.trim().toLowerCase() : ''}`;
-  };
-  // keyed by address and account name, so guessing one account's password does not lock out a club behind one NAT
-  const loginLimit = { max: 10, timeWindow: '15 minutes', hook: 'preValidation' as const, keyGenerator: loginKey };
-  const loginRoute = {
-    config: { rateLimit: loginLimit, invalid: { status: 401, code: 'wrong_credentials' } },
-    schema: { body: credentials, response: responds(signedIn) },
-    preValidation: async (_req: FastifyRequest, reply: FastifyReply) => {
-      if (!settings().passwordLoginEnabled.value) return reply.code(403).send(errorBody('password_login_disabled'));
-    },
-  } as const;
-
-  app.post('/api/login', loginRoute, async (req, reply) => {
-    const row = db
-      .prepare('SELECT id, username, password_hash FROM users WHERE username = ? AND deleted_at IS NULL')
-      .get(req.body.username) as { id: number; username: string; password_hash: string | null } | undefined;
-    if (!(await verifyPassword(req.body.password, row?.password_hash)) || !row)
-      return reply.code(401).send(errorBody('wrong_credentials'));
-    ctx.setSession(reply, row.id);
-    return { id: row.id, username: row.username };
-  });
-
-  app.post('/api/logout', { schema: { response: responds(ok) } }, async (req, reply) => {
-    const t = req.cookies[SESSION_COOKIE];
-    if (t) {
-      deleteSession(db, t);
-      for (const c of conns) if (c.token === t) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
-    }
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
-    return { ok: true as const };
-  });
-
   registerUserRoutes(app, ctx);
-  registerOidcRoutes(app, ctx);
 
   app.get('/api/tables', { schema: { response: responds(tableList) } }, async (req, reply) => {
-    if (!requireUser(req, reply)) return reply;
+    if (!(await requireUser(req, reply))) return reply;
     return manager.list();
   });
 
@@ -257,7 +202,7 @@ export async function buildApp(opts: AppOptions) {
     schema: { body: createTable, response: responds(created) },
   } as const;
   app.post('/api/tables', tableRoute, async (req, reply) => {
-    const u = requireUser(req, reply);
+    const u = await requireUser(req, reply);
     if (!u) return reply;
     const t = manager.create(u.id, u.displayName, req.body.name, req.body.settings ?? DEFAULT_SETTINGS);
     return { id: t.id };
@@ -268,7 +213,7 @@ export async function buildApp(opts: AppOptions) {
     '/api/tables/:id/hands/:no',
     { schema: { params: handParams, response: responds(hand) } },
     async (req, reply) => {
-      if (!requireUser(req, reply)) return reply;
+      if (!(await requireUser(req, reply))) return reply;
       const { id, no } = req.params;
       const row = db
         .prepare('SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?')
@@ -279,10 +224,12 @@ export async function buildApp(opts: AppOptions) {
   );
 
   app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
-    if (!requireUser(req, reply)) return reply;
+    if (!(await requireUser(req, reply))) return reply;
     const { id } = req.params;
     const user = db
-      .prepare(`SELECT u.id, ${nameSql('u')} AS username, u.created_at AS createdAt FROM users u WHERE u.id = ?`)
+      .prepare(
+        `SELECT u.id, ${nameSql('u')} AS username, CAST(unixepoch(u.created_at, 'subsec') * 1000 AS INTEGER) AS createdAt FROM users u WHERE u.id = ?`,
+      )
       .get(id) as Stats['user'] | undefined;
     if (!user) return reply.code(404).send(errorBody('not_found'));
     const summary = db
@@ -416,23 +363,19 @@ export async function buildApp(opts: AppOptions) {
       socket.close(WS_FORBIDDEN_ORIGIN, 'forbidden origin');
       return;
     }
-    const token = req.cookies[SESSION_COOKIE];
-    const user = currentUser(req);
-    if (!token || !user || user.mustChangePassword) {
-      socket.close(WS_UNAUTHORIZED, 'unauthorized');
-      return;
-    }
-    const c: Conn = { user, token, socket, table: null, windowStart: Date.now(), messages: 0 };
-    conns.add(c);
-    socket.on('message', (raw) => {
+    let c: Conn | null = null;
+    // messages that arrive while the session is being checked are handled afterwards, in order
+    const early: unknown[] = [];
+
+    const onMessage = (c: Conn, raw: unknown) => {
       const now = Date.now();
       if (now - c.windowStart > WS_WINDOW_MS) {
         c.windowStart = now;
         c.messages = 0;
       }
       if (++c.messages > WS_MAX_MESSAGES) return socket.close(1008, 'rate limit');
-      // sessions can expire or be revoked while the socket stays open
-      if (!userForSession(db, token)) return socket.close(WS_UNAUTHORIZED, 'unauthorized');
+      // sessions can expire or be revoked while the socket stays open; checked synchronously to keep the game loop sync
+      if (!sessionValid(db, c.user.sessionToken)) return socket.close(WS_UNAUTHORIZED, 'unauthorized');
       let parsed: unknown;
       try {
         parsed = JSON.parse(String(raw));
@@ -450,11 +393,29 @@ export async function buildApp(opts: AppOptions) {
           send(c, { type: 'error', code: 'server_error' });
         }
       }
-    });
+    };
+
+    socket.on('message', (raw) => (c ? onMessage(c, raw) : early.push(raw)));
     socket.on('close', () => {
+      if (!c) return;
       conns.delete(c);
       if (c.table) refresh(c.table);
     });
+
+    currentUser(req).then(
+      (user) => {
+        if (socket.readyState !== socket.OPEN) return;
+        if (!user || user.mustChangePassword) return socket.close(WS_UNAUTHORIZED, 'unauthorized');
+        const conn: Conn = { user, socket, table: null, windowStart: Date.now(), messages: 0 };
+        c = conn;
+        conns.add(conn);
+        for (const raw of early.splice(0)) onMessage(conn, raw);
+      },
+      (e: unknown) => {
+        app.log.error(e);
+        socket.close(1011, 'server error');
+      },
+    );
   });
 
   if (opts.staticDir) {

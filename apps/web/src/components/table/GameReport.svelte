@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Hand, HandRecord } from '@skat/api';
+  import type { HandRecord } from '@skat/api';
   import type { ScoreRow, Seat } from '@skat/engine';
   import { api } from '../../lib/api';
   import { TONE_VAR, initial } from '../../lib/seats';
@@ -20,7 +20,7 @@
   $effect(() => {
     const no = handNo;
     record = null;
-    api<Hand>(`/api/tables/${tableId}/hands/${no}`)
+    api('GET /api/tables/:id/hands/:no', { id: tableId, no })
       .then((d) => {
         if (handNo === no) record = d.record;
       })

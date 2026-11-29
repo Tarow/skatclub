@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, authErrorText, type AuthConfig, describeError, takeHashFlags } from '../lib/api';
+  import { api, authErrorText, type AuthConfig, describeError, startOidc, takeHashFlags } from '../lib/api';
   import { locale } from '../lib/i18n.svelte';
   import { m } from '../paraglide/messages.js';
   import Brand from './Brand.svelte';
@@ -23,7 +23,7 @@
   let busy = $state(false);
 
   onMount(() => {
-    api<AuthConfig>('/api/auth/config')
+    api('GET /api/config/auth')
       .then((c) => (cfg = c))
       .catch(
         () =>
@@ -52,10 +52,8 @@
     busy = true;
     error = null;
     try {
-      await api(
-        mode === 'login' ? '/api/login' : '/api/register',
-        mode === 'login' ? { username, password } : { username, email, password, locale: locale() },
-      );
+      if (mode === 'login') await api('POST /api/auth/sign-in/username', { username, password });
+      else await api('POST /api/auth/sign-up/email', { username, email, password, locale: locale() });
       onLogin();
     } catch (err) {
       error = err;
@@ -115,7 +113,9 @@
       {/if}
       {#if oidcError}<p class="field-error" role="alert">{authErrorText(oidcError)}</p>{/if}
       {#if provider}
-        <a class="oidc" href="/api/auth/oidc/start"><KeyIcon />{m.login_with_provider({ provider })}</a>
+        <button class="oidc" type="button" onclick={() => startOidc('login').catch((e) => (error = e))}>
+          <KeyIcon />{m.login_with_provider({ provider })}
+        </button>
         {#if cfg.passwordLoginEnabled}
           <div class="or">
             <span></span>{mode === 'login' ? m.login_or_username() : m.login_or_new()}<span></span>
@@ -302,8 +302,10 @@
     background: var(--c-white);
     color: var(--c-ink);
     font-size: var(--fs-lg);
+    font-family: inherit;
     font-weight: 800;
     text-decoration: none;
+    cursor: pointer;
   }
   .oidc:active {
     transform: translateY(1px);

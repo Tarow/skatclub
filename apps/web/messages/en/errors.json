@@ -63,7 +63,7 @@
   "error_copy_failed": "Copying didn't work. Please select it by hand.",
   "error_ws_forbidden": "Connection refused: wrong address",
   "auth_error_no_account": "There's no access for this account here yet. Ask your group's admin.",
-  "auth_error_conflict": "This email address belongs to an account that is already linked to another provider account.",
+  "auth_error_conflict": "This email address already has an account here. Sign in with your password and link the provider in your account settings.",
   "auth_error_no_email": "Your provider account has no verified email address.",
   "auth_error_taken": "This provider account is already linked to another account.",
   "auth_error_expired": "Signing in took too long. Please try again.",

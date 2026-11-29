@@ -21,7 +21,7 @@
     busy = true;
     error = null;
     try {
-      onDone(await api<Account>('/api/account/password', { current: needsCurrent ? current : undefined, next }));
+      onDone(await api('POST /api/account/password', { current: needsCurrent ? current : undefined, next }));
     } catch (err) {
       error = err;
     } finally {

@@ -32,6 +32,7 @@
     },
     { "matchPackageNames": ["svelte", "svelte-check", "@sveltejs/**", "vite"], "groupName": "svelte and vite" },
     { "matchPackageNames": ["fastify", "@fastify/**"], "groupName": "fastify" },
+    { "matchPackageNames": ["better-auth", "@better-auth/**"], "groupName": "better-auth" },
     {
       "matchPackageNames": ["eslint", "@eslint/**", "eslint-*", "typescript-eslint", "globals"],
       "groupName": "eslint"

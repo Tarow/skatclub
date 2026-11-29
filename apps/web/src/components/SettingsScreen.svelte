@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Card } from '@skat/engine';
   import { onMount } from 'svelte';
-  import { type Account, type AuthConfig, type Me, api } from '../lib/api';
+  import { type AuthConfig, type Me, api } from '../lib/api';
   import { type Locale, locale } from '../lib/i18n.svelte';
   import { DECKS, type DeckId } from '../lib/deck';
   import { finePointer } from '../lib/pointer';
@@ -21,9 +21,9 @@
   let accountCount = $state<number | null>(null);
 
   onMount(async () => {
-    cfg = await api<AuthConfig>('/api/auth/config').catch(reportError);
+    cfg = await api('GET /api/config/auth').catch(reportError);
     if (!cfg || !me.isAdmin) return;
-    const users = await api<Account[]>('/api/admin/users').catch(reportError);
+    const users = await api('GET /api/admin/users').catch(reportError);
     if (!users) return;
     accountCount = users.length;
   });
@@ -41,7 +41,7 @@
   );
 
   function saveLocale(locale: Locale) {
-    api('/api/account', { locale }, 'PATCH').catch(() => toasts.push('error', m.set_language_failed(), 7000));
+    api('PATCH /api/account', { locale }).catch(() => toasts.push('error', m.set_language_failed(), 7000));
   }
 
   const ways = $derived(

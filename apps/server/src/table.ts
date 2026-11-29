@@ -10,7 +10,6 @@ import {
   type TableView,
   apply,
   bockTriggered,
-  gameLabel,
   handView,
   newHand,
   CodedError,
@@ -113,7 +112,6 @@ export class Table {
         dealer: h.dealer_id,
         players,
         bock: h.bock > 1,
-        summary: this.summarize(result, players),
         result,
         deltas,
       });
@@ -369,30 +367,9 @@ export class Table {
       dealer: cur.dealerId,
       players: cur.players,
       bock: s.config.bock > 1,
-      summary: this.summarize(r, cur.players),
       result: r,
       deltas,
     });
-  }
-
-  summarize(r: HandResult, players: number[]): string {
-    const n = (seat: number) => this.nameOf(players[seat]!);
-    if (r.kind === 'passed') return 'Eingepasst';
-    if (r.kind === 'ramsch') {
-      if (r.durchmarsch !== null) return `Ramsch: Durchmarsch von ${n(r.durchmarsch)}`;
-      const jf = r.jungfrau ? ` (Jungfrau${r.jungfrau > 1 ? ' ×' + r.jungfrau : ''})` : '';
-      return `Ramsch: ${r.losers.map(n).join(', ')} mit ${r.points[r.losers[0]!]} Augen${jf}`;
-    }
-    const a = r.announcements;
-    const extras = [
-      a.hand && 'Hand',
-      a.ouvert ? 'Ouvert' : a.schwarz ? 'Schwarz angesagt' : a.schneider && 'Schneider angesagt',
-    ].filter(Boolean);
-    const label = [gameLabel(r.game), ...extras].join(' ');
-    const k = r.re ? ' Re' : r.kontra !== null ? ' Kontra' : '';
-    const outcome = r.won ? 'gewonnen' : r.overbid ? 'überreizt' : 'verloren';
-    const pts = r.game.kind === 'null' ? '' : ` mit ${r.declarerPoints}`;
-    return `${n(r.declarer)}: ${label}${k} ${outcome}${pts} (Wert ${r.finalValue})`;
   }
 
   totals(): Record<number, number> {

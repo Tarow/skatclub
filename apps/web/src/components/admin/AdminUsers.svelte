@@ -1,14 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import {
-    type Account,
-    type AccountWithPassword,
-    type AdminAuth,
-    type Me,
-    ago,
-    api,
-    describeError,
-  } from '../../lib/api';
+  import { type Account, type AdminAuth, type Me, ago, api, describeError } from '../../lib/api';
   import { collator, dateFmt } from '../../lib/i18n.svelte';
   import { m } from '../../paraglide/messages.js';
   import { copyText, reportError, toasts } from '../../lib/toast.svelte';
@@ -42,9 +34,7 @@
   let deleteConfirm = $state('');
 
   onMount(async () => {
-    const loaded = await Promise.all([api<Account[]>('/api/admin/users'), api<AdminAuth>('/api/admin/auth')]).catch(
-      reportError,
-    );
+    const loaded = await Promise.all([api('GET /api/admin/users'), api('GET /api/admin/auth')]).catch(reportError);
     if (!loaded) return;
     [users, auth] = loaded;
     if (window.matchMedia('(min-width: 1001px)').matches) select(users.find((u) => u.id === me.id) ?? users[0]);
@@ -93,7 +83,7 @@
       if (editName.trim() !== selected.displayName) patch.displayName = editName;
       if (editEmail.trim().toLowerCase() !== selected.email) patch.email = editEmail;
       if ((editRole === 'admin') !== selected.isAdmin) patch.isAdmin = editRole === 'admin';
-      const u = await api<Account>(`/api/admin/users/${selected.id}`, patch, 'PATCH');
+      const u = await api('PATCH /api/admin/users/:id', { id: selected.id }, patch);
       replace(u);
       select(u);
       toasts.push('success', m.adm_saved());
@@ -108,7 +98,7 @@
     e.preventDefault();
     createError = null;
     try {
-      const r = await api<AccountWithPassword>('/api/admin/users', {
+      const r = await api('POST /api/admin/users', {
         displayName: newName,
         username: newUsername,
         email: newEmail,
@@ -129,7 +119,7 @@
   async function resetPassword() {
     if (!selected) return;
     try {
-      const r = await api<AccountWithPassword>(`/api/admin/users/${selected.id}/reset-password`, {});
+      const r = await api('POST /api/admin/users/:id/reset-password', { id: selected.id });
       replace(r.user);
       otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
       otpOpen = true;
@@ -141,7 +131,7 @@
   async function remove() {
     if (!selected) return;
     try {
-      await api(`/api/admin/users/${selected.id}`, { confirm: deleteConfirm }, 'DELETE');
+      await api('DELETE /api/admin/users/:id', { id: selected.id }, { confirm: deleteConfirm });
       toasts.push('info', m.adm_deleted_toast({ name: selected.displayName }));
       users = users.filter((u) => u.id !== selected.id);
       selectedId = null;
