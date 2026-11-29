@@ -14,13 +14,7 @@
   const open = $derived(h.ouvert && h.declarer === seat ? sortHand(h.ouvert, h.game ?? undefined) : null);
   const tricks = $derived(h.tricksWon[seat]);
   const kontra = $derived(h.kontra === seat ? 'sagt Kontra' : h.re && h.declarer === seat ? 'sagt Re' : null);
-  const role = $derived(
-    h.phase === 'bidding' || h.declarer === null
-      ? POSITION[seat]
-      : h.declarer === seat
-        ? 'Alleinspieler'
-        : 'Gegenspieler',
-  );
+  const role = $derived(m.roleOf(seat));
   const line = $derived.by(() => {
     if (m.offline(seat)) return 'offline';
     if (h.phase === 'playing' || h.phase === 'done') return `${role} · ${tricks} ${tricks === 1 ? 'Stich' : 'Stiche'}`;

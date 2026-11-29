@@ -54,6 +54,13 @@ export function tableModel(t: TableView, me: Me) {
           ? `sagt ${a.value}`
           : '';
   };
+  // the seat only sets bidding order and the first lead, so after bidding the role is what matters
+  const roleOf = (s: Seat) =>
+    !h || h.phase === 'bidding' || h.declarer === null
+      ? POSITION[s]
+      : h.declarer === s
+        ? 'Alleinspieler'
+        : 'Gegenspieler';
   // with four or more members the dealer (and anyone else not dealt in) sits out
   const sittingOut = h ? t.members.filter((x) => x.active && !t.players.includes(x.userId)) : [];
   // the server counts finished hands, so a running hand is the next number
@@ -81,6 +88,7 @@ export function tableModel(t: TableView, me: Me) {
     myTurn,
     running,
     lastSay,
+    roleOf,
     sittingOut,
     trickNo,
     gameNo,

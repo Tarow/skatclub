@@ -14,7 +14,7 @@
   import ActionPanel from './ActionPanel.svelte';
   import Hand from './Hand.svelte';
   import Liste from './Liste.svelte';
-  import { PHASE_LABEL, POSITION, tableModel } from './model';
+  import { PHASE_LABEL, tableModel } from './model';
   import Seat from './Seat.svelte';
   import Settlement from './Settlement.svelte';
   import SitOut from './SitOut.svelte';
@@ -154,8 +154,8 @@
           <div class="me-chip" class:turn={m.myTurn}>
             <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
             <span>
-              {#if m.myTurn}Du bist dran · {POSITION[m.you]}{:else if h.phase === 'playing'}Du · {h.tricksWon[m.you]}
-                {h.tricksWon[m.you] === 1 ? 'Stich' : 'Stiche'}{:else}Du · {POSITION[m.you]}{/if}
+              {#if m.myTurn}Du bist dran · {m.roleOf(m.you)}{:else if h.phase === 'playing'}Du · {h.tricksWon[m.you]}
+                {h.tricksWon[m.you] === 1 ? 'Stich' : 'Stiche'}{:else}Du · {m.roleOf(m.you)}{/if}
             </span>
           </div>
         {/if}
