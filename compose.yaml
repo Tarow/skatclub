@@ -1,9 +1,9 @@
 services:
   skat:
-    image: ghcr.io/Tarow/skatclub:latest
+    image: ghcr.io/tarow/skatclub:latest
     restart: unless-stopped
     ports:
-      - '3211:3210'
+      - '3210:3210'
     volumes:
       - ./data:/data
     environment:
