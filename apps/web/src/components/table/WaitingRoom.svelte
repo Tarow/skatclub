@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { SCORING_MODES } from '@skat/engine';
   import { socket } from '../../lib/socket.svelte';
-  import Avatar from '../Avatar.svelte';
   import Button from '../Button.svelte';
+  import Disc from '../Disc.svelte';
   import type { TableModel } from './model';
 
   let { m, oninvite, copied }: { m: TableModel; oninvite: () => void; copied: boolean } = $props();
@@ -10,117 +11,247 @@
   const present = $derived(t.members.filter((x) => x.active && x.online));
   const missing = $derived(Math.max(0, 3 - present.length));
   const rules = $derived(
-    [t.settings.ramsch && 'Ramsch', t.settings.kontra && 'Kontra und Re', t.settings.bock && 'Bockrunden'].filter(Boolean) as string[],
+    [
+      t.settings.ramsch && 'Ramsch',
+      t.settings.bock && 'Bockrunden',
+      t.settings.kontra && 'Kontra & Re',
+      SCORING_MODES[t.settings.scoringMode]?.name,
+    ].filter(Boolean) as string[],
   );
+  const status = (x: (typeof t.members)[number]) =>
+    !x.online ? 'offline' : !x.active ? 'macht Pause' : x.userId === t.hostId ? 'Gastgeber' : 'ist da';
 </script>
 
-<div class="room">
-  <div class="seats" aria-label="Am Tisch">
-    {#each t.members as x (x.userId)}
-      <div class="p" class:away={!x.online || !x.active}>
-        <Avatar name={x.name} id={x.userId} size="3.5rem" offline={!x.online} />
-        <span>{x.userId === m.me.id ? 'Du' : x.name}</span>
-      </div>
-    {/each}
-    {#each Array(missing) as _, i (i)}
-      <div class="p empty" aria-hidden="true"><span class="ph"></span><span>frei</span></div>
-    {/each}
+<div class="room on-cobalt">
+  <div class="inner">
+  <div class="top">
+    <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>‹ Tische</Button>
+    <span>Warteraum</span>
+  </div>
+  <div class="title">
+    <h1>{t.name}</h1>
+    <p>{present.length} {present.length === 1 ? 'ist' : 'sind'} da · ab 3 kann es losgehen</p>
   </div>
 
-  <div class="copy">
-    <h2>{missing ? 'Warten auf Mitspieler' : 'Der Tisch ist bereit'}</h2>
+  <div class="code">
+    <div>
+      <span>Tischnummer</span>
+      <strong>{t.id}</strong>
+    </div>
+    <Button variant="light" size="sm" onclick={oninvite}>{copied ? 'Link kopiert' : 'Teilen'}</Button>
+  </div>
+
+  <ul class="members">
+    {#each t.members as x (x.userId)}
+      <li class:away={!x.online || !x.active}>
+        <Disc name={x.name} tone={m.toneOf(x.userId)} size={44} />
+        <span class="who">
+          <strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong>
+          <span>{x.userId === t.hostId && x.online && x.active ? 'Gastgeber' : status(x)}</span>
+        </span>
+        <span class="ready">{x.online && x.active ? '✓ bereit' : 'noch nicht bereit'}</span>
+      </li>
+    {/each}
+    {#each Array(missing) as _, i (i)}
+      <li class="free"><span class="ph" aria-hidden="true"></span><span>Platz frei</span></li>
+    {/each}
+  </ul>
+
+  {#if rules.length}
+    <ul class="rules" aria-label="Regeln">{#each rules as r (r)}<li>{r}</li>{/each}</ul>
+  {/if}
+  </div>
+
+  <div class="sheet">
+    <div class="inner">
     <p>
       {#if missing}
         Es {missing === 1 ? 'fehlt noch eine Person' : `fehlen noch ${missing} Personen`}. Teile den Link mit deiner Runde.
       {:else if m.isHost}
-        {present.length} am Tisch. {present.length > 3 ? 'In jedem Spiel setzt jemand aus.' : 'Du kannst das erste Spiel geben.'}
+        {present.length > 3 ? 'Ab vier Spielern setzt der Geber jede Runde aus.' : 'Wer zuerst gibt, entscheidet das Los.'}
       {:else}
         {m.nameOf(t.hostId)} startet das Spiel.
       {/if}
     </p>
-    {#if rules.length}
-      <ul class="rules">{#each rules as r (r)}<li>{r}</li>{/each}</ul>
-    {/if}
-  </div>
-
-  <div class="actions">
-    {#if m.isHost}
-      <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>Spiel starten</Button>
-    {/if}
-    <Button variant="secondary" tone="felt" size={m.isHost ? 'lg' : 'md'} onclick={oninvite}>{copied ? 'Link kopiert' : 'Einladungslink kopieren'}</Button>
+    <div class="row" class:single={!m.isHost}>
+      {#if m.myMember}
+        <Button size="lg" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
+          {m.myMember.active ? 'Pause machen' : 'Mitspielen'}
+        </Button>
+      {/if}
+      {#if m.isHost}
+        <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>Spiel starten</Button>
+      {/if}
+    </div>
+    <button class="leave" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</button>
+    </div>
   </div>
 </div>
 
 <style>
   .room {
-    place-self: center;
-    display: grid;
-    justify-items: center;
-    gap: var(--sp-8);
-    padding: var(--sp-8) var(--sp-4);
-    max-width: 36rem;
-    text-align: center;
-    color: var(--c-on-felt);
-  }
-  .seats {
+    min-height: 100dvh;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--sp-5);
+    flex-direction: column;
+    background: var(--c-cobalt);
+    color: var(--c-on-cobalt);
   }
-  .p {
-    display: grid;
-    justify-items: center;
-    gap: var(--sp-2);
+  .inner {
+    width: min(100%, 40rem);
+    margin-inline: auto;
+  }
+  .room > .inner {
+    padding-bottom: var(--sp-6);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 0;
+  }
+  .top > span {
     font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
+    font-weight: 600;
+    color: var(--c-on-cobalt-2);
   }
-  .p.away span:last-child {
-    color: var(--c-on-felt-3);
+  .title {
+    padding: 14px 18px 0;
+  }
+  h1 {
+    font-size: 2rem;
+    font-stretch: 115%;
+  }
+  .title p {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: var(--c-on-cobalt-2);
+  }
+  .code {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 16px 16px 0;
+    padding: 14px 16px;
+    border-radius: var(--r-card);
+    background: var(--c-table);
+  }
+  .code span {
+    display: block;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--c-on-cobalt-2);
+  }
+  .code strong {
+    font-size: var(--fs-2xl);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+  }
+  .members {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 0 16px;
+    list-style: none;
+  }
+  .members li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 22px;
+    background: var(--c-white);
+    color: var(--c-ink);
+  }
+  .members li.away {
+    opacity: 0.7;
+  }
+  .who {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .who strong {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .who span {
+    font-size: var(--fs-xs);
+    color: var(--c-muted);
+  }
+  .ready {
+    font-size: var(--fs-sm);
+    font-weight: 800;
+  }
+  .away .ready {
+    font-weight: 700;
+    color: var(--c-muted);
+  }
+  .members li.free {
+    background: transparent;
+    border: var(--bw) dashed var(--c-on-cobalt-line);
+    color: var(--c-on-cobalt-2);
+    font-size: var(--fs-md);
+    font-weight: 700;
   }
   .ph {
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 44px;
+    height: 44px;
+    border: var(--bw) dashed var(--c-on-cobalt-line);
     border-radius: 50%;
-    border: 1.5px dashed rgb(255 255 255 / 0.22);
-  }
-  .empty {
-    color: var(--c-on-felt-3);
-    font-weight: var(--fw-medium);
-  }
-  .copy {
-    display: grid;
-    gap: var(--sp-3);
-    justify-items: center;
-  }
-  h2 {
-    font-size: var(--fs-2xl);
-    letter-spacing: var(--tracking-display);
-  }
-  p {
-    color: var(--c-on-felt-2);
-    line-height: var(--lh-body);
-    max-width: 30rem;
   }
   .rules {
     display: flex;
-    gap: var(--sp-2);
-    margin: var(--sp-1) 0 0;
-    padding: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 0 16px;
     list-style: none;
   }
   .rules li {
-    padding: 4px 11px;
-    border-radius: var(--r-pill);
-    background: rgb(0 0 0 / 0.16);
-    color: var(--c-on-felt-2);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-semibold);
+    padding: 4px 10px;
+    border: 2px solid var(--c-white);
+    border-radius: var(--r-chip);
+    font-size: var(--fs-sm);
+    font-weight: 700;
   }
-  .actions {
+  .sheet {
+    margin-top: auto;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--c-cream);
+    color: var(--c-ink);
+  }
+  .sheet .inner {
     display: flex;
-    gap: var(--sp-3);
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sheet p {
+    text-align: center;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .sheet :global(:focus-visible) {
+    outline-color: var(--c-cobalt);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 10px;
+  }
+  .row.single {
+    grid-template-columns: 1fr;
+  }
+  .leave {
+    border: 0;
+    background: none;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--c-muted);
+    text-decoration: underline;
+    cursor: pointer;
   }
 </style>

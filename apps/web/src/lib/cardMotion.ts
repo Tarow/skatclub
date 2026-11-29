@@ -1,32 +1,53 @@
-import { crossfade, fly } from 'svelte/transition';
-import { cubicOut } from 'svelte/easing';
 import { settings } from './settings.svelte';
 
-const [send, receive] = crossfade({
-  duration: (d) => (settings.motionOff ? 0 : Math.min(480, Math.max(280, Math.sqrt(d) * 22))),
-  easing: cubicOut,
-  fallback(node, params) {
-    const from = (params as { from?: { x: number; y: number } }).from ?? { x: 0, y: 40 };
-    return fly(node, { ...from, duration: settings.motionOff ? 0 : 340, easing: cubicOut, opacity: 0 });
-  },
-});
+export const motion = (ms: number) => (settings.motionOff ? 0 : ms);
 
-type Params = Parameters<typeof send>[1];
+/** Trick timing from the design spec. */
+export const FLY_MS = 560;
+export const FADE_MS = 260;
+export const TRICK_PAUSE_MS = 600;
 
-/** The card leaving the hand disappears at once; its twin in the trick does the travelling. */
-export function sendCard(node: Element, params: Params) {
-  const t = send(node, params);
-  return () => ({ ...t(), css: () => 'opacity: 0' });
+export interface FlyFrom {
+  x: number;
+  y: number;
+  rot: number;
+  scale: number;
 }
 
-/** Incoming card stays fully opaque while it travels, like a real card being placed. */
-export function receiveFrom(node: Element, params: { key: string; from: { x: number; y: number } }) {
-  const t = receive(node, params as Params);
-  return () => {
-    const cfg = t();
-    const css = cfg.css;
-    return css ? { ...cfg, css: (a: number, b: number) => css(a, b).replace(/opacity:[^;]+;/, 'opacity: 1;') } : cfg;
+// cubic-bezier(.2, .9, .3, 1.18): a quick arrival that slightly overshoots, like a card tossed onto the table
+function bezier(x1: number, y1: number, x2: number, y2: number) {
+  const cx = 3 * x1,
+    bx = 3 * (x2 - x1) - cx,
+    ax = 1 - cx - bx;
+  const cy = 3 * y1,
+    by = 3 * (y2 - y1) - cy,
+    ay = 1 - cy - by;
+  const sx = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t: number) => ((ay * t + by) * t + cy) * t;
+  return (x: number) => {
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const d = sx(t) - x;
+      const dx = (3 * ax * t + 2 * bx) * t + cx;
+      if (Math.abs(d) < 1e-4 || dx === 0) break;
+      t -= d / dx;
+    }
+    return sy(t);
   };
 }
+const flyEase = bezier(0.2, 0.9, 0.3, 1.18);
 
-export const motion = (ms: number) => (settings.motionOff ? 0 : ms);
+/** A played card flies from its seat to where it lands; with reduced motion it fades in where it lands. */
+export function flyIn(node: Element, { from }: { from: FlyFrom }) {
+  const base = getComputedStyle(node).transform;
+  const end = base === 'none' ? '' : base;
+  if (settings.motionOff) {
+    return { duration: FADE_MS, css: (t: number) => `opacity:${t}` };
+  }
+  return {
+    duration: FLY_MS,
+    easing: flyEase,
+    css: (t: number, u: number) =>
+      `transform: translate(${from.x * u}px, ${from.y * u}px) rotate(${from.rot * u}deg) scale(${1 - (1 - from.scale) * u}) ${end};`,
+  };
+}

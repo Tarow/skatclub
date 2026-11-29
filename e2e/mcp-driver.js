@@ -11,8 +11,6 @@ async (page) => {
   let kontraDone = !cfg.kontra;
   let reDone = !cfg.kontra;
 
-  // panels that are animating out are inert; only look at live ones
-  const live = (p) => p.locator('.dock > :not([inert])');
   const vis = async (loc) => (await loc.count()) > 0 && (await loc.first().isVisible().catch(() => false));
   // a click may race an animation; if it fails the next step simply re-reads the table state
   const tap = async (loc, opts = {}) => {
@@ -23,56 +21,63 @@ async (page) => {
       return false;
     }
   };
+  // hand cards overlap, so click the visible left edge with the corner index
   const edge = { position: { x: 8, y: 24 } };
 
-  for (let step = 0; step < (cfg.maxSteps ?? 140); step++) {
+  for (let step = 0; step < (cfg.maxSteps ?? 160); step++) {
     if (await vis(pages[0].locator('[data-testid=result]'))) break;
     let acted = false;
     for (const [i, p] of pages.entries()) {
-      const dock = live(p);
-      const btn = (name) => dock.getByRole('button', { name, exact: true }).first();
-      if (!kontraDone && (await vis(btn('Kontra geben')))) {
-        if ((acted = await tap(btn('Kontra geben')))) (kontraDone = true), log.push(`p${i}: Kontra`);
+      const sheet = p.locator('.sheet');
+      const btn = (name) => sheet.getByRole('button', { name, exact: true }).first();
+      if (!kontraDone && (await vis(btn('Kontra')))) {
+        if ((acted = await tap(btn('Kontra')))) (kontraDone = true), log.push(`p${i}: Kontra`);
         break;
       }
-      if (!reDone && (await vis(btn('Re geben')))) {
-        if ((acted = await tap(btn('Re geben')))) (reDone = true), log.push(`p${i}: Re`);
+      if (await vis(btn('Re!'))) {
+        const choice = reDone ? 'Ohne Re weiter' : 'Re!';
+        if ((acted = await tap(btn(choice)))) (reDone = true), log.push(`p${i}: ${choice}`);
         break;
       }
-      const bid = p.locator('[aria-label=Reizen]:not([inert])');
-      if (await vis(bid)) {
-        const b18 = bid.getByRole('button', { name: '18', exact: true });
-        const pass = bid.getByRole('button', { name: /passe/i });
+      if (await vis(btn('Passe'))) {
+        const b18 = btn('18 sagen');
         if (policy === 'mh18' && (await vis(b18))) (acted = await tap(b18)) && log.push(`p${i}: 18`);
-        else (acted = await tap(pass)) && log.push(`p${i}: passe`);
+        else (acted = await tap(btn('Passe'))) && log.push(`p${i}: passe`);
+        break;
+      }
+      if (await vis(btn('Einpassen'))) {
+        (acted = await tap(btn(policy === 'allpass' ? 'Einpassen' : '18 spielen'))) && log.push(`p${i}: allein`);
         break;
       }
       if (await vis(btn('Skat aufnehmen'))) {
         (acted = await tap(btn(cfg.hand ? 'Hand spielen' : 'Skat aufnehmen'))) && log.push(`p${i}: ${cfg.hand ? 'Hand' : 'Skat'}`);
         break;
       }
-      if (await vis(btn('Spiel ansagen'))) {
-        if (await vis(p.locator('[aria-label="Gedrückte Karten"]'))) {
-          for (let k = 0; k < 4 && (await p.locator('.hand [aria-pressed=true]').count()) < 2; k++) {
-            await tap(p.locator('.hand .slot:not([inert]) [aria-pressed=false]').first(), edge);
-            await p.waitForTimeout(80);
-          }
+      if (await vis(btn('Drücken & weiter'))) {
+        for (let k = 0; k < 4 && (await p.locator('.hand-bar [aria-pressed=true]').count()) < 2; k++) {
+          await tap(p.locator('.hand-bar button.card[aria-pressed=false]').first(), edge);
+          await p.waitForTimeout(80);
         }
-        await tap(p.getByRole('radio', { name: game }));
-        if (cfg.schwarz) await p.getByLabel('Schwarz').check().catch(() => {});
-        (acted = await tap(btn('Spiel ansagen'))) && log.push(`p${i}: ${game}`);
+        (acted = await tap(btn('Drücken & weiter'))) && log.push(`p${i}: gedrückt`);
         break;
       }
-      const playable = p.locator('.hand .slot:not([inert]) button.playable:not(.dim)');
+      const announce = sheet.getByRole('button', { name: /ansagen$/ }).first();
+      if (await vis(announce)) {
+        await tap(sheet.getByRole('radio', { name: new RegExp(`^${game}\\b`) }));
+        if (cfg.schwarz) await tap(sheet.getByText('Schwarz', { exact: true }));
+        (acted = await tap(announce)) && log.push(`p${i}: ${game}`);
+        break;
+      }
+      const playable = p.locator('.hand-bar button.card.playable');
       if (await vis(playable)) {
         const c = await playable.first().getAttribute('data-card');
-        (acted = await tap(playable.first(), edge)) && log.push(`p${i}: ${c}`);
+        await tap(playable.first(), edge);
+        (acted = await tap(sheet.getByRole('button', { name: /spielen$/ }).first())) && log.push(`p${i}: ${c}`);
         break;
       }
     }
     await pages[0].waitForTimeout(acted ? 140 : 300);
   }
   const result = await pages[0].locator('[data-testid=result]').innerText().catch(() => 'no result');
-  const sheet = await pages[0].locator('.sheet table').innerText().catch(() => '');
-  return { log: log.join(' | '), result, sheet };
+  return { log: log.join(' | '), result };
 }

@@ -1,45 +1,100 @@
 <script lang="ts">
-  import { fullDeck, sortHand } from '@skat/engine';
+  import { type Card, type Rank, SUITS } from '@skat/engine';
+  import { DECKS, type DeckId } from '../lib/deck';
   import { settings } from '../lib/settings.svelte';
   import PlayingCard from './PlayingCard.svelte';
+  import Segmented from './Segmented.svelte';
 
-  const cards = sortHand(fullDeck(), { kind: 'grand' });
+  let deck = $state<DeckId>(settings.deckId);
+  const ranks: Rank[] = ['A', '10', 'K', 'Q', 'J', '9', '8', '7'];
 </script>
 
 <section class="gallery">
   <header>
-    <h1>{settings.deck.name}</h1>
-    <p>Alle 32 Karten in den Größen der Spielansicht.</p>
+    <h1 class="display">Karten</h1>
+    <div class="switch">
+      <Segmented
+        bind:value={deck}
+        label="Kartenblatt"
+        height={40}
+        options={[
+          { value: 'french', label: 'Französisch' },
+          { value: 'german', label: 'Deutsch' },
+        ]}
+      />
+    </div>
   </header>
-  {#each ['lg', 'md', 'sm', 'xs'] as size (size)}
+
+  {#each SUITS as s (s)}
     <div class="row">
-      {#each cards as c (c)}<PlayingCard card={c} size={size as 'lg'} />{/each}
-      <PlayingCard size={size as 'lg'} />
+      <h2>{DECKS[deck].suits[s].name}</h2>
+      <div class="cards">
+        {#each ranks as r (r)}<PlayingCard card={`${s}${r}` as Card} {deck} />{/each}
+      </div>
     </div>
   {/each}
+
+  {#if deck === 'german'}
+    <p class="note">Index: U = Unter, O = Ober, K = König, A = Daus.</p>
+  {:else}
+    <p class="note">Index: B = Bube, D = Dame, K = König, A = Ass.</p>
+  {/if}
 </section>
 
 <style>
   .gallery {
-    display: grid;
-    gap: var(--sp-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
   }
   header {
-    display: grid;
-    gap: var(--sp-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    padding: var(--sp-4) 2px var(--sp-2);
   }
   h1 {
-    font-size: var(--fs-2xl);
+    font-size: 2.25rem;
   }
-  p {
-    color: var(--c-text-2);
+  .switch {
+    width: 300px;
   }
   .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-3);
-    padding: var(--sp-6);
-    border-radius: var(--r-lg);
-    background: radial-gradient(120% 100% at 50% 0%, var(--c-felt-700), var(--c-felt-900));
+    display: grid;
+    grid-template-columns: 110px repeat(8, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+  .cards {
+    display: contents;
+  }
+  .cards :global(.card) {
+    --w: 100%;
+  }
+  h2 {
+    font-size: var(--fs-lg);
+  }
+  .note {
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--c-text-2);
+  }
+  @media (max-width: 760px) {
+    header {
+      flex-direction: column;
+      align-items: stretch;
+      padding-top: 0;
+    }
+    .switch {
+      width: auto;
+    }
+    .row {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    h2 {
+      grid-column: 1 / -1;
+    }
   }
 </style>

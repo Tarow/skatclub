@@ -1,128 +1,124 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Me } from '../lib/api';
-  import Avatar from './Avatar.svelte';
   import Brand from './Brand.svelte';
+  import Disc from './Disc.svelte';
 
-  let {
-    me,
-    route,
-    onLogout,
-    children,
-  }: { me: Me; route: string; onLogout: () => void; children: Snippet } = $props();
+  let { me, route, children }: { me: Me; route: string; children: Snippet } = $props();
 
   const links = [
-    { href: '#/', label: 'Tische', match: (r: string) => r === '' || r === '#/' },
-    { href: '#/stats', label: 'Statistik', match: (r: string) => r.startsWith('#/stats') },
-    { href: '#/settings', label: 'Einstellungen', match: (r: string) => r.startsWith('#/settings') },
+    { href: '#/', label: 'Tische', short: 'Tische', match: (r: string) => r === '' || r === '#/' || r.startsWith('#/new') },
+    { href: '#/stats', label: 'Statistik', short: 'Statistik', match: (r: string) => r.startsWith('#/stats') },
+    { href: '#/deck', label: 'Karten', short: 'Karten', match: (r: string) => r.startsWith('#/deck') },
+    { href: '#/settings', label: 'Einstellungen', short: 'Einstell.', match: (r: string) => r.startsWith('#/settings') },
   ];
 </script>
 
 <div class="shell">
-  <header class="nav">
+  <header class="top">
     <Brand />
     <nav aria-label="Hauptnavigation">
       {#each links as l (l.href)}
         <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>{l.label}</a>
       {/each}
     </nav>
-    <div class="user">
-      <a class="me" href="#/stats" title="Deine Statistik">
-        <Avatar name={me.username} id={me.id} size="1.9rem" />
-        <span>{me.username}</span>
-      </a>
-      <button class="logout" onclick={onLogout}>Abmelden</button>
-    </div>
+    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.username}">
+      <Disc name={me.username} tone="you" size={40} />
+    </a>
   </header>
+
   <main>
     {@render children()}
   </main>
+
+  <nav class="tabs" aria-label="Hauptnavigation">
+    {#each links as l (l.href)}
+      <a href={l.href} class:current={l.match(route)} aria-current={l.match(route) ? 'page' : undefined}>
+        {#if l.match(route)}<span aria-hidden="true">●</span>{/if}{l.short}
+      </a>
+    {/each}
+  </nav>
 </div>
 
 <style>
   .shell {
     min-height: 100dvh;
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
   }
-  .nav {
+  .top {
     display: flex;
     align-items: center;
-    gap: var(--sp-8);
-    height: 4rem;
-    padding: 0 clamp(var(--sp-4), 4vw, var(--sp-10));
-    border-bottom: 1px solid var(--c-border);
+    gap: var(--sp-6);
+    height: 72px;
+    padding: 0 var(--sp-7);
   }
-  nav {
+  .top nav {
+    flex: 1;
     display: flex;
-    gap: var(--sp-1);
+    justify-content: center;
+    gap: 6px;
   }
-  nav a {
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-pill);
-    color: var(--c-text-2);
-    font-size: var(--fs-md);
-    font-weight: var(--fw-medium);
+  .top nav a {
+    padding: 8px 16px;
+    border-radius: 18px;
+    color: var(--c-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
     text-decoration: none;
-    transition:
-      color var(--dur-2),
-      background var(--dur-2);
   }
-  nav a:hover {
-    color: var(--c-text);
-  }
-  nav a.current {
-    color: var(--c-text);
-    background: var(--c-surface-2);
-  }
-  .user {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
+  .top nav a.current {
+    background: var(--c-ink);
+    color: var(--c-white);
   }
   .me {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    text-decoration: none;
-    font-weight: var(--fw-semibold);
-    font-size: var(--fs-md);
-  }
-  .logout {
-    border: 0;
-    background: none;
-    color: var(--c-text-3);
-    font-size: var(--fs-sm);
-    cursor: pointer;
-    padding: var(--sp-2);
-  }
-  .logout:hover {
-    color: var(--c-text);
+    border-radius: 50%;
   }
   main {
     width: 100%;
-    max-width: 72rem;
+    max-width: 80rem;
     margin: 0 auto;
-    padding: var(--sp-10) clamp(var(--sp-4), 4vw, var(--sp-10)) var(--sp-14);
+    padding: var(--sp-2) var(--sp-7) var(--sp-10);
   }
-  @media (max-width: 720px) {
-    .nav {
-      height: auto;
-      flex-wrap: wrap;
-      gap: var(--sp-2) var(--sp-4);
-      padding-block: var(--sp-3);
+  .tabs {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .shell {
+      grid-template-rows: 1fr auto;
     }
-    nav {
-      order: 3;
-      width: 100%;
-      overflow-x: auto;
-    }
-    .me span {
+    .top {
       display: none;
     }
     main {
-      padding-top: var(--sp-6);
+      display: flex;
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top) + var(--sp-4)) var(--sp-4) var(--sp-4);
+    }
+    .tabs {
+      position: sticky;
+      bottom: 0;
+      z-index: var(--z-nav);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: var(--sp-2) var(--sp-2) calc(env(safe-area-inset-bottom) + var(--sp-4));
+      background: var(--c-cream);
+    }
+    .tabs a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: var(--tap);
+      color: var(--c-muted);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .tabs a.current {
+      color: var(--c-ink);
+      font-weight: 900;
     }
   }
 </style>

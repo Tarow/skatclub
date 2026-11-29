@@ -2,8 +2,8 @@
   import { type Card, rankOf, suitOf } from '@skat/engine';
   import type { CourtRank } from '../lib/courts';
   import { cardName, DECKS, type DeckId } from '../lib/deck';
-  import CourtArt from './CourtArt.svelte';
   import { settings } from '../lib/settings.svelte';
+  import CourtArt from './CourtArt.svelte';
   import SuitIcon from './SuitIcon.svelte';
 
   type Size = 'xs' | 'sm' | 'md' | 'lg';
@@ -12,7 +12,7 @@
     size = 'md',
     playable = false,
     selected = false,
-    dim = false,
+    off = false,
     style = '',
     deck: deckOverride,
     onclick,
@@ -21,24 +21,25 @@
     size?: Size;
     playable?: boolean;
     selected?: boolean;
-    dim?: boolean;
+    /** blocked: not playable right now, but the index stays readable */
+    off?: boolean;
     style?: string;
     /** render in a specific deck instead of the user setting */
     deck?: DeckId;
     onclick?: () => void;
   } = $props();
 
-  // pip positions (x, y in % of the pip area) for the number cards, like a printed deck
+  // pip centres (x, y in % of the pip area), like a printed deck
   const FRENCH_PIPS: Record<string, [number, number][]> = {
-    '7': [[0, 0], [100, 0], [50, 25], [0, 50], [100, 50], [0, 100], [100, 100]],
-    '8': [[0, 0], [100, 0], [50, 25], [0, 50], [100, 50], [50, 75], [0, 100], [100, 100]],
+    '7': [[0, 5], [100, 5], [50, 26], [0, 46], [100, 46], [0, 95], [100, 95]],
+    '8': [[0, 5], [100, 5], [50, 26], [0, 46], [100, 46], [50, 67], [0, 95], [100, 95]],
     '9': [[0, 0], [100, 0], [0, 33.3], [100, 33.3], [50, 50], [0, 66.7], [100, 66.7], [0, 100], [100, 100]],
     '10': [[0, 0], [100, 0], [50, 16.7], [0, 33.3], [100, 33.3], [0, 66.7], [100, 66.7], [50, 83.3], [0, 100], [100, 100]],
   };
   // the German pattern stacks its signs in two columns, with extra signs on the centre line
   const COL4: [number, number][] = [[0, 0], [100, 0], [0, 33.3], [100, 33.3], [0, 66.7], [100, 66.7], [0, 100], [100, 100]];
   const GERMAN_PIPS: Record<string, [number, number][]> = {
-    '7': [[0, 0], [100, 0], [50, 25], [0, 50], [100, 50], [0, 100], [100, 100]],
+    '7': FRENCH_PIPS['7']!,
     '8': COL4,
     '9': [...COL4, [50, 50]],
     '10': [...COL4, [50, 16.7], [50, 83.3]],
@@ -50,71 +51,64 @@
   const rank = $derived(card ? rankOf(card) : null);
   const label = $derived(rank ? deck.ranks[rank].label : '');
   const court = $derived(rank === 'J' || rank === 'Q' || rank === 'K');
-  const compact = $derived(size === 'xs' || size === 'sm');
   const name = $derived(card ? cardName(card, deck) : 'Verdeckte Karte');
+  // Karo/Schellen tabs are light enough to need ink text
+  const tabInk = $derived(suit === 'D' && deck.id === 'french');
 </script>
 
-{#snippet face()}
-  {#if court && !compact}
-    <span class="art {deck.id}"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
-  {/if}
-  <span class="index">
-    <span class="rank">{label}</span>
-    <SuitIcon suit={suit!} deck={deck.id} size="0.74em" />
+{#snippet index(flip: boolean)}
+  <span class="index" class:flip>
+    <span class="tab" class:ink={tabInk} class:ten={rank === '10'}>{label}</span>
+    <span class="idx-suit"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" /></span>
   </span>
-  {#if !compact}
-    <span class="index flip">
-      <span class="rank">{label}</span>
-      <SuitIcon suit={suit!} deck={deck.id} size="0.74em" />
-    </span>
-  {/if}
+{/snippet}
 
+{#snippet face()}
+  <span class="surface">
   {#if court}
-    {#if compact}
-      <span class="court"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} crop /></span>
-    {/if}
-  {:else if rank === 'A' && deck.id === 'german' && !compact}
+    <span class="art {deck.id}"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
+  {:else if rank === 'A' && deck.id === 'german'}
     <!-- the Daus (from "deuce") carries two signs -->
     <span class="daus">
-      <SuitIcon suit={suit!} deck={deck.id} size="100%" />
-      <SuitIcon suit={suit!} deck={deck.id} size="100%" />
+      <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
+      <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
     </span>
-  {:else if rank === 'A' || compact}
-    <span class="solo" class:ace={rank === 'A'}>
-      <SuitIcon suit={suit!} deck={deck.id} size="100%" />
-    </span>
+  {:else if rank === 'A'}
+    <span class="ace"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" /></span>
   {:else}
     <span class="pips">
       {#each pips[rank!] ?? [] as [x, y], i (i)}
         <span class="pip" style="left:{x}%; top:{y}%">
-          <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} />
+          <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} cut="var(--c-white)" />
         </span>
       {/each}
     </span>
   {/if}
+  {@render index(false)}
+  {@render index(true)}
+  </span>
 {/snippet}
 
 {#if !card}
-  <div class="card back {size}" {style} role="img" aria-label={name}>
-    <span class="emblem" aria-hidden="true"></span>
-  </div>
+  <div class="card back {size}" {style} role="img" aria-label={name}><span class="surface"></span></div>
 {:else if onclick}
   <button
     type="button"
     class="card face {size}"
     class:playable
     class:selected
-    class:dim
+    class:off
     style="--suit:{deck.suits[suit!].color}; {style}"
     aria-label={name}
     aria-pressed={selected}
+    aria-disabled={off}
     data-card={card}
     {onclick}
   >
     {@render face()}
   </button>
 {:else}
-  <div class="card face {size}" class:dim style="--suit:{deck.suits[suit!].color}; {style}" role="img" aria-label={name} data-card={card}>
+  <div class="card face {size}" class:off style="--suit:{deck.suits[suit!].color}; {style}" role="img" aria-label={name} data-card={card}>
     {@render face()}
   </div>
 {/if}
@@ -122,7 +116,7 @@
 <style>
   .card {
     --w: var(--card-w-md);
-    --card-face: var(--c-paper);
+    container-type: inline-size;
     position: relative;
     display: block;
     flex: none;
@@ -130,98 +124,102 @@
     aspect-ratio: var(--card-ratio);
     padding: 0;
     border: 0;
-    border-radius: calc(var(--w) * var(--card-radius));
+    background: none;
     font-family: var(--font);
-    font-size: calc(var(--w) * 0.19);
     line-height: 1;
     text-align: left;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    transition:
+      transform var(--dur-lift) var(--ease-out),
+      filter var(--dur-lift);
   }
-  .xs { --w: var(--card-w-xs); }
-  .sm { --w: var(--card-w-sm); }
-  .lg { --w: var(--card-w-lg); }
-
-  .face {
-    color: var(--suit);
-    background: linear-gradient(180deg, #fffefb, var(--card-face) 60%, #f3f1ea);
-    box-shadow: var(--sh-card);
-  }
-  .face::after {
-    content: '';
+  /* the frame lives on an inner element, so its cqw units measure this card rather than an ancestor */
+  .surface {
     position: absolute;
-    inset: calc(var(--w) * 0.035);
-    border-radius: calc(var(--w) * 0.075);
-    box-shadow: inset 0 0 0 0.5px rgb(32 39 34 / 0.09);
-    pointer-events: none;
+    inset: 0;
+    overflow: hidden;
+    border: max(1px, 1cqw) solid var(--c-ink);
+    border-radius: 10cqw;
+    background: var(--c-white);
+    box-shadow: 0 max(2px, 3.5cqw) 0 var(--c-ink);
+    transition: box-shadow var(--dur-lift) var(--ease-out);
+  }
+  .xs {
+    --w: var(--card-w-xs);
+  }
+  .sm {
+    --w: var(--card-w-sm);
+  }
+  .lg {
+    --w: var(--card-w-lg);
   }
 
   .index {
     position: absolute;
-    top: 6.5%;
-    left: 7%;
-    display: grid;
-    justify-items: center;
-    gap: 0.14em;
+    left: 4cqw;
+    top: 4.5cqw;
+    z-index: 1;
+    width: 23cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5cqw;
   }
   .index.flip {
-    top: auto;
     left: auto;
-    bottom: 6.5%;
-    right: 7%;
+    top: auto;
+    right: 4cqw;
+    bottom: 4.5cqw;
     transform: rotate(180deg);
   }
-  .rank {
-    font-weight: var(--fw-heavy);
-    letter-spacing: -0.06em;
-    font-size: 1em;
+  .tab {
+    width: 100%;
+    padding: 2.5cqw 0 1.5cqw;
+    border-radius: 4cqw;
+    background: var(--suit);
+    color: var(--c-white);
+    font-size: 27cqw;
+    font-weight: 800;
+    font-stretch: 85%;
+    line-height: 0.95;
+    text-align: center;
   }
-  .compact-like,
-  .xs .index,
-  .sm .index {
-    top: 7%;
-    left: 10%;
+  .tab.ten {
+    font-size: 22cqw;
+    letter-spacing: -0.07em;
   }
-  .xs .index {
-    font-size: 1.15em;
+  .tab.ink {
+    color: var(--c-ink);
+  }
+  .idx-suit {
+    display: block;
+    width: 19cqw;
+    aspect-ratio: 1;
   }
 
   .pips {
     position: absolute;
-    inset: 19% 35%;
+    inset: 13% 25cqw;
   }
   .pip {
     position: absolute;
-    width: calc(var(--w) * 0.165);
+    width: 17cqw;
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
   }
-
-  .solo {
+  .ace {
     position: absolute;
     left: 50%;
-    top: 54%;
-    width: 46%;
+    top: 50%;
+    width: 44cqw;
     transform: translate(-50%, -50%);
   }
-  .solo.ace {
-    width: 52%;
-  }
-  .md .solo.ace,
-  .lg .solo.ace {
-    top: 50%;
-    width: 58%;
-  }
-  .xs .solo {
-    top: 62%;
-    width: 44%;
-  }
-
   .daus {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 46%;
+    width: 38cqw;
     display: grid;
     transform: translate(-50%, -50%);
   }
@@ -229,90 +227,60 @@
     margin-top: -14%;
   }
 
-  /* French: framed panel clear of the corner indices; German: the figure fills the card */
+  /* French: framed panel between the indices; German: the figure fills the card */
   .art {
     position: absolute;
-    inset: 17.8% 22%;
+    inset: 11% 24cqw;
   }
   .art.german {
-    inset: 4% 10%;
-  }
-  .art ~ .index {
-    z-index: 1;
+    inset: 4% 8%;
   }
 
-  .court {
-    position: absolute;
-    inset: 32% 10% 6%;
-    overflow: hidden;
-    border-radius: calc(var(--w) * 0.04);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--suit) 35%, transparent);
-  }
-
-  .back {
-    background:
-      repeating-linear-gradient(45deg, rgb(198 166 107 / 0.09) 0 1px, transparent 1px 7px),
-      repeating-linear-gradient(-45deg, rgb(198 166 107 / 0.09) 0 1px, transparent 1px 7px),
-      radial-gradient(120% 90% at 50% 30%, var(--c-felt-700), var(--c-felt-900));
-    box-shadow:
-      inset 0 0 0 calc(var(--w) * 0.045) var(--c-paper),
-      inset 0 0 0 calc(var(--w) * 0.045 + 1px) rgb(32 39 34 / 0.25),
-      inset 0 0 0 calc(var(--w) * 0.085) var(--c-felt-900),
-      inset 0 0 0 calc(var(--w) * 0.085 + 0.8px) var(--c-gold-deep),
-      var(--sh-card);
-  }
-  .emblem {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 34%;
-    aspect-ratio: 1;
-    transform: translate(-50%, -50%) rotate(45deg);
-    border: 1px solid rgb(198 166 107 / 0.65);
-    background: var(--c-felt-900);
-  }
-  .emblem::after {
+  .back .surface::after {
     content: '';
     position: absolute;
-    inset: 26%;
-    background: rgb(198 166 107 / 0.7);
-  }
-  .xs .emblem,
-  .sm .emblem {
-    width: 28%;
+    inset: 4cqw;
+    border-radius: 4cqw;
+    background:
+      radial-gradient(circle, var(--c-you) 0 16cqw, transparent 16.5cqw),
+      var(--c-cobalt);
   }
 
   button.face {
-    cursor: default;
-    transition:
-      transform var(--dur-2) var(--ease-out),
-      box-shadow var(--dur-2) var(--ease-out),
-      filter var(--dur-2);
-  }
-  button.face.playable {
     cursor: pointer;
-    transform: var(--fan, translate(0)) translateY(calc(var(--w) * -0.05));
+  }
+  .playable .surface,
+  .selected .surface {
+    box-shadow:
+      0 max(2px, 3.5cqw) 0 var(--c-ink),
+      0 0 0 max(2px, 3.5cqw) var(--c-you);
+  }
+  .playable {
+    transform: translateY(-7%);
+  }
+  .selected {
+    transform: translateY(-20%);
+  }
+  .off {
+    transform: translateY(4%);
+    filter: grayscale(0.75) brightness(0.74);
+  }
+  button.off {
+    cursor: default;
   }
   /* keeps the hit area where the card was, so a lifted card does not slip away from the pointer */
-  button.face.playable::before {
+  .playable::before,
+  .selected::before {
     content: '';
     position: absolute;
-    inset: 0 0 calc(var(--w) * -0.4) 0;
+    inset: 0 0 -25% 0;
   }
-  @media (hover: hover) {
-    button.face.playable:hover {
-      transform: var(--fan, translate(0)) translateY(calc(var(--w) * -0.14));
-      box-shadow: var(--sh-card-lift);
-    }
+  /* ink on light surfaces; cobalt containers set --card-focus to white */
+  button.face:focus-visible {
+    outline: none;
   }
-  button.face.selected,
-  button.face.selected:hover {
-    transform: var(--fan, translate(0)) translateY(calc(var(--w) * -0.24));
-    box-shadow:
-      0 0 0 2px var(--c-gold),
-      var(--sh-card-lift);
-  }
-  .dim {
-    filter: brightness(0.86) saturate(0.7) contrast(0.92);
+  button.face:focus-visible .surface {
+    outline: 3px solid var(--card-focus, var(--c-ink));
+    outline-offset: 4px;
   }
 </style>

@@ -1,27 +1,26 @@
 <script lang="ts">
   import type { Card } from '@skat/engine';
   import { onDestroy } from 'svelte';
-  import { fly, fade } from 'svelte/transition';
+  import { fly } from 'svelte/transition';
   import type { Me } from '../../lib/api';
   import { motion } from '../../lib/cardMotion';
+  import { initial, TONE_VAR } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
-  import Avatar from '../Avatar.svelte';
   import Brand from '../Brand.svelte';
-  import Button from '../Button.svelte';
-  import ActionDock from './ActionDock.svelte';
-  import CenterStatus from './CenterStatus.svelte';
-  import ContractInfo from './ContractInfo.svelte';
+  import Dialog from '../Dialog.svelte';
+  import Disc from '../Disc.svelte';
+  import PlayingCard from '../PlayingCard.svelte';
+  import ActionPanel from './ActionPanel.svelte';
   import Hand from './Hand.svelte';
-  import { POSITION, tableModel } from './model';
-  import PhaseTrack from './PhaseTrack.svelte';
-  import PlayerSeat from './PlayerSeat.svelte';
-  import PlayersList from './PlayersList.svelte';
-  import ResultOverlay from './ResultOverlay.svelte';
-  import ScoreSheet from './ScoreSheet.svelte';
-  import TrickArea from './TrickArea.svelte';
+  import Liste from './Liste.svelte';
+  import { PHASE_LABEL, POSITION, tableModel } from './model';
+  import Seat from './Seat.svelte';
+  import Settlement from './Settlement.svelte';
+  import SitOut from './SitOut.svelte';
+  import TableCenter from './TableCenter.svelte';
   import WaitingRoom from './WaitingRoom.svelte';
 
-  let { me, tableId }: { me: Me; tableId: number } = $props();
+  let { me, tableId, view, handNo }: { me: Me; tableId: number; view: 'table' | 'liste'; handNo: number | null } = $props();
 
   $effect(() => socket.join(tableId));
   onDestroy(() => socket.close());
@@ -31,6 +30,7 @@
   const h = $derived(m?.h ?? null);
 
   let discard = $state<Card[]>([]);
+  let selected = $state<Card | null>(null);
   $effect(() => {
     if (h?.phase !== 'declaring') discard = [];
   });
@@ -45,133 +45,160 @@
 
   let copied = $state(false);
   function invite() {
-    navigator.clipboard?.writeText(location.href);
+    navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/table/${tableId}`);
     copied = true;
     setTimeout(() => (copied = false), 1800);
   }
 
-  let railOpen = $state(false);
-  let tab = $state<'score' | 'people'>('score');
+  let lastOpen = $state(false);
+  const winnerSeat = $derived(h && h.trick.length === 0 && h.lastTrick ? h.lastTrick.winner : null);
+  const phases = $derived(
+    h?.game?.kind === 'ramsch'
+      ? (['bidding', 'playing', 'done'] as const)
+      : (['bidding', 'skat', 'declaring', 'playing', 'done'] as const),
+  );
+  const phaseText = (p: (typeof phases)[number]) => (p === 'playing' && h?.phase === 'playing' && m ? `Stich ${m.trickNo} von 10` : PHASE_LABEL[p]);
+  const subtitle = $derived(
+    h && t && m ? `Spiel ${m.gameNo} · ${h.phase === 'playing' ? `Stich ${m.trickNo} von 10` : PHASE_LABEL[h.phase]}${t.currentBock ? ' · Bock' : ''}` : '',
+  );
 </script>
 
+{#snippet trickCards()}
+  {#if h?.lastTrick}
+    <div class="last">
+      {#each h.lastTrick.cards as c (c.card)}
+        {@const tone = m!.seatToneOf(c.seat)}
+        <span>
+          <PlayingCard card={c.card} size="sm" />
+          <b style="background:{TONE_VAR[tone]}" class:ink={tone === 'ink'}>{initial(m!.nameOf(m!.seatUser(c.seat)))}</b>
+        </span>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
 {#if !m || !t}
-  <div class="connecting">
+  <div class="connecting on-cobalt">
     <span class="spinner" aria-hidden="true"></span>
     <p>Verbinde mit dem Tisch …</p>
   </div>
+{:else if view === 'liste'}
+  <Liste {m} {handNo} oninvite={invite} {copied} />
+{:else if !h}
+  <WaitingRoom {m} oninvite={invite} {copied} />
 {:else}
-  <div class="screen">
+  <div class="screen on-cobalt" class:playing={h.phase === 'playing'}>
     <header class="bar">
-      <Brand />
-      <a class="back" href="#/">Tische</a>
-      <div class="title">
-        <h1>{t.name}</h1>
-        {#if t.currentBock}<span class="chip gold">Bockspiel</span>{/if}
-        {#if t.bockRemaining > 0}<span class="chip" title="Ausstehende Bockspiele">Bock noch {t.bockRemaining}</span>{/if}
+      <span class="brand"><Brand /></span>
+      <div class="titles">
+        <strong>{t.name}</strong>
+        <span>{subtitle}</span>
       </div>
-      <div class="tools">
-        <Button size="sm" variant="ghost" onclick={invite}>{copied ? 'Link kopiert' : 'Einladen'}</Button>
-        <span class="rail-toggle">
-          <Button size="sm" variant="secondary" onclick={() => (railOpen = true)} aria-expanded={railOpen}>Liste und Spieler</Button>
-        </span>
-        <Button size="sm" variant="quiet" onclick={() => socket.send({ type: 'leave' })}>Verlassen</Button>
-      </div>
+      <ol class="phases" aria-label="Spielphase">
+        {#each phases as p (p)}
+          <li class:now={h.phase === p} aria-current={h.phase === p ? 'step' : undefined}>{phaseText(p)}</li>
+        {/each}
+      </ol>
+      <a class="liste-btn" href="#/table/{t.id}/liste">Liste</a>
     </header>
 
-    <div class="body">
-      <section class="felt" aria-label="Spieltisch">
-        {#if t.waitingFor.length}
-          <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
-            <span class="pulse" aria-hidden="true"></span>
-            {t.waitingFor.map(m.nameOf).join(', ')} {t.waitingFor.length > 1 ? 'sind' : 'ist'} offline.
-            {#if redealIn !== null}
-              Ohne {t.waitingFor.length > 1 ? 'sie' : m.nameOf(t.waitingFor[0])} wird in {redealIn} s neu gegeben.
-            {:else}
-              Zu wenige am Tisch, das Spiel wartet.
-            {/if}
-          </div>
-        {/if}
-
-        {#if !h}
-          <WaitingRoom {m} oninvite={invite} {copied} />
+    {#if t.waitingFor.length}
+      <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
+        {t.waitingFor.map(m.nameOf).join(', ')} {t.waitingFor.length > 1 ? 'sind' : 'ist'} offline.
+        {#if redealIn !== null}
+          Ohne {t.waitingFor.length > 1 ? 'sie' : m.nameOf(t.waitingFor[0])} wird in {redealIn} s neu gegeben.
         {:else}
-          <div class="stage" class:spectator={m.you === null}>
-            <div class="head">
-              <PhaseTrack {h} />
-              {#if h.phase === 'playing'}<ContractInfo {m} />{/if}
-            </div>
-            <div class="seat-l"><PlayerSeat {m} seat={m.seatAt(1)} place="left" /></div>
-            <div class="seat-r"><PlayerSeat {m} seat={m.seatAt(2)} place="right" /></div>
-            <div class="center">
-              {#if h.phase === 'playing'}
-                <TrickArea {m} />
-              {:else if h.phase !== 'done'}
-                <CenterStatus {m} />
-              {/if}
-            </div>
-
-            <div class="dock">
-              <ActionDock {m} bind:discard />
-              {#if m.myTurn && h.phase === 'playing'}
-                <span class="your-turn" in:fade={{ duration: motion(200) }}>Du bist am Zug</span>
-              {/if}
-            </div>
-
-            <div class="mine">
-              {#if m.you !== null}
-                {#key t.handNo + '-' + t.dealer}
-                  <Hand {m} bind:discard />
-                {/key}
-                <div class="me">
-                  <Avatar name={me.username} id={me.id} size="1.6rem" active={m.myTurn} />
-                  <span>{POSITION[m.you]}</span>
-                  {#if h.declarer === m.you && h.phase !== 'bidding'}<span class="tag decl">Alleinspieler</span>{/if}
-                  {#if h.kontra === m.you}<span class="tag kontra">Kontra</span>{/if}
-                  {#if h.re && h.declarer === m.you}<span class="tag kontra">Re</span>{/if}
-                  {#if m.lastSay(m.you)}<span class="tag">{m.lastSay(m.you)}</span>{/if}
-                  {#if h.phase === 'playing' || h.phase === 'done'}
-                    <span class="tag">{h.tricksWon[m.you]} {h.tricksWon[m.you] === 1 ? 'Stich' : 'Stiche'}</span>
-                  {/if}
-                </div>
-              {:else}
-                <PlayerSeat {m} seat={m.seatAt(0)} place="bottom" />
-                <p class="watching">
-                  Du schaust zu{m.myMember?.active ? ' und spielst in einer der nächsten Runden mit.' : ' und machst gerade Pause.'}
-                </p>
-              {/if}
-            </div>
-          </div>
-
-          {#if h.phase === 'done' && t.lastResult}
-            <ResultOverlay {m} />
-          {/if}
+          Zu wenige am Tisch, das Spiel wartet.
         {/if}
-      </section>
+      </div>
+    {/if}
 
-      {#if railOpen}
-        <button class="scrim" aria-label="Seitenleiste schließen" onclick={() => (railOpen = false)} transition:fade={{ duration: motion(200) }}></button>
-      {/if}
-      <aside class="rail" class:open={railOpen} aria-label="Liste und Spieler">
-        <div class="rail-head">
-          <div class="tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'score'} class:on={tab === 'score'} onclick={() => (tab = 'score')}>
-              Liste <span class="count">{t.scores.length}</span>
-            </button>
-            <button role="tab" aria-selected={tab === 'people'} class:on={tab === 'people'} onclick={() => (tab = 'people')}>
-              Am Tisch <span class="count">{t.members.length}</span>
-            </button>
+    {#if m.contractLine}
+      <div class="contract">
+        <strong>{m.contractLine}</strong>
+        {#if h.kontra !== null}
+          <span class="chip tomato">{h.re ? 'Kontra · Re' : 'Kontra'}</span>
+        {:else}
+          <span class="chip">gereizt {h.bid}</span>
+        {/if}
+      </div>
+    {:else if h.phase === 'skat' && h.declarer === m.you}
+      <div class="contract you"><strong>Du spielst!</strong><span>Reizen gewonnen bei {h.bid}</span></div>
+    {/if}
+
+    <section class="stage" aria-label="Spieltisch">
+      <div class="ring">
+        <div class="seat-l"><Seat {m} seat={m.seatAt(1)} winner={winnerSeat === m.seatAt(1)} /></div>
+        {#if m.sittingOut.length}<div class="sitout"><SitOut {m} /></div>{/if}
+        <div class="seat-r"><Seat {m} seat={m.seatAt(2)} winner={winnerSeat === m.seatAt(2)} /></div>
+        <div class="center"><TableCenter {m} {discard} /></div>
+        {#if m.you !== null}
+          <div class="me-chip" class:turn={m.myTurn}>
+            <Disc name={me.username} tone="you" size={34} winner={winnerSeat === m.you} />
+            <span>
+              {#if m.myTurn}Du bist dran · {POSITION[m.you]}{:else if h.phase === 'playing'}Du · {h.tricksWon[m.you]}
+                {h.tricksWon[m.you] === 1 ? 'Stich' : 'Stiche'}{:else}Du · {POSITION[m.you]}{/if}
+            </span>
           </div>
-          <button class="close" aria-label="Schließen" onclick={() => (railOpen = false)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
-          </button>
+        {/if}
+      </div>
+    </section>
+
+    <aside class="side">
+      {#if m.contractLine && h.game}
+        <div class="panel game-card">
+          <span class="kicker">DAS SPIEL</span>
+          <strong>{m.contractLine}</strong>
+          <div class="chips">
+            <span class="chip">gereizt {h.bid}</span>
+            {#if t.currentBock}<span class="chip">Bockrunde</span>{/if}
+            <span class="chip" class:tomato={h.kontra !== null}>{h.kontra === null ? 'kein Kontra' : h.re ? 'Kontra · Re' : 'Kontra'}</span>
+          </div>
         </div>
-        <div class="rail-body">
-          {#if tab === 'score'}<ScoreSheet {m} />{:else}<PlayersList {m} />{/if}
+      {/if}
+      <div class="sheet">
+        <ActionPanel {m} bind:discard {selected} onLastTrick={() => (lastOpen = true)} />
+      </div>
+      {#if h.phase === 'playing' && h.lastTrick}
+        <div class="panel last-card">
+          <div class="row"><strong>Letzter Stich</strong><span>{m.seatName(h.lastTrick.winner)} +{h.lastTrick.points}</span></div>
+          {@render trickCards()}
         </div>
-      </aside>
-    </div>
+      {/if}
+      <a class="mini on-cobalt" href="#/table/{t.id}/liste">
+        <span class="row"><strong>Liste</strong><span>{t.bockRemaining > 0 ? `Bock noch ${t.bockRemaining}` : `${t.scores.length} Spiele`}</span></span>
+        <span class="totals">
+          {#each t.members as x (x.userId)}
+            <span><small>{x.userId === me.id ? 'Du' : x.name}</small><b>{t.totals[x.userId] ?? 0}</b></span>
+          {/each}
+        </span>
+      </a>
+    </aside>
+
+    {#if m.you !== null}
+      <div class="hand-bar">
+        <div class="hand-label">
+          <strong>Dein Blatt</strong>
+          <span>{h.phase === 'bidding' ? 'Skat liegt verdeckt' : `${h.hand.length} Karten`}</span>
+        </div>
+        {#key t.handNo + '-' + t.dealer}
+          <Hand {m} bind:discard bind:selected />
+        {/key}
+      </div>
+    {/if}
+
+    {#if h.phase === 'done' && t.lastResult}
+      <Settlement {m} />
+    {/if}
   </div>
 {/if}
+
+<Dialog bind:open={lastOpen} title="Letzter Stich">
+  {#if h?.lastTrick && m}
+    <p class="last-note">{m.seatName(h.lastTrick.winner)} {h.lastTrick.winner === m.you ? 'hast' : 'hat'} ihn mit +{h.lastTrick.points} Augen bekommen.</p>
+    {@render trickCards()}
+  {/if}
+</Dialog>
 
 <style>
   .connecting {
@@ -180,14 +207,16 @@
     place-content: center;
     justify-items: center;
     gap: var(--sp-4);
-    color: var(--c-text-2);
+    background: var(--c-cobalt);
+    color: var(--c-on-cobalt-2);
+    font-weight: 600;
   }
   .spinner {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: 50%;
-    border: 2px solid var(--c-border-strong);
-    border-top-color: var(--c-gold);
+    border: 3px solid var(--c-table);
+    border-top-color: var(--c-you);
     animation: spin 0.9s linear infinite;
   }
   @keyframes spin {
@@ -196,360 +225,491 @@
     }
   }
 
+  /* ---------- phone (default) ---------- */
   .screen {
-    height: 100dvh;
+    min-height: 100dvh;
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto auto;
+    grid-template-areas:
+      'head'
+      'banner'
+      'contract'
+      'stage'
+      'hand'
+      'sheet';
+    background: var(--c-cobalt);
+    color: var(--c-on-cobalt);
+    --card-focus: var(--c-white);
   }
   .bar {
+    grid-area: head;
     display: flex;
     align-items: center;
-    gap: var(--sp-5);
-    height: 3.75rem;
-    padding: 0 var(--sp-5);
-    border-bottom: 1px solid var(--c-border);
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: calc(env(safe-area-inset-top) + 8px) 16px 8px;
   }
-  .back {
-    color: var(--c-text-2);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-medium);
-    text-decoration: none;
-    padding-left: var(--sp-5);
-    border-left: 1px solid var(--c-border);
+  .brand,
+  .phases {
+    display: none;
   }
-  .back::before {
-    content: '‹';
-    margin-right: 6px;
-  }
-  .back:hover {
-    color: var(--c-text);
-  }
-  .title {
+  .titles {
     display: flex;
-    align-items: center;
-    gap: var(--sp-2);
+    flex-direction: column;
     min-width: 0;
-    margin-right: auto;
   }
-  h1 {
-    font-size: var(--fs-lg);
-    font-weight: var(--fw-bold);
+  .titles strong {
+    font-size: var(--fs-xl);
+    font-weight: 800;
+    font-stretch: var(--wdth-title);
+    line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .chip {
-    padding: 3px 10px;
-    border-radius: var(--r-pill);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-semibold);
-    color: var(--c-text-2);
-    box-shadow: inset 0 0 0 1px var(--c-border-strong);
-    white-space: nowrap;
-  }
-  .chip.gold {
-    background: var(--c-gold);
-    color: var(--c-on-gold);
-    box-shadow: none;
-  }
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-  }
-  .rail-toggle {
-    display: none;
-  }
-
-  .body {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22.5rem;
-    gap: var(--sp-4);
-    padding: var(--sp-4);
-    min-height: 0;
-  }
-
-  .felt {
-    position: relative;
-    display: grid;
-    min-height: 0;
-    border-radius: var(--r-xl);
-    color: var(--c-on-felt);
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-      radial-gradient(85% 70% at 50% 42%, var(--c-felt-700) 0%, var(--c-felt-800) 55%, var(--c-felt-900) 100%);
-    box-shadow:
-      inset 0 0 0 1px var(--c-felt-line),
-      inset 0 0 0 7px var(--c-felt-rim),
-      inset 0 0 0 8px rgb(198 166 107 / 0.18),
-      inset 0 30px 80px -40px rgb(0 0 0 / 0.5),
-      var(--sh-2);
-    overflow: hidden;
-  }
-
-  .banner {
-    position: absolute;
-    top: var(--sp-5);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: var(--z-banner);
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    padding: var(--sp-2) var(--sp-4);
-    border-radius: var(--r-pill);
-    background: rgb(10 20 16 / 0.82);
-    box-shadow: inset 0 0 0 1px var(--c-border-strong);
+  .titles span {
     font-size: var(--fs-sm);
-    white-space: nowrap;
+    color: var(--c-on-cobalt-2);
   }
-  .pulse {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--c-danger);
-    animation: blink 1.4s ease-in-out infinite;
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0.3;
-    }
-  }
-
-  .stage {
+  .liste-btn {
+    flex: none;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 1.25fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'l head r'
-      'l center r'
-      'dock dock dock'
-      'mine mine mine';
-    gap: var(--sp-3) var(--sp-4);
-    padding: var(--sp-6) var(--sp-8) var(--sp-5);
+    place-items: center;
+    height: var(--tap);
+    padding: 0 18px;
+    border-radius: 22px;
+    background: var(--c-white);
+    color: var(--c-ink);
+    font-size: var(--fs-md);
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .banner {
+    grid-area: banner;
+    margin: 0 16px 6px;
+    padding: 8px 14px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: var(--r-tile);
+    background: var(--c-tomato);
+    color: var(--c-ink);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .contract {
+    grid-area: contract;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin: 6px 16px 0;
+    padding: 8px 8px 8px 16px;
+    border-radius: var(--r-tile);
+    background: var(--c-white);
+    color: var(--c-ink);
+  }
+  .contract strong {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .contract.you {
+    padding: 10px 16px;
+    border: var(--bw) solid var(--c-ink);
+    background: var(--c-you);
+  }
+  .contract.you span {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .stage {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
     min-height: 0;
   }
-  .head {
-    grid-area: head;
+  .ring {
+    flex: 1;
     display: grid;
-    justify-items: center;
-    gap: var(--sp-4);
-    align-content: start;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'l o r'
+      'c c c';
+    align-items: start;
+    padding: 14px 24px 8px;
   }
   .seat-l {
     grid-area: l;
+    justify-self: start;
   }
   .seat-r {
     grid-area: r;
     justify-self: end;
   }
+  .sitout {
+    grid-area: o;
+    padding-top: 14px;
+  }
   .center {
-    grid-area: center;
+    grid-area: c;
+    align-self: center;
     display: grid;
     place-items: center;
-    min-height: 13rem;
+    padding: 18px 0 10px;
+    --circle: min(230px, 60vw);
   }
-  .dock {
-    grid-area: dock;
-    display: grid;
-    justify-items: center;
-    align-content: end;
-    gap: var(--sp-2);
-    min-height: 3rem;
-    z-index: var(--z-dock);
+  .playing .center {
+    --circle: min(250px, 66vw);
   }
-  .your-turn {
-    padding: 5px 14px;
-    border-radius: var(--r-pill);
-    background: rgb(198 166 107 / 0.16);
-    color: var(--c-gold-strong);
-    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.4);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-bold);
+  .me-chip {
+    display: none;
   }
-  .mine {
-    grid-area: mine;
-    min-width: 0;
-    display: grid;
-    justify-items: center;
-    gap: var(--sp-3);
+  .side {
+    display: contents;
+  }
+  .game-card,
+  .last-card,
+  .mini {
+    display: none;
+  }
+  .sheet {
+    grid-area: sheet;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--c-cream);
+    color: var(--c-ink);
+    z-index: var(--z-sheet);
+    --card-focus: var(--c-ink);
+  }
+  .sheet :global(:focus-visible) {
+    outline-color: var(--c-cobalt);
+  }
+  .hand-bar {
+    grid-area: hand;
+    padding: 0 8px 12px;
     z-index: var(--z-hand);
   }
-  .me {
-    margin-top: var(--sp-2);
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    color: var(--c-on-felt-2);
-    font-size: var(--fs-sm);
+  .hand-label {
+    display: none;
   }
-  .tag {
-    padding: 3px 9px;
-    border-radius: var(--r-pill);
-    background: rgb(255 255 255 / 0.08);
-    color: var(--c-on-felt-2);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-semibold);
+  /* while playing, the cream sheet reaches up behind the hand, as one bottom sheet */
+  .playing .hand-bar {
+    padding-top: 6px;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--c-cream);
+    --card-focus: var(--c-ink);
   }
-  .tag.decl {
-    background: transparent;
-    color: var(--c-gold-strong);
-    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.6);
+  .playing .sheet {
+    border-radius: 0;
   }
-  .tag.kontra {
-    background: var(--c-danger);
-    color: #fff;
-  }
-  .watching {
-    color: var(--c-on-felt-3);
-    font-size: var(--fs-sm);
+  .playing:has(.hand-bar) .sheet {
+    padding-top: 4px;
   }
 
-  .rail {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    min-height: 0;
-    border-radius: var(--r-xl);
-    background: var(--c-surface);
-    box-shadow: inset 0 0 0 1px var(--c-border);
-    overflow: hidden;
-  }
-  .rail-head {
+  .last {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--sp-3) var(--sp-3) var(--sp-2);
+    gap: 10px;
   }
-  .tabs {
+  .last span {
     display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--r-pill);
-    background: var(--c-bg-raised);
-  }
-  .tabs button {
-    display: flex;
+    flex-direction: column;
     align-items: center;
     gap: 6px;
-    height: 2rem;
-    padding: 0 var(--sp-4);
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--c-text-2);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
-    cursor: pointer;
-    transition:
-      background var(--dur-2),
-      color var(--dur-2);
   }
-  .tabs button.on {
-    background: var(--c-surface-3);
-    color: var(--c-text);
-  }
-  .count {
-    color: var(--c-text-3);
-    font-weight: var(--fw-medium);
-  }
-  .close {
-    display: none;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--c-text-2);
-    cursor: pointer;
-  }
-  .rail-body {
-    min-height: 0;
-    overflow: auto;
-    padding: 0 var(--sp-3) var(--sp-4);
+  .last b {
     display: grid;
-    align-content: start;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--c-ink);
+    border-radius: 50%;
+    font-size: var(--fs-label);
+    font-weight: 900;
+    color: var(--c-ink);
   }
-  .scrim {
-    display: none;
+  .last b.ink {
+    color: var(--c-white);
   }
-
-  /* laptops and tablets: the list moves into a drawer so the table keeps the space */
-  @media (max-width: 1180px) {
-    .body {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .rail-toggle {
-      display: contents;
-    }
-    .rail {
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      z-index: var(--z-drawer);
-      width: min(24rem, 92vw);
-      border-radius: var(--r-xl) 0 0 var(--r-xl);
-      box-shadow:
-        inset 0 0 0 1px var(--c-border),
-        var(--sh-3);
-      transform: translateX(105%);
-      transition: transform var(--dur-3) var(--ease-out);
-    }
-    .rail.open {
-      transform: none;
-    }
-    .close {
-      display: grid;
-    }
-    .scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: calc(var(--z-drawer) - 1);
-      border: 0;
-      background: rgb(6 10 8 / 0.55);
-    }
+  .last-note {
+    margin-bottom: var(--sp-4);
+    font-size: var(--fs-md);
+    font-weight: 600;
   }
 
-  @media (max-width: 760px) {
-    .bar {
-      gap: var(--sp-3);
-      padding: 0 var(--sp-3);
-    }
-    .bar :global(.brand .word),
-    .back {
-      display: none;
-    }
-    .tools :global(.btn.ghost) {
-      display: none;
-    }
-    .body {
-      padding: var(--sp-2);
-    }
-    .felt {
-      border-radius: var(--r-lg);
-    }
-    .stage {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  /* ---------- desktop ---------- */
+  @media (min-width: 1024px) {
+    .screen {
+      height: 100dvh;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      grid-template-rows: 72px auto minmax(0, 1fr) auto;
       grid-template-areas:
         'head head'
-        'l r'
-        'center center'
-        'dock dock'
-        'mine mine';
-      padding: var(--sp-4) var(--sp-3) var(--sp-3);
-      gap: var(--sp-3) var(--sp-2);
+        'banner side'
+        'stage side'
+        'hand hand';
+      column-gap: 28px;
+      background: var(--c-cream);
+      color: var(--c-ink);
+      --card-focus: var(--c-ink);
     }
-    .center {
-      min-height: 9rem;
+    .screen :global(:focus-visible) {
+      outline-color: var(--c-cobalt);
+    }
+    .bar {
+      gap: 22px;
+      padding: 0 28px;
+    }
+    .brand {
+      display: block;
+    }
+    .titles {
+      flex-direction: row;
+      gap: 6px;
+    }
+    .titles strong {
+      font-size: var(--fs-md);
+      font-weight: 600;
+      font-stretch: 100%;
+      color: var(--c-muted);
+    }
+    .titles strong::after {
+      content: ' ·';
+    }
+    .titles span {
+      font-size: var(--fs-md);
+      font-weight: 600;
+      color: var(--c-muted);
+    }
+    .phases {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .phases li {
+      padding: 8px 14px;
+      border-radius: 18px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--c-muted);
+    }
+    .phases li.now {
+      background: var(--c-ink);
+      color: var(--c-white);
+    }
+    .liste-btn {
+      border: var(--bw) solid var(--c-ink);
     }
     .banner {
-      white-space: normal;
-      width: calc(100% - 2rem);
-      border-radius: var(--r-md);
+      margin: 0 0 0 28px;
+    }
+    .contract {
+      display: none;
+    }
+    .stage {
+      display: grid;
+      place-items: center;
+      padding: 0 0 0 28px;
+    }
+    .ring {
+      position: relative;
+      flex: none;
+      display: block;
+      width: min(440px, 52vh);
+      aspect-ratio: 1;
+      padding: 0;
+    }
+    .center {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      --circle: 100%;
+      --circle-bg: var(--c-cobalt);
+    }
+    .playing .center {
+      --circle: 100%;
+    }
+    .seat-l,
+    .seat-r {
+      position: absolute;
+      top: 28%;
+      z-index: 2;
+      --seat-disc: 88px;
+      --seat-name: 1rem;
+      --seat-label-bg: var(--c-cream);
+      --seat-line: var(--c-ink);
+    }
+    .seat-l {
+      left: -56px;
+    }
+    .seat-r {
+      right: -56px;
+    }
+    .sitout {
+      position: absolute;
+      left: 50%;
+      top: -24px;
+      z-index: 2;
+      padding: 0;
+      transform: translateX(-50%);
+      --out-dir: row;
+      --out-pad: 4px 12px 4px 4px;
+      --out-bg: var(--c-cream);
+      --out-edge: var(--c-muted);
+      --out-text: var(--c-muted);
+    }
+    .sitout :global(br) {
+      display: none;
+    }
+    .me-chip {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      z-index: 4;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px 5px 5px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: 24px;
+      background: var(--c-white);
+      color: var(--c-ink);
+      font-size: 0.875rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .me-chip.turn {
+      background: var(--c-you);
+      font-weight: 900;
+    }
+    .side {
+      grid-area: side;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      overflow: auto;
+      padding: 10px 28px 16px 0;
+    }
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 18px 20px;
+    }
+    .kicker {
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--c-muted);
+    }
+    .game-card strong {
+      font-size: var(--fs-2xl);
+      font-weight: 900;
+      font-stretch: var(--wdth-title);
+      line-height: 1.1;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sheet,
+    .playing .sheet {
+      padding: 20px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: var(--r-card);
+      background: var(--c-white);
+    }
+    .last-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 20px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .row strong {
+      font-size: var(--fs-lg);
+      font-weight: 900;
+    }
+    .row span {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--c-muted);
+    }
+    .mini {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 20px;
+      border-radius: var(--r-card);
+      background: var(--c-cobalt);
+      color: var(--c-white);
+      text-decoration: none;
+    }
+    .mini .row span {
+      color: var(--c-on-cobalt-2);
+    }
+    .mini:focus-visible {
+      outline-color: var(--c-cobalt);
+    }
+    .totals {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 6px;
+      text-align: center;
+    }
+    .totals span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .totals small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--fs-sm);
+      font-weight: 700;
+    }
+    .totals b {
+      font-size: 1.375rem;
+      font-weight: 900;
+    }
+    .hand-bar,
+    .playing .hand-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-height: 180px;
+      padding: 0 28px 18px;
+      border-top: var(--bw) solid var(--c-ink);
+      border-radius: 0;
+      background: var(--c-white);
+    }
+    .hand-label {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      gap: 4px;
+      width: 150px;
+    }
+    .hand-label strong {
+      font-size: var(--fs-lg);
+      font-weight: 900;
+    }
+    .hand-label span {
+      font-size: var(--fs-sm);
+      color: var(--c-muted);
     }
   }
 </style>

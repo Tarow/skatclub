@@ -1,79 +1,73 @@
-/* Modern Skat Club: design tokens. Every colour, size and timing used by components comes from here. */
+/* Skatclub "Vereinsfarben": design tokens. Every colour, size and timing used by components comes from here.
+   Rule: --c-you (yellow) only ever means "you": your seat, your turn, your bid. Never decoration. */
 :root {
-  /* app surfaces (dark) */
-  --c-bg: #111714;
-  --c-bg-raised: #151d19;
-  --c-surface: #1b2420;
-  --c-surface-2: #222d28;
-  --c-surface-3: #2a3631;
-  --c-border: rgb(255 255 255 / 0.08);
-  --c-border-strong: rgb(255 255 255 / 0.14);
-  --c-text: #eceee9;
-  --c-text-2: #a5afa8;
-  --c-text-3: #89958d;
+  /* palette */
+  --c-cobalt: #1f3f9e;
+  --c-table: #2b52c4;
+  --c-you: #f5cf3a;
+  --c-tomato: #e0492f;
+  --c-ink: #14161f;
+  --c-cream: #f4efe4;
+  --c-white: #ffffff;
 
-  /* table */
-  --c-felt-900: #123b30;
-  --c-felt-800: #194638;
-  --c-felt-700: #245844;
-  --c-felt-rim: #0d2a22;
-  --c-on-felt: #f2f0e9;
-  --c-on-felt-2: rgb(242 240 233 / 0.66);
-  --c-on-felt-3: rgb(242 240 233 / 0.42);
-  --c-felt-line: rgb(255 255 255 / 0.07);
+  /* text */
+  --c-text: var(--c-ink);
+  --c-text-2: #33374a;
+  --c-muted: #4a4e5e;
+  --c-disabled: #8a8d99;
+  --c-on-cobalt: #ffffff;
+  --c-on-cobalt-2: #d3dbf6;
+  --c-on-cobalt-line: #9fb0e6;
+  --c-on-ink-2: #c4c7d2;
 
-  /* paper */
-  --c-ivory: #f5f1e8;
-  --c-paper: #fafaf7;
-  --c-ink: #202722;
-  --c-ink-2: #5c665f;
+  /* surfaces and lines */
+  --c-chip: #eef0f7;
+  --c-line: #e6e3da;
+  --c-line-soft: #b5b3aa;
+  --c-error: #c4321f;
+  --c-lost-tint: #fde1da;
 
-  /* accent & status */
-  --c-gold: #c6a66b;
-  --c-gold-strong: #d7bb83;
-  --c-gold-deep: #a88a52;
-  --c-gold-soft: rgb(198 166 107 / 0.16);
-  --c-on-gold: #231b0c;
-  --c-danger: #d65c52;
-  --c-danger-soft: rgb(214 92 82 / 0.16);
-  --c-success: #7cc39a;
-  --c-success-soft: rgb(124 195 154 / 0.14);
+  /* seat tones: you are always yellow, the others take tomato, white and ink in seat order */
+  --seat-you: var(--c-you);
+  --seat-1: var(--c-tomato);
+  --seat-2: var(--c-white);
+  --seat-3: var(--c-ink);
 
-  /* suits: French tournament deck */
-  --suit-kreuz: #23282a;
-  --suit-pik: #2d7a4c;
-  --suit-herz: #c63a3c;
-  --suit-karo: #d8891c;
+  /* suits: French tournament deck (card ink) */
+  --suit-kreuz: #14161f;
+  --suit-pik: #178046;
+  --suit-herz: #e0392b;
+  --suit-karo: #e88a00;
+  /* darker Karo for small UI text on white, where #e88a00 lacks contrast */
+  --suit-karo-text: #c25e00;
   /* suits: German deck */
-  --suit-eichel: #6e4724;
-  --suit-gruen: #3c7a35;
-  --suit-schellen: #cf9520;
+  --suit-eichel: #5c3a1c;
+  --suit-gruen: #2c6e3a;
+  --suit-herz-de: #b4231b;
+  --suit-schellen: #9a6200;
   /* court-card inks: the suit colour plus a small set shared by every figure */
   --court-blue: #3f5f86;
   --court-skin: #f1dcc4;
   --court-silver: #d9d5ca;
   --court-wood: #7a5532;
+  --court-gold: #d6a93a;
+  --court-gold-deep: #a5781c;
 
-  /* typography */
-  --font: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  /* typography: Archivo, width axis 85–125 */
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --fs-label: 0.6875rem; /* 11px, the minimum, secondary labels only */
   --fs-xs: 0.75rem;
   --fs-sm: 0.8125rem;
   --fs-md: 0.9375rem;
   --fs-lg: 1.0625rem;
-  --fs-xl: 1.375rem;
-  --fs-2xl: 1.75rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.625rem;
   --fs-3xl: 2.375rem;
-  --fs-4xl: 3.25rem;
-  --fw-regular: 450;
-  --fw-medium: 560;
-  --fw-semibold: 650;
-  --fw-bold: 760;
-  --fw-heavy: 820;
-  --lh-tight: 1.15;
-  --lh-body: 1.5;
-  --tracking-tight: -0.02em;
-  --tracking-display: -0.035em;
-  --tracking-label: 0.01em;
+  --fs-4xl: 2.75rem;
+  --fs-hero: 3.125rem;
+  --wdth-display: 120%;
+  --wdth-title: 110%;
+  --wdth-bid: 90%;
 
   /* spacing (4px grid) */
   --sp-1: 0.25rem;
@@ -82,64 +76,69 @@
   --sp-4: 1rem;
   --sp-5: 1.25rem;
   --sp-6: 1.5rem;
+  --sp-7: 1.75rem;
   --sp-8: 2rem;
   --sp-10: 2.5rem;
   --sp-14: 3.5rem;
 
-  /* radii */
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 16px;
-  --r-xl: 28px;
+  /* outlines and radii */
+  --bw: 2.5px;
+  --bw-thin: 2px;
+  --r-chip: 14px;
+  --r-field: 18px;
+  --r-tile: 20px;
+  --r-card: 24px;
+  --r-sheet: 30px;
   --r-pill: 999px;
 
-  /* elevation */
-  --sh-1: 0 1px 2px rgb(0 0 0 / 0.25);
-  --sh-2: 0 8px 24px -12px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.2);
-  --sh-3: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 6px 18px rgb(0 0 0 / 0.25);
-  --sh-card: 0 0 0 0.5px rgb(32 39 34 / 0.22), 0 1px 1px rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.38);
-  --sh-card-lift: 0 0 0 0.5px rgb(32 39 34 / 0.22), 0 14px 26px -10px rgb(0 0 0 / 0.55);
+  /* sizes */
+  --tap: 44px;
+  --btn-h: 56px;
+  --btn-h-lg: 58px;
+  --field-h: 56px;
 
-  /* cards (5:7.4 proportions, like a real Skat card) */
-  --card-ratio: 5 / 7.4;
-  --card-w-xs: 2.1rem;
-  --card-w-sm: 2.9rem;
-  --card-w-md: 5rem;
-  --card-w-lg: 6rem;
-  --card-radius: 0.1;
+  /* elevation */
+  --sh-pop: 0 4px 0 var(--c-ink);
+  --sh-soft: 0 4px 10px rgb(0 0 0 / 0.25);
+  --sh-lift: 0 12px 26px rgb(0 0 0 / 0.35);
+
+  /* playing cards (59:91, like a real Skat card) */
+  --card-ratio: 59 / 91;
+  --card-w-xs: 2.625rem;
+  --card-w-sm: 3.25rem;
+  --card-w-md: 4.125rem;
+  --card-w-lg: 5.375rem;
 
   /* motion */
-  --dur-1: 120ms;
-  --dur-2: 200ms;
-  --dur-3: 320ms;
-  --dur-4: 520ms;
+  --dur-lift: 150ms;
+  --dur-ring: 200ms;
+  --dur-fade: 260ms;
+  --dur-fly: 560ms;
+  --dur-trick-pause: 600ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-fly: cubic-bezier(0.2, 0.9, 0.3, 1.18);
 
   /* layers */
-  --z-seat: 2;
   --z-trick: 3;
   --z-hand: 10;
-  --z-dock: 20;
+  --z-sheet: 20;
   --z-banner: 30;
-  --z-drawer: 40;
+  --z-nav: 35;
   --z-modal: 50;
   --z-toast: 60;
 }
 
+/* Reduced motion keeps the 600 ms trick pause so every player can read the trick. */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --dur-1: 0ms;
-    --dur-2: 0ms;
-    --dur-3: 0ms;
-    --dur-4: 0ms;
+    --dur-lift: 0ms;
+    --dur-ring: 0ms;
+    --dur-fly: 0ms;
   }
 }
 
 :root[data-motion='reduced'] {
-  --dur-1: 0ms;
-  --dur-2: 0ms;
-  --dur-3: 0ms;
-  --dur-4: 0ms;
+  --dur-lift: 0ms;
+  --dur-ring: 0ms;
+  --dur-fly: 0ms;
 }

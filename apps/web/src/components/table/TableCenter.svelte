@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { type Card, sumPoints } from '@skat/engine';
+  import { socket } from '../../lib/socket.svelte';
+  import PlayingCard from '../PlayingCard.svelte';
+  import type { TableModel } from './model';
+  import TrickArea from './TrickArea.svelte';
+
+  let { m, discard }: { m: TableModel; discard: Card[] } = $props();
+
+  const h = $derived(m.h!);
+  const b = $derived(h.bidding);
+  const canTake = $derived(m.myTurn && h.phase === 'skat');
+  const pressing = $derived(h.phase === 'declaring' && h.declarer === m.you && h.skatTaken === true);
+  // big bid disc (desktop): who is speaking and who listens
+  const speaker = $derived(b.awaiting === 'bidder' ? b.bidder : b.listener);
+  const listener = $derived(b.awaiting === 'bidder' ? b.listener : b.bidder);
+  const myBid = $derived(m.myTurn && h.phase === 'bidding');
+</script>
+
+<div class="table" class:wide={h.phase === 'playing'}>
+  {#if h.phase === 'playing'}
+    <TrickArea {m} />
+  {:else if pressing}
+    <div class="stack">
+      <div class="cards">
+        {#each [0, 1] as i (i)}
+          {#if discard[i]}
+            <PlayingCard card={discard[i]} size="sm" />
+          {:else}
+            <span class="empty" aria-hidden="true"></span>
+          {/if}
+        {/each}
+      </div>
+      <span class="label">{discard.length ? `Gedrückt · ${sumPoints(discard)} Augen für dich` : 'Zwei Karten drücken'}</span>
+    </div>
+  {:else if canTake}
+    <button class="stack take" onclick={() => socket.act({ type: 'takeSkat' })}>
+      <span class="cards">
+        <span class="ring"><PlayingCard size="sm" /></span>
+        <span class="ring"><PlayingCard size="sm" /></span>
+      </span>
+      <span class="label">Skat · tippen zum Aufnehmen</span>
+    </button>
+  {:else}
+    <div class="stack skat">
+      <div class="cards">
+        <span class="tilt-l"><PlayingCard size="xs" /></span>
+        <span class="tilt-r"><PlayingCard size="xs" /></span>
+      </div>
+      <span class="label">
+        {#if h.phase === 'bidding'}Skat{:else if h.declarer !== null}{m.seatName(h.declarer)}
+          {h.phase === 'skat' ? 'entscheidet' : 'sagt an'}{/if}
+      </span>
+    </div>
+    {#if h.phase === 'bidding' && speaker !== null}
+      <div class="bid" class:mine={myBid} aria-hidden="true">
+        <span>{speaker === m.you ? 'Du sagst' : `${m.seatName(speaker)} sagt`}</span>
+        <strong>{b.value || 18}</strong>
+        {#if listener !== null}<span>{listener === m.you ? 'du hörst' : `${m.seatName(listener)} hört`}</span>{/if}
+      </div>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .table {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--circle, 230px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--circle-bg, var(--c-table));
+    color: var(--c-on-cobalt);
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .cards {
+    display: flex;
+    gap: 8px;
+  }
+  .label {
+    font-size: 0.875rem;
+    font-weight: 800;
+    text-align: center;
+    max-width: 80%;
+  }
+  .skat .cards {
+    gap: 6px;
+  }
+  .skat :global(.card) {
+    --w: 50px;
+  }
+  .tilt-l {
+    transform: rotate(-5deg);
+  }
+  .tilt-r {
+    transform: rotate(4deg);
+  }
+  .take {
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    --card-focus: var(--c-white);
+  }
+  .take :global(.card) {
+    --w: 62px;
+  }
+  .ring {
+    border-radius: 8px;
+    box-shadow: 0 0 0 4px var(--c-you);
+  }
+  .take:focus-visible {
+    outline-color: var(--c-white);
+    border-radius: 16px;
+  }
+  .empty {
+    display: block;
+    width: var(--card-w-sm);
+    aspect-ratio: var(--card-ratio);
+    border: 3px dashed var(--c-on-cobalt-line);
+    border-radius: 6px;
+  }
+  .bid {
+    display: none;
+  }
+
+  /* desktop: the bid is the centre of attention, the face-down skat steps back */
+  @media (min-width: 1024px) {
+    .skat:has(+ .bid) {
+      display: none;
+    }
+    .bid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 51%;
+      aspect-ratio: 1;
+      border: 3px solid var(--c-ink);
+      border-radius: 50%;
+      background: var(--c-white);
+      color: var(--c-ink);
+      font-size: var(--fs-md);
+      font-weight: 700;
+    }
+    .bid.mine {
+      background: var(--c-you);
+    }
+    .bid strong {
+      font-size: 6.875rem;
+      font-weight: 900;
+      font-stretch: var(--wdth-bid);
+      line-height: 0.9;
+    }
+  }
+</style>

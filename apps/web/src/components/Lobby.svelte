@@ -1,18 +1,15 @@
 <script lang="ts">
-  import { DEFAULT_SETTINGS, SCORING_MODES, type TableSettings, type TableSummary } from '@skat/engine';
+  import type { TableSettings, TableSummary } from '@skat/engine';
   import { onMount } from 'svelte';
   import { api, type Me } from '../lib/api';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
-  import PlayingCard from './PlayingCard.svelte';
+  import Disc from './Disc.svelte';
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
-  let creating = $state(false);
-  let name = $state('');
-  let settings = $state<TableSettings>(structuredClone(DEFAULT_SETTINGS));
-  let error = $state<string | null>(null);
-  let busy = $state(false);
+  let codeOpen = $state(false);
+  let code = $state('');
 
   async function load() {
     tables = await api<TableSummary[]>('/api/tables').catch(() => tables ?? []);
@@ -24,324 +21,302 @@
     return () => clearInterval(t);
   });
 
-  async function create(e?: Event) {
-    e?.preventDefault();
-    error = null;
-    busy = true;
-    try {
-      const { id } = await api<{ id: number }>('/api/tables', { name: name.trim() || `Tisch von ${me.username}`, settings });
-      location.hash = `#/table/${id}`;
-    } catch (err) {
-      error = (err as Error).message;
-    } finally {
-      busy = false;
-    }
-  }
-
+  const mine = $derived(tables?.find((t) => t.hostName === me.username) ?? null);
+  const others = $derived(tables?.filter((t) => t !== mine) ?? []);
   const rules = (s: TableSettings) =>
-    [s.ramsch && 'Ramsch', s.kontra && 'Kontra/Re', s.bock && 'Bockrunden'].filter(Boolean) as string[];
+    [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean).join(' · ');
+  const status = (t: TableSummary) =>
+    t.status === 'playing' ? `läuft · ${t.members} am Tisch` : t.members < 3 ? `wartet · noch ${3 - t.members}` : `wartet · ${t.members} da`;
+
+  function join(e: SubmitEvent) {
+    e.preventDefault();
+    const id = code.replace(/\D/g, '');
+    if (id) location.hash = `#/table/${id}`;
+  }
 </script>
+
+{#snippet dots(n: number, size: number)}
+  <span class="dots" aria-hidden="true">
+    {#each Array(Math.max(n, 3)) as _, i (i)}
+      <span class:empty={i >= n} style="--d:{size}px"></span>
+    {/each}
+  </span>
+{/snippet}
 
 <section class="lobby">
   <header>
-    <div>
-      <h1>Tische</h1>
-      <p>Setz dich an einen offenen Tisch oder eröffne einen neuen für deine Runde.</p>
+    <h1 class="display">Tische</h1>
+    <span class="me"><Disc name={me.username} tone="you" size={44} /></span>
+    <div class="desk-actions">
+      <Button size="sm" onclick={() => (codeOpen = true)}>Code</Button>
+      <Button size="sm" variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
     </div>
-    <Button variant="primary" onclick={() => (creating = true)}>Neuer Tisch</Button>
   </header>
 
   {#if tables === null}
-    <ul class="list" aria-busy="true">
-      {#each [0, 1] as i (i)}<li class="skeleton"></li>{/each}
-    </ul>
+    <div class="grid" aria-busy="true"><div class="skeleton hero"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   {:else if tables.length === 0}
-    <div class="empty">
+    <div class="hero empty on-cobalt">
       <h2>Noch kein Tisch offen</h2>
-      <p>Eröffne einen Tisch und teile den Link. Sobald drei am Tisch sitzen, geht es los.</p>
-      <Button variant="secondary" onclick={() => (creating = true)}>Tisch eröffnen</Button>
+      <p>Eröffne einen Tisch und teile den Link mit deiner Runde. Ab drei Leuten geht es los.</p>
     </div>
   {:else}
-    <ul class="list">
-      {#each tables as t (t.id)}
-        <li>
-          <a class="row" href="#/table/{t.id}">
-            <span class="felt-dot" class:live={t.status === 'playing'} aria-hidden="true"><PlayingCard size="xs" /></span>
-            <span class="info">
-              <strong>{t.name}</strong>
-              <span>Gastgeber {t.hostName}</span>
-            </span>
-            <span class="tags">{#each rules(t.settings) as r (r)}<span>{r}</span>{/each}</span>
-            <span class="count"><strong>{t.members}</strong> am Tisch</span>
-            <span class="status" class:live={t.status === 'playing'}>{t.status === 'playing' ? 'Läuft' : 'Wartet'}</span>
-            <span class="go" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </span>
+    <div class="grid">
+      {#if mine}
+        <a class="hero on-cobalt" href="#/table/{mine.id}">
+          <span class="row">
+            <span class="badge">Dein Tisch{mine.status === 'playing' ? ' · läuft' : ''}</span>
+            {@render dots(mine.members, 14)}
+          </span>
+          <strong class="name">{mine.name}</strong>
+          <span class="meta">{mine.members} am Tisch{rules(mine.settings) ? ` · ${rules(mine.settings)}` : ''}</span>
+          <span class="go">{mine.status === 'playing' ? 'Weiterspielen' : 'Zum Tisch'}</span>
+        </a>
+      {/if}
+      {#each others as t, i (t.id)}
+        {#if t.status === 'playing'}
+          <a class="running" href="#/table/{t.id}">
+            <span class="txt"><strong>{t.name}</strong><span>{status(t)} · {t.hostName}</span></span>
+            <span class="watch">Zuschauen</span>
           </a>
-        </li>
+        {:else}
+          <a class="tile" class:alt={i % 2 === 1} href="#/table/{t.id}">
+            {@render dots(t.members, 12)}
+            <strong>{t.name}</strong>
+            <span>{status(t)}</span>
+          </a>
+        {/if}
       {/each}
-    </ul>
+    </div>
   {/if}
+
+  <div class="phone-actions">
+    <Button onclick={() => (codeOpen = true)}>Code</Button>
+    <Button variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
+  </div>
 </section>
 
-<Dialog bind:open={creating} title="Neuer Tisch" width="30rem">
-  <form id="new-table" class="form" onsubmit={create}>
+<Dialog bind:open={codeOpen} title="Mit Code beitreten">
+  <form id="join" class="join" onsubmit={join}>
     <label class="field">
-      <span class="field-label">Name des Tisches</span>
-      <input bind:value={name} placeholder="Tisch von {me.username}" maxlength="40" />
+      <span class="field-label">Tischnummer</span>
+      <input bind:value={code} inputmode="numeric" autocomplete="off" placeholder="z. B. 12" />
+      <span class="field-hint">Die Nummer steht im Warteraum des Tisches.</span>
     </label>
-
-    <fieldset>
-      <legend class="field-label">Regeln</legend>
-      <label class="opt">
-        <span><strong>Ramsch</strong><small>Wird gespielt, wenn alle passen.</small></span>
-        <input class="switch" type="checkbox" bind:checked={settings.ramsch} />
-      </label>
-      <label class="opt">
-        <span><strong>Kontra und Re</strong><small>Gegenspieler können das Spiel verdoppeln.</small></span>
-        <input class="switch" type="checkbox" bind:checked={settings.kontra} />
-      </label>
-      <label class="opt">
-        <span><strong>Bockrunden</strong><small>Eine Runde mit doppelten Werten nach besonderen Spielen.</small></span>
-        <input class="switch" type="checkbox" bind:checked={settings.bock} />
-      </label>
-      {#if settings.bock}
-        <div class="triggers">
-          <span class="field-label">Bockrunde nach</span>
-          <label><input type="checkbox" bind:checked={settings.bockTriggers.sixtySixty} /> 60:60</label>
-          <label><input type="checkbox" bind:checked={settings.bockTriggers.kontraLost} /> verlorenem Kontra-Spiel</label>
-          <label><input type="checkbox" bind:checked={settings.bockTriggers.value100} /> Spielwert ab 100</label>
-        </div>
-      {/if}
-    </fieldset>
-
-    <label class="field">
-      <span class="field-label">Abrechnung</span>
-      <select bind:value={settings.scoringMode}>
-        {#each Object.values(SCORING_MODES) as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
-      </select>
-    </label>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
   </form>
   {#snippet footer()}
-    <Button variant="quiet" onclick={() => (creating = false)}>Abbrechen</Button>
-    <Button variant="primary" type="submit" form="new-table" disabled={busy}>Tisch eröffnen</Button>
+    <Button variant="primary" type="submit" form="join" disabled={!code.replace(/\D/g, '')}>Beitreten</Button>
   {/snippet}
 </Dialog>
 
 <style>
   .lobby {
-    display: grid;
-    gap: var(--sp-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
   }
   header {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--sp-6);
-  }
-  header div {
-    display: grid;
-    gap: var(--sp-2);
+    align-items: center;
+    gap: var(--sp-4);
+    padding: var(--sp-4) 2px var(--sp-2);
   }
   h1 {
-    font-size: var(--fs-3xl);
-    letter-spacing: var(--tracking-display);
+    flex: 1;
+    font-size: var(--fs-4xl);
   }
-  header p,
-  .empty p {
-    color: var(--c-text-2);
-    line-height: var(--lh-body);
+  .me {
+    display: none;
   }
-  .list {
+  .desk-actions {
+    display: flex;
+    gap: var(--sp-2);
+  }
+  .grid {
     display: grid;
-    gap: 1px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-radius: var(--r-lg);
-    overflow: hidden;
-    background: var(--c-border);
-    box-shadow: inset 0 0 0 1px var(--c-border);
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 10px;
+  }
+  a {
+    text-decoration: none;
+  }
+  .hero {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    border-radius: 26px;
+    background: var(--c-cobalt);
+    color: var(--c-on-cobalt);
+  }
+  .hero .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--c-you);
+    color: var(--c-ink);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+  .hero .dots span {
+    background: var(--c-white);
+  }
+  .hero .dots span.empty {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--c-white);
+  }
+  .name {
+    font-size: var(--fs-2xl);
+    font-weight: 900;
+    font-stretch: var(--wdth-title);
+    line-height: 1.05;
+    hyphens: auto;
+  }
+  .meta {
+    font-size: var(--fs-sm);
+    color: var(--c-on-cobalt-2);
+  }
+  .go {
+    display: grid;
+    place-items: center;
+    height: 50px;
+    margin-top: 4px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 25px;
+    background: var(--c-you);
+    color: var(--c-ink);
+    font-size: 1rem;
+    font-weight: 900;
+  }
+  .hero.empty h2 {
+    font-size: var(--fs-2xl);
+    font-stretch: var(--wdth-title);
+  }
+  .hero.empty p {
+    color: var(--c-on-cobalt-2);
+    line-height: 1.45;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 26px;
+    background: var(--c-tomato);
+    color: var(--c-ink);
+  }
+  .tile.alt {
+    background: var(--c-white);
+  }
+  .tile strong {
+    font-size: 1.125rem;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .tile > span:last-child {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .dots {
+    display: flex;
+    gap: 4px;
+  }
+  .dots span {
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    background: var(--c-ink);
+  }
+  .dots span.empty {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--c-ink);
+  }
+  .running {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 16px 18px;
+    border-radius: 26px;
+    background: var(--c-ink);
+    color: var(--c-white);
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .txt strong {
+    font-size: 1.125rem;
+    font-weight: 900;
+  }
+  .txt span {
+    font-size: var(--fs-sm);
+    color: var(--c-on-ink-2);
+  }
+  .watch {
+    padding: 6px 12px;
+    border: var(--bw-thin) solid var(--c-white);
+    border-radius: 16px;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .running:focus-visible {
+    outline-color: var(--c-cobalt);
   }
   .skeleton {
-    height: 4.5rem;
-    background: linear-gradient(90deg, var(--c-surface), var(--c-surface-2), var(--c-surface));
+    height: 8rem;
+    border-radius: 26px;
+    background: linear-gradient(90deg, var(--c-line), var(--c-white), var(--c-line));
     background-size: 200% 100%;
     animation: shimmer 1.4s linear infinite;
+  }
+  .skeleton.hero {
+    height: 12rem;
   }
   @keyframes shimmer {
     to {
       background-position: -200% 0;
     }
   }
-  .row {
+  .phone-actions {
+    display: none;
+  }
+  .join {
     display: grid;
-    grid-template-columns: auto 1fr auto auto auto auto;
-    align-items: center;
-    gap: var(--sp-5);
-    padding: var(--sp-4) var(--sp-5);
-    background: var(--c-surface);
-    text-decoration: none;
-    transition: background var(--dur-2);
-  }
-  .row:hover {
-    background: var(--c-surface-2);
-  }
-  .felt-dot {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--r-md);
-    background: radial-gradient(circle at 50% 40%, var(--c-felt-700), var(--c-felt-900));
-    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.25);
-  }
-  .felt-dot.live {
-    box-shadow: inset 0 0 0 1.5px var(--c-gold);
-  }
-  .info {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-  .info strong {
-    font-weight: var(--fw-semibold);
-    font-size: var(--fs-lg);
-  }
-  .info span,
-  .count {
-    color: var(--c-text-3);
-    font-size: var(--fs-sm);
-  }
-  .count strong {
-    color: var(--c-text);
-    font-weight: var(--fw-bold);
-  }
-  .tags {
-    display: flex;
-    gap: var(--sp-1);
-  }
-  .tags span {
-    padding: 3px 9px;
-    border-radius: var(--r-pill);
-    background: var(--c-bg-raised);
-    color: var(--c-text-2);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-medium);
-  }
-  .status {
-    min-width: 4.5rem;
-    text-align: center;
-    padding: 4px 10px;
-    border-radius: var(--r-pill);
-    color: var(--c-text-2);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-semibold);
-    box-shadow: inset 0 0 0 1px var(--c-border-strong);
-  }
-  .status.live {
-    color: var(--c-gold);
-    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.5);
-  }
-  .go {
-    color: var(--c-text-3);
-  }
-  .empty {
-    display: grid;
-    justify-items: start;
-    gap: var(--sp-3);
-    padding: var(--sp-10);
-    border-radius: var(--r-lg);
-    background: var(--c-surface);
-    box-shadow: inset 0 0 0 1px var(--c-border);
-  }
-  .empty h2 {
-    font-size: var(--fs-xl);
-  }
-  .empty :global(.btn) {
-    margin-top: var(--sp-2);
   }
 
-  .form {
-    display: grid;
-    gap: var(--sp-6);
-  }
-  .field {
-    display: grid;
-    gap: var(--sp-2);
-  }
-  fieldset {
-    display: grid;
-    gap: var(--sp-1);
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  legend {
-    margin-bottom: var(--sp-2);
-    padding: 0;
-  }
-  .opt {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-4);
-    padding: var(--sp-3) 0;
-    border-bottom: 1px solid var(--c-border);
-    cursor: pointer;
-  }
-  .opt span {
-    display: grid;
-    gap: 2px;
-  }
-  .opt strong {
-    font-weight: var(--fw-semibold);
-  }
-  .opt small {
-    color: var(--c-text-3);
-    font-size: var(--fs-sm);
-  }
-  .triggers {
-    display: grid;
-    gap: var(--sp-2);
-    margin-top: var(--sp-3);
-    padding: var(--sp-4);
-    border-radius: var(--r-md);
-    background: var(--c-bg-raised);
-  }
-  .triggers label {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-md);
-    cursor: pointer;
-  }
-  .triggers input {
-    width: 1rem;
-    height: 1rem;
-    accent-color: var(--c-gold);
-  }
-  .error {
-    color: var(--c-danger);
-  }
-  @media (max-width: 860px) {
-    .row {
-      grid-template-columns: auto 1fr auto;
+  @media (max-width: 760px) {
+    .lobby {
+      flex: 1;
     }
-    .tags,
-    .count,
-    .go {
+    header {
+      padding-top: 0;
+    }
+    .me {
+      display: block;
+    }
+    .desk-actions {
       display: none;
     }
-  }
-  @media (max-width: 560px) {
-    header {
-      flex-direction: column;
-      align-items: stretch;
+    .grid {
+      grid-template-columns: 1fr 1fr;
     }
-    h1 {
-      font-size: var(--fs-2xl);
+    .phone-actions {
+      position: sticky;
+      bottom: var(--sp-2);
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: var(--sp-2);
     }
   }
 </style>

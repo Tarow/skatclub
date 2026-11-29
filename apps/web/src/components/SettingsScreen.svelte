@@ -1,169 +1,237 @@
 <script lang="ts">
   import type { Card } from '@skat/engine';
+  import type { Me } from '../lib/api';
   import { DECKS, type DeckId } from '../lib/deck';
   import { settings } from '../lib/settings.svelte';
+  import Button from './Button.svelte';
   import PlayingCard from './PlayingCard.svelte';
 
-  const preview: Card[] = ['CJ', 'SQ', 'HA', 'D10'];
+  let { me, onLogout }: { me: Me; onLogout: () => void } = $props();
+
+  const preview: Card[] = ['CJ', 'HA', 'D10'];
+  const blurb: Record<DeckId, string> = { french: 'Turnierbild, 4 Farben', german: 'Eichel, Grün, Herz, Schellen' };
 </script>
 
 <section class="settings">
-  <header>
-    <h1>Einstellungen</h1>
-    <p>Gilt für dieses Gerät. Deine Mitspieler sehen ihr eigenes Blatt.</p>
-  </header>
+  <h1 class="display">Einstellungen</h1>
 
   <fieldset class="group">
-    <legend>Kartenblatt</legend>
-    <div class="decks" role="radiogroup" aria-label="Kartenblatt">
+    <div class="legend-row">
+      <legend>Kartenblatt</legend>
+      <span>nur auf diesem Gerät</span>
+    </div>
+    <div class="decks">
       {#each Object.values(DECKS) as d (d.id)}
         <label class="deck" class:on={settings.deckId === d.id}>
-          <input
-            type="radio"
-            name="deck"
-            value={d.id}
-            checked={settings.deckId === d.id}
-            onchange={() => settings.set({ deck: d.id as DeckId })}
-          />
+          <input type="radio" class="sr-only" name="deck" value={d.id} checked={settings.deckId === d.id} onchange={() => settings.set({ deck: d.id })} />
           <span class="fan" aria-hidden="true">
             {#each preview as c, i (c)}
-              <span class="slot" style="--i:{i}">
-                <PlayingCard card={c} deck={d.id} size="md" />
-              </span>
+              <span class="slot" style="--i:{i}"><PlayingCard card={c} deck={d.id} size="xs" /></span>
             {/each}
           </span>
           <span class="meta">
-            <strong>{d.name}</strong>
-            <span>{d.description}</span>
+            <strong>{d.id === 'french' ? 'Französisch' : 'Deutsch'}</strong>
+            <span>{blurb[d.id]}</span>
           </span>
+          {#if settings.deckId === d.id}<span class="check" aria-hidden="true">✓</span>{/if}
         </label>
       {/each}
     </div>
-    <a class="all" href="#/deck">Alle Karten ansehen</a>
+    <a class="all" href="#/deck">Alle 32 Karten ansehen</a>
   </fieldset>
 
-  <fieldset class="group">
-    <legend>Darstellung</legend>
-    <label class="row">
-      <span class="meta">
-        <strong>Animationen reduzieren</strong>
-        <span>Karten erscheinen ohne Bewegung. Die Systemeinstellung wird immer berücksichtigt.</span>
+  <div class="panel list">
+    <label class="opt">
+      <span>
+        <strong>Reduzierte Bewegung</strong>
+        <small>Karten blenden ein statt zu fliegen. Folgt sonst dem System.</small>
       </span>
-      <input
-        class="switch"
-        type="checkbox"
-        role="switch"
-        checked={settings.reducedMotion}
-        onchange={(e) => settings.set({ reducedMotion: e.currentTarget.checked })}
-      />
+      <input class="switch" type="checkbox" role="switch" checked={settings.reducedMotion} onchange={(e) => settings.set({ reducedMotion: e.currentTarget.checked })} />
     </label>
-  </fieldset>
+    <label class="opt">
+      <span>
+        <strong>Karte mit Doppeltipp spielen</strong>
+        <small>Aus: einmal tippen wählt, Knopf spielt.</small>
+      </span>
+      <input class="switch" type="checkbox" role="switch" checked={settings.doubleTap} onchange={(e) => settings.set({ doubleTap: e.currentTarget.checked })} />
+    </label>
+  </div>
+
+  <div class="panel account">
+    <div>
+      <strong>{me.username}</strong>
+      <span>angemeldet auf diesem Gerät</span>
+    </div>
+    <Button size="sm" onclick={onLogout}>Abmelden</Button>
+  </div>
 </section>
 
 <style>
   .settings {
-    display: grid;
-    gap: var(--sp-10);
-    max-width: 46rem;
-  }
-  header {
-    display: grid;
-    gap: var(--sp-2);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 36rem;
   }
   h1 {
-    font-size: var(--fs-3xl);
-    letter-spacing: var(--tracking-display);
-  }
-  header p {
-    color: var(--c-text-2);
+    font-size: 2.25rem;
+    padding: var(--sp-4) 2px var(--sp-3);
   }
   .group {
-    border: 0;
-    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     margin: 0;
-    display: grid;
-    gap: var(--sp-4);
+    padding: 0;
+    border: 0;
+  }
+  .legend-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
   }
   legend {
+    float: left;
     padding: 0;
-    margin-bottom: var(--sp-4);
     font-size: var(--fs-lg);
-    font-weight: var(--fw-bold);
+    font-weight: 900;
+  }
+  .legend-row span {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--c-muted);
   }
   .decks {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
   }
   .deck {
-    display: grid;
-    align-content: start;
-    gap: var(--sp-4);
-    padding: var(--sp-5);
-    border-radius: var(--r-lg);
-    background: var(--c-surface);
-    box-shadow: inset 0 0 0 1px var(--c-border);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 2px solid var(--c-line-soft);
+    border-radius: 22px;
+    background: var(--c-white);
     cursor: pointer;
-    transition: box-shadow var(--dur-2);
-  }
-  .deck:hover {
-    box-shadow: inset 0 0 0 1px var(--c-border-strong);
   }
   .deck.on {
-    box-shadow: inset 0 0 0 1.5px var(--c-gold);
+    border: 3px solid var(--c-ink);
+    box-shadow: var(--sh-pop);
   }
-  .deck input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .deck:has(input:focus-visible) {
-    outline: 2px solid var(--c-gold);
-    outline-offset: 2px;
+  .deck:has(:focus-visible) {
+    outline: 3px solid var(--c-cobalt);
+    outline-offset: 4px;
   }
   .fan {
     display: flex;
     justify-content: center;
-    padding: var(--sp-4) 0 var(--sp-2);
-    border-radius: var(--r-md);
-    background: radial-gradient(120% 120% at 50% 0%, var(--c-felt-700), var(--c-felt-900));
+    padding-top: 4px;
   }
-  .slot {
-    margin: 0 -0.4rem;
-    transform: rotate(calc((var(--i) - 1.5) * 6deg)) translateY(calc(var(--i) * 0px));
-    transform-origin: 50% 120%;
+  .slot:nth-child(1) {
+    transform: rotate(-8deg) translateX(8px);
+  }
+  .slot:nth-child(2) {
+    z-index: 1;
+  }
+  .slot:nth-child(3) {
+    transform: rotate(8deg) translateX(-8px);
+  }
+  .slot :global(.card) {
+    --w: 46px;
   }
   .meta {
-    display: grid;
-    gap: var(--sp-1);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   .meta strong {
-    font-weight: var(--fw-semibold);
+    font-size: var(--fs-md);
+    font-weight: 900;
   }
   .meta span {
-    color: var(--c-text-2);
+    font-size: var(--fs-xs);
+    color: var(--c-muted);
+  }
+  .check {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--c-ink);
+    border-radius: 50%;
+    background: var(--c-you);
     font-size: var(--fs-sm);
-    line-height: var(--lh-body);
+    font-weight: 900;
   }
   .all {
-    justify-self: start;
-    color: var(--c-gold);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
+    display: grid;
+    place-items: center;
+    height: 48px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 24px;
+    background: var(--c-white);
+    font-size: var(--fs-md);
+    font-weight: 800;
     text-decoration: none;
   }
-  .all:hover {
-    text-decoration: underline;
+  .list {
+    margin-top: 4px;
+    padding: 4px 16px;
   }
-  .row {
+  .opt {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-6);
-    padding: var(--sp-5);
-    border-radius: var(--r-lg);
-    background: var(--c-surface);
-    box-shadow: inset 0 0 0 1px var(--c-border);
+    gap: 12px;
+    padding: 12px 0;
     cursor: pointer;
+  }
+  .opt + .opt {
+    border-top: 1.5px solid var(--c-line);
+  }
+  .opt span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .opt strong {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .opt small {
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+    color: var(--c-muted);
+  }
+  .account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: 12px 16px;
+  }
+  .account div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .account strong {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .account span {
+    font-size: var(--fs-xs);
+    color: var(--c-muted);
+  }
+  @media (max-width: 760px) {
+    h1 {
+      padding-top: 0;
+    }
   }
 </style>

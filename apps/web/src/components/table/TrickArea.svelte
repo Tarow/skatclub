@@ -1,97 +1,176 @@
 <script lang="ts">
   import type { Seat } from '@skat/engine';
-  import { receiveFrom } from '../../lib/cardMotion';
+  import { FADE_MS, FLY_MS, type FlyFrom, flyIn, TRICK_PAUSE_MS } from '../../lib/cardMotion';
+  import { TONE_VAR } from '../../lib/seats';
+  import { settings } from '../../lib/settings.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import type { Place, TableModel } from './model';
 
   let { m }: { m: TableModel } = $props();
 
   const h = $derived(m.h!);
-  // after the third card the finished trick stays briefly, then slides to its winner
+  // after the third card the finished trick stays for a beat, then slides to its winner
   const cards = $derived(h.trick.length ? h.trick : (h.lastTrick?.cards ?? []));
   const collecting = $derived(h.trick.length === 0 && !!h.lastTrick);
-  const winnerPlace = $derived(h.lastTrick ? m.placeOf(h.lastTrick.winner) : 'bottom');
-  const FROM: Record<Place, { x: number; y: number }> = {
-    left: { x: -220, y: -80 },
-    right: { x: 220, y: -80 },
-    bottom: { x: 0, y: 220 },
+  const winner = $derived(collecting ? h.lastTrick!.winner : null);
+  const waitingForMe = $derived(m.myTurn && h.phase === 'playing' && !h.trick.some((c) => c.seat === m.you));
+
+  // landing spot (top-left in % of the table circle) and tilt per side
+  const LAND: Record<Place, { x: number; y: number; rot: number }> = {
+    left: { x: 15, y: 26, rot: -10 },
+    right: { x: 58, y: 24, rot: 9 },
+    bottom: { x: 37, y: 42, rot: 3 },
   };
-  const TO: Record<Place, string> = {
-    left: '--to-x:-34vw; --to-y:-12vh',
-    right: '--to-x:34vw; --to-y:-12vh',
-    bottom: '--to-x:0; --to-y:30vh',
+  const FROM: Record<Place, FlyFrom> = {
+    left: { x: -150, y: -170, rot: -25, scale: 0.55 },
+    right: { x: 150, y: -170, rot: 25, scale: 0.55 },
+    bottom: { x: 0, y: 320, rot: 0, scale: 1 },
   };
+  const TO: Record<Place, [string, string]> = {
+    left: ['-170px', '-170px'],
+    right: ['170px', '-170px'],
+    bottom: ['0px', '260px'],
+  };
+  const arrive = $derived(settings.motionOff ? FADE_MS : FLY_MS);
+  const to = $derived(winner !== null ? TO[m.placeOf(winner)] : TO.bottom);
 </script>
 
-<div class="trick" aria-label="Stich" aria-live="polite">
-    <div class="pile" class:collect={collecting} style={collecting ? TO[winnerPlace] : ''}>
-      {#each cards as tc (tc.card)}
-        <div class="tc {m.placeOf(tc.seat as Seat)}" in:receiveFrom={{ key: tc.card, from: FROM[m.placeOf(tc.seat as Seat)] }}>
-          <PlayingCard card={tc.card} size="md" />
-        </div>
-      {/each}
+<div
+  class="trick"
+  class:collect={collecting}
+  class:reduced={settings.motionOff}
+  style="--lift-at:{arrive}ms; --collect-at:{arrive + TRICK_PAUSE_MS}ms; --cx:{to[0]}; --cy:{to[1]}"
+  aria-label="Stich"
+  aria-live="polite"
+>
+  {#if waitingForMe}
+    {@const l = LAND.bottom}
+    <div class="slot" style="left:{l.x}%; top:{l.y}%" aria-hidden="true"><span></span><b>Du</b></div>
+  {/if}
+  {#each cards as tc, i (tc.card)}
+    {@const place = m.placeOf(tc.seat as Seat)}
+    {@const l = LAND[place]}
+    <div
+      class="tc"
+      class:win={winner === tc.seat}
+      style="left:{l.x}%; top:{l.y}%; --tilt:{l.rot}deg; z-index:{i + 1}"
+      in:flyIn={{ from: FROM[place] }}
+    >
+      <div class="face"><PlayingCard card={tc.card} /></div>
+      <span class="bar" style="background:{TONE_VAR[m.seatToneOf(tc.seat)]}"></span>
     </div>
+  {/each}
   {#if collecting && h.lastTrick}
-    <span class="took">Stich an {m.seatName(h.lastTrick.winner)}</span>
+    <span class="took">
+      {m.seatName(h.lastTrick.winner)}
+      {h.lastTrick.winner === m.you ? 'stichst' : 'sticht'} · +{h.lastTrick.points} Augen
+    </span>
   {/if}
 </div>
 
 <style>
   .trick {
-    position: relative;
-    width: 15rem;
-    height: 12.5rem;
-  }
-  .pile {
     position: absolute;
     inset: 0;
   }
-  .collect {
-    animation: collect var(--dur-4) var(--ease-in-out) 1.1s forwards;
+  .tc,
+  .slot {
+    position: absolute;
+    width: 26.4%;
+  }
+  .tc {
+    transform: rotate(var(--tilt));
+  }
+  .face {
+    border-radius: 10%;
+    box-shadow: var(--sh-soft);
+  }
+  .face :global(.card) {
+    --w: 100%;
+  }
+  .bar {
+    display: block;
+    width: 45%;
+    height: 6px;
+    margin: 9px auto 0;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1.5px var(--c-ink);
+  }
+  .slot span {
+    display: block;
+    aspect-ratio: var(--card-ratio);
+    border: 3px dashed var(--c-you);
+    border-radius: 7px;
+  }
+  .slot b {
+    display: block;
+    margin-top: 6px;
+    text-align: center;
+    color: var(--c-you);
+    font-size: var(--fs-xs);
+    font-weight: 800;
+  }
+
+  .collect .tc {
+    animation: collect var(--dur-fly) var(--ease-out) var(--collect-at) forwards;
+  }
+  .collect .tc.win {
+    animation:
+      lift var(--dur-ring) var(--ease-out) var(--lift-at) forwards,
+      collect var(--dur-fly) var(--ease-out) var(--collect-at) forwards;
+  }
+  .collect .tc.win .face {
+    animation: ring var(--dur-ring) var(--ease-out) var(--lift-at) forwards;
+  }
+  @keyframes lift {
+    to {
+      transform: rotate(var(--tilt)) translateY(-8px) scale(1.1);
+    }
+  }
+  @keyframes ring {
+    to {
+      box-shadow:
+        0 0 0 4px var(--c-white),
+        var(--sh-lift);
+    }
   }
   @keyframes collect {
     to {
-      transform: translate(var(--to-x), var(--to-y)) scale(0.45);
+      transform: translate(var(--cx), var(--cy)) scale(0.3);
       opacity: 0;
     }
   }
-  .tc {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-  }
-  .tc.bottom {
-    transform: translate(-50%, -22%) rotate(2deg);
-    z-index: 3;
-  }
-  .tc.left {
-    transform: translate(-108%, -72%) rotate(-10deg);
-  }
-  .tc.right {
-    transform: translate(8%, -72%) rotate(9deg);
-  }
-  .took {
-    position: absolute;
-    left: 50%;
-    bottom: -1.75rem;
-    transform: translateX(-50%);
-    white-space: nowrap;
-    font-size: var(--fs-sm);
-    color: var(--c-on-felt-2);
-    animation: fade-out var(--dur-3) ease 1.5s forwards;
+  /* reduced motion: nothing flies or scales, cards fade out where they lie */
+  .reduced.collect .tc,
+  .reduced.collect .tc.win {
+    animation: fade-out 260ms linear var(--collect-at) forwards;
   }
   @keyframes fade-out {
     to {
       opacity: 0;
     }
   }
-  @media (max-width: 760px) {
-    .trick {
-      width: 11rem;
-      height: 9.5rem;
-    }
-    .trick :global(.card) {
-      --w: 3.9rem;
+
+  .took {
+    position: absolute;
+    left: 50%;
+    top: -20px;
+    z-index: 9;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 18px;
+    background: var(--c-white);
+    color: var(--c-ink);
+    font-size: 0.875rem;
+    font-weight: 900;
+    white-space: nowrap;
+    opacity: 0;
+    animation: appear 200ms var(--ease-out) var(--lift-at) forwards;
+  }
+  @keyframes appear {
+    to {
+      opacity: 1;
     }
   }
 </style>

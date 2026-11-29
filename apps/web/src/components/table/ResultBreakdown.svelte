@@ -1,0 +1,203 @@
+<script lang="ts">
+  import type { HandResult } from '@skat/engine';
+  import { gameName } from '../../lib/deck';
+  import { settings } from '../../lib/settings.svelte';
+
+  let {
+    r,
+    seatName,
+    mine = false,
+    listed = [],
+  }: {
+    r: HandResult;
+    seatName: (seat: number) => string;
+    /** the viewer was the declarer: the value disc is theirs, so it is yellow */
+    mine?: boolean;
+    // what went onto the score sheet for this hand
+    listed?: { name: string; delta: number }[];
+  } = $props();
+
+  const yn = (b: boolean) => (b ? 'ja' : 'nein');
+</script>
+
+{#snippet list()}
+  <div class="listed">
+    <dt>Auf die Liste</dt>
+    <dd>
+      {#each listed as l (l.name)}<span class="chip tomato">{l.name} {l.delta}</span>{:else}<span class="none">nichts</span>{/each}
+    </dd>
+  </div>
+{/snippet}
+
+{#if r.kind === 'game'}
+  {@const isNull = r.game.kind === 'null'}
+  {@const declShare = (r.declarerPoints / 120) * 100}
+  {#if !isNull}
+    <div class="score">
+      <div><strong>{r.declarerPoints}</strong><span>Augen {seatName(r.declarer)}</span></div>
+      <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
+      <div class="right"><strong class="def">{r.defenderPoints}</strong><span>Augen Gegner</span></div>
+    </div>
+    <div class="bar" role="img" aria-label="{r.declarerPoints} zu {r.defenderPoints} Augen, 61 zum Gewinnen">
+      <span class="decl" style="width:{declShare}%"></span><span class="mark"></span>
+    </div>
+    <p class="win">↑ 61 zum Gewinnen</p>
+  {:else}
+    <div class="score">
+      <div><strong>{r.declarerTricks}</strong><span>Stiche {seatName(r.declarer)}</span></div>
+      <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
+      <div class="right"><strong class="def">{r.won ? 'kein' : 'ein'}</strong><span>Stich ist erlaubt</span></div>
+    </div>
+  {/if}
+
+  <dl class="panel lines">
+    <div>
+      <dt>
+        {gameName(r.game, settings.deck)}
+        {#if isNull}{r.announcements.hand ? 'Hand' : ''} {r.announcements.ouvert ? 'Ouvert' : ''}
+        {:else}{r.baseValue} × {r.multiplier} ({r.matadors > 0 ? 'mit' : 'ohne'} {Math.abs(r.matadors)}, Spiel{r.announcements.hand ? ', Hand' : ''}{r.schneider ? ', Schneider' : ''}{r.schwarz ? ', Schwarz' : ''}{r.announcements.schneider ? ', angesagt' : ''}){/if}
+      </dt>
+      <dd>{r.gameValue}</dd>
+    </div>
+    <div><dt>Gereizt {r.bid} · überreizt</dt><dd>{yn(r.overbid)}</dd></div>
+    {#if !isNull}<div><dt>Schneider · Schwarz</dt><dd>{yn(r.schneider)} · {yn(r.schwarz)}</dd></div>{/if}
+    {#if r.kontra !== null}<div><dt>{r.re ? 'Kontra und Re' : 'Kontra'}</dt><dd>× {r.re ? 4 : 2}</dd></div>{/if}
+    {#if r.bock > 1}<div><dt>Bockrunde</dt><dd>× {r.bock}</dd></div>{/if}
+    {@render list()}
+  </dl>
+{:else if r.kind === 'ramsch'}
+  <dl class="panel lines">
+    {#each r.points as p, i (i)}
+      <div class:lost={r.losers.includes(i as 0 | 1 | 2)}>
+        <dt>{seatName(i)}{r.losers.includes(i as 0 | 1 | 2) ? ' verliert' : ''}</dt>
+        <dd>{p} Augen · {r.tricks[i]} {r.tricks[i] === 1 ? 'Stich' : 'Stiche'}</dd>
+      </div>
+    {/each}
+    {#if r.durchmarsch !== null}<div><dt>Durchmarsch</dt><dd>{seatName(r.durchmarsch)}</dd></div>{/if}
+    {#if r.jungfrau}<div><dt>Jungfrau</dt><dd>× {r.jungfrau + 1}</dd></div>{/if}
+    {#if r.bock > 1}<div><dt>Bockrunde</dt><dd>× {r.bock}</dd></div>{/if}
+    {@render list()}
+  </dl>
+{/if}
+
+<style>
+  .score {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+  }
+  .score > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .score .right {
+    align-items: flex-end;
+  }
+  .score strong {
+    font-size: 3.25rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .score span {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .score .def {
+    color: var(--c-cobalt);
+  }
+  .score .value {
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 50%;
+    background: var(--c-white);
+  }
+  .score .value.mine {
+    background: var(--c-you);
+  }
+  .score .value strong {
+    font-size: 2rem;
+  }
+  .score .value span {
+    font-size: var(--fs-label);
+    font-weight: 700;
+    color: var(--c-ink);
+  }
+  .bar {
+    position: relative;
+    display: flex;
+    height: 20px;
+    margin-top: 14px;
+    overflow: hidden;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 10px;
+    background: var(--c-cobalt);
+  }
+  .decl {
+    background: var(--c-ink);
+  }
+  .mark {
+    position: absolute;
+    left: 50.8%;
+    top: -2px;
+    bottom: -2px;
+    width: 4px;
+    background: var(--c-white);
+  }
+  .win {
+    margin-top: 4px;
+    text-align: center;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+  .lines {
+    margin-top: 16px;
+    padding: 6px 18px;
+  }
+  .lines div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: 10px 0;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .lines div + div {
+    border-top: 1.5px solid var(--c-line);
+  }
+  .lines dd {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .lines .listed {
+    align-items: center;
+    padding-top: 12px;
+  }
+  .listed dt {
+    font-size: var(--fs-lg);
+    font-weight: 900;
+  }
+  .listed dd {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .listed .chip {
+    border: 2px solid var(--c-ink);
+    font-size: var(--fs-md);
+    font-weight: 900;
+  }
+  .none {
+    color: var(--c-muted);
+  }
+  .lines .lost dt {
+    font-weight: 800;
+    color: var(--c-error);
+  }
+</style>

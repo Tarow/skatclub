@@ -1,16 +1,9 @@
 <script lang="ts">
-  import SuitIcon from './SuitIcon.svelte';
-  import { settings } from '../lib/settings.svelte';
-  let { href = '#/' }: { href?: string } = $props();
+  let { href = '#/', size = 30 }: { href?: string; size?: number } = $props();
 </script>
 
-<a class="brand" {href} aria-label="Skatclub, zur Übersicht">
-  <span class="mark" aria-hidden="true">
-    <SuitIcon suit="C" deck={settings.deckId} size="0.62rem" color="var(--c-gold)" cut="var(--c-felt-900)" />
-    <SuitIcon suit="S" deck={settings.deckId} size="0.62rem" color="var(--c-gold)" cut="var(--c-felt-900)" />
-    <SuitIcon suit="H" deck={settings.deckId} size="0.62rem" color="var(--c-gold)" cut="var(--c-felt-900)" />
-    <SuitIcon suit="D" deck={settings.deckId} size="0.62rem" color="var(--c-gold)" cut="var(--c-felt-900)" />
-  </span>
+<a class="brand" {href} aria-label="Skatclub, zur Übersicht" style="--s:{size}px">
+  <span class="mark" aria-hidden="true"></span>
   <span class="word">Skatclub</span>
 </a>
 
@@ -18,24 +11,20 @@
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-3);
+    gap: calc(var(--s) * 0.75);
     text-decoration: none;
-    color: var(--c-text);
+    color: inherit;
   }
   .mark {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    place-content: center;
-    gap: 2px;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--r-sm);
-    background: var(--c-felt-900);
-    box-shadow: inset 0 0 0 1px rgb(198 166 107 / 0.45);
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: var(--brand-disc, var(--c-cobalt));
+    box-shadow: calc(var(--s) * 0.4) 0 0 calc(var(--s) * -0.07) var(--c-you);
   }
   .word {
-    font-size: var(--fs-lg);
-    font-weight: var(--fw-bold);
-    letter-spacing: var(--tracking-tight);
+    font-size: calc(var(--s) * 0.73);
+    font-weight: 900;
+    font-stretch: var(--wdth-display);
   }
 </style>

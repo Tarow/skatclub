@@ -40,7 +40,7 @@ export const DECKS: Record<DeckId, DeckDef> = {
     suits: {
       C: { name: 'Eichel', color: 'var(--suit-eichel)' },
       S: { name: 'Grün', color: 'var(--suit-gruen)' },
-      H: { name: 'Herz', color: 'var(--suit-herz)' },
+      H: { name: 'Herz', color: 'var(--suit-herz-de)' },
       D: { name: 'Schellen', color: 'var(--suit-schellen)' },
     },
     ranks: {
@@ -55,8 +55,8 @@ export const DECKS: Record<DeckId, DeckDef> = {
 
 /** Second ink of the two-tone German suit signs (Schellen band, Eichel cup); other suits are single-colour. */
 export function suitTone(suit: Suit, deck: DeckId): string {
-  if (deck === 'german' && suit === 'D') return 'var(--suit-herz)';
-  if (deck === 'german' && suit === 'C') return 'var(--c-gold-deep)';
+  if (deck === 'german' && suit === 'D') return 'var(--suit-herz-de)';
+  if (deck === 'german' && suit === 'C') return 'var(--court-gold-deep)';
   return DECKS[deck].suits[suit].color;
 }
 

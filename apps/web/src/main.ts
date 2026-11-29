@@ -1,4 +1,4 @@
-import '@fontsource-variable/manrope';
+import '@fontsource-variable/archivo/wdth.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import { mount } from 'svelte';

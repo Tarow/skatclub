@@ -5,6 +5,7 @@
   import DeckGallery from './components/DeckGallery.svelte';
   import Lobby from './components/Lobby.svelte';
   import Login from './components/Login.svelte';
+  import NewTable from './components/NewTable.svelte';
   import SettingsScreen from './components/SettingsScreen.svelte';
   import StatsScreen from './components/StatsScreen.svelte';
   import TableScreen from './components/table/TableScreen.svelte';
@@ -24,7 +25,8 @@
     return () => window.removeEventListener('hashchange', onHash);
   });
 
-  const tableId = $derived(route.match(/^#\/table\/(\d+)/)?.[1]);
+  // #/table/:id, #/table/:id/liste and #/table/:id/liste/:handNo all stay on the same table connection
+  const tableRoute = $derived(route.match(/^#\/table\/(\d+)(?:\/(liste)(?:\/(\d+))?)?/));
   const statsId = $derived(route.match(/^#\/stats(?:\/(\d+))?/));
 
   async function logout() {
@@ -37,20 +39,27 @@
 {#if ready}
   {#if !me}
     <Login onLogin={(u) => (me = u)} />
-  {:else if tableId}
-    {#key tableId}
-      <TableScreen {me} tableId={+tableId} />
+  {:else if tableRoute}
+    {#key tableRoute[1]}
+      <TableScreen
+        {me}
+        tableId={+tableRoute[1]!}
+        view={tableRoute[2] ? 'liste' : 'table'}
+        handNo={tableRoute[3] ? +tableRoute[3] : null}
+      />
     {/key}
   {:else}
-    <AppShell {me} {route} onLogout={logout}>
+    <AppShell {me} {route}>
       {#if statsId}
         {#key statsId[1]}
           <StatsScreen userId={statsId[1] ? +statsId[1] : me.id} {me} />
         {/key}
       {:else if route.startsWith('#/settings')}
-        <SettingsScreen />
+        <SettingsScreen {me} onLogout={logout} />
       {:else if route.startsWith('#/deck')}
         <DeckGallery />
+      {:else if route.startsWith('#/new')}
+        <NewTable {me} />
       {:else}
         <Lobby {me} />
       {/if}

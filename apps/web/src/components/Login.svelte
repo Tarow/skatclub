@@ -1,21 +1,27 @@
 <script lang="ts">
-  import type { Card } from '@skat/engine';
   import { api, type Me } from '../lib/api';
   import Brand from './Brand.svelte';
   import Button from './Button.svelte';
-  import PlayingCard from './PlayingCard.svelte';
+  import Segmented from './Segmented.svelte';
 
   let { onLogin }: { onLogin: (u: Me) => void } = $props();
   let mode = $state<'login' | 'register'>('login');
   let username = $state('');
   let password = $state('');
+  let repeat = $state('');
+  let show = $state(false);
   let error = $state<string | null>(null);
   let busy = $state(false);
 
-  const fan: Card[] = ['CJ', 'SJ', 'HJ', 'DJ'];
+  const mismatch = $derived(mode === 'register' && repeat.length > 0 && repeat !== password);
+  $effect(() => {
+    void mode;
+    error = null;
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (mismatch) return;
     busy = true;
     error = null;
     try {
@@ -28,169 +34,242 @@
   }
 </script>
 
-<main>
-  <section class="table" aria-hidden="true">
-    <div class="fan">
-      {#each fan as c, i (c)}
-        <div class="slot" style="--i:{i}"><PlayingCard card={c} size="lg" /></div>
-      {/each}
+<main class="on-cobalt">
+  <section class="hero">
+    <div class="brand"><Brand /></div>
+    <div class="art" aria-hidden="true">
+      <span class="c big"></span>
+      <span class="c r"></span>
+      <span class="c w"></span>
+      <span class="c y"></span>
+    </div>
+    <div class="discs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="copy">
+      <h1 class="display">
+        <span class="phone">Skatclub</span>
+        <span class="desk">Deine Runde wartet.</span>
+      </h1>
+      <p>
+        <span class="phone">Skat mit deiner Runde, wann immer ihr wollt.</span>
+        <span class="desk">Leg ein Konto an, dann kannst du mit einem Link dem Tisch deiner Runde beitreten.</span>
+      </p>
     </div>
   </section>
 
-  <section class="side">
-    <Brand />
-    <div class="intro">
-      <h1>Dein Skatabend, online.</h1>
-      <p>Lade deine Runde an einen Tisch. Drei spielen, alle anderen schauen zu, bis sie dran sind. Die Liste führt sich von selbst.</p>
-    </div>
-
-    <form onsubmit={submit}>
-      <div class="switcher" role="tablist" aria-label="Anmelden oder registrieren">
-        <button type="button" role="tab" aria-selected={mode === 'login'} class:on={mode === 'login'} onclick={() => ((mode = 'login'), (error = null))}>Anmelden</button>
-        <button type="button" role="tab" aria-selected={mode === 'register'} class:on={mode === 'register'} onclick={() => ((mode = 'register'), (error = null))}>Konto anlegen</button>
-      </div>
-      <label>
-        <span class="field-label">Name</span>
-        <input bind:value={username} autocomplete="username" required minlength="2" maxlength="24" />
-      </label>
-      <label>
-        <span class="field-label">Passwort</span>
+  <form class="sheet" onsubmit={submit}>
+    <Segmented
+      bind:value={mode}
+      label="Anmelden oder registrieren"
+      options={[
+        { value: 'login', label: 'Anmelden' },
+        { value: 'register', label: 'Registrieren' },
+      ]}
+    />
+    <label class="field">
+      <span class="field-label">Benutzername</span>
+      <input
+        bind:value={username}
+        autocomplete="username"
+        required
+        minlength="2"
+        maxlength="24"
+        aria-invalid={!!error}
+        aria-describedby={error ? 'login-error' : undefined}
+      />
+      {#if error}<span class="field-error" id="login-error" role="alert">{error}</span>{/if}
+    </label>
+    <label class="field">
+      <span class="field-label">Passwort</span>
+      <span class="pw">
         <input
-          type="password"
+          type={show ? 'text' : 'password'}
           bind:value={password}
           autocomplete={mode === 'login' ? 'current-password' : 'new-password'}
           required
           minlength="6"
         />
-        {#if mode === 'register'}<span class="hint">Mindestens 6 Zeichen.</span>{/if}
+        <button type="button" class="show" aria-pressed={show} onclick={() => (show = !show)}>{show ? 'verbergen' : 'zeigen'}</button>
+      </span>
+      {#if mode === 'register'}<span class="field-hint">Mindestens 6 Zeichen</span>{/if}
+    </label>
+    {#if mode === 'register'}
+      <label class="field">
+        <span class="field-label">Passwort wiederholen</span>
+        <input type={show ? 'text' : 'password'} bind:value={repeat} autocomplete="new-password" required aria-invalid={mismatch} />
+        {#if mismatch}<span class="field-error">Die Passwörter sind nicht gleich.</span>{/if}
       </label>
-      {#if error}<p class="error" role="alert">{error}</p>{/if}
-      <Button type="submit" variant="primary" size="lg" block disabled={busy}>
-        {mode === 'login' ? 'Anmelden' : 'Konto anlegen'}
-      </Button>
-    </form>
-  </section>
+    {/if}
+    <Button type="submit" variant="primary" size="lg" block disabled={busy || mismatch}>
+      {mode === 'login' ? 'Anmelden' : 'Konto anlegen'}
+    </Button>
+    {#if mode === 'login'}<p class="foot">Passwort vergessen? Frag den Gastgeber deiner Runde.</p>{/if}
+  </form>
 </main>
 
 <style>
   main {
     min-height: 100dvh;
     display: grid;
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: 1fr 520px;
+    background: var(--c-cream);
   }
-  .table {
+  .hero {
     position: relative;
-    margin: var(--sp-4);
-    border-radius: var(--r-xl);
-    background:
-      radial-gradient(80% 70% at 50% 45%, var(--c-felt-700), var(--c-felt-800) 55%, var(--c-felt-900));
-    box-shadow:
-      inset 0 0 0 7px var(--c-felt-rim),
-      inset 0 0 0 8px rgb(198 166 107 / 0.18);
-    display: grid;
-    place-items: center;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--sp-14);
+    background: var(--c-cobalt);
+    color: var(--c-on-cobalt);
+    --brand-disc: var(--c-table);
   }
-  .fan {
+  .brand,
+  .copy {
     position: relative;
-    width: 22rem;
-    height: 14rem;
   }
-  .slot {
+  .art .c {
     position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform-origin: 50% 160%;
-    transform: translateX(-50%) rotate(calc((var(--i) - 1.5) * 13deg));
-    animation: deal var(--dur-4) var(--ease-out) both;
-    animation-delay: calc(200ms + var(--i) * 90ms);
+    border-radius: 50%;
+    width: 96px;
+    height: 96px;
+    border: 3px solid var(--c-ink);
   }
-  .slot :global(.card) {
-    --w: 7.5rem;
+  .art .big {
+    right: -120px;
+    top: 120px;
+    width: 520px;
+    height: 520px;
+    border: 0;
+    background: var(--c-table);
   }
-  @keyframes deal {
-    from {
-      opacity: 0;
-      transform: translateX(-50%) rotate(0deg) translateY(2rem);
-    }
+  .art .r {
+    right: 300px;
+    top: 330px;
+    background: var(--c-tomato);
   }
-  .side {
-    display: grid;
-    align-content: center;
-    gap: var(--sp-10);
-    padding: var(--sp-10) clamp(var(--sp-6), 6vw, var(--sp-14));
-    max-width: 34rem;
+  .art .w {
+    right: 20px;
+    top: 190px;
+    background: var(--c-white);
   }
-  .intro {
-    display: grid;
-    gap: var(--sp-3);
+  .art .y {
+    right: 120px;
+    top: 560px;
+    background: var(--c-you);
+  }
+  .discs {
+    display: none;
+  }
+  .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 440px;
   }
   h1 {
-    font-size: var(--fs-3xl);
-    font-weight: var(--fw-heavy);
-    letter-spacing: var(--tracking-display);
+    font-size: 4rem;
+    line-height: 0.95;
   }
-  .intro p {
-    color: var(--c-text-2);
-    font-size: var(--fs-lg);
-    line-height: var(--lh-body);
+  .copy p {
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--c-on-cobalt-2);
   }
-  form {
-    display: grid;
+  .phone {
+    display: none;
+  }
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     gap: var(--sp-4);
+    padding: var(--sp-14);
+    color: var(--c-ink);
   }
-  .switcher {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 3px;
-    border-radius: var(--r-pill);
-    background: var(--c-surface);
-    box-shadow: inset 0 0 0 1px var(--c-border);
+  .sheet :global(:focus-visible) {
+    outline-color: var(--c-cobalt);
   }
-  .switcher button {
-    height: 2.25rem;
+  .pw {
+    position: relative;
+    display: block;
+  }
+  .pw input {
+    padding-right: 7rem;
+  }
+  .show {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 40px;
+    padding: 0 12px;
     border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--c-text-2);
-    font-weight: var(--fw-semibold);
+    border-radius: 20px;
+    background: var(--c-chip);
     font-size: var(--fs-sm);
+    font-weight: 700;
     cursor: pointer;
-    transition:
-      background var(--dur-2),
-      color var(--dur-2);
   }
-  .switcher button.on {
-    background: var(--c-surface-3);
-    color: var(--c-text);
+  .foot {
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--c-muted);
   }
-  label {
-    display: grid;
-    gap: var(--sp-2);
-  }
-  .hint {
-    font-size: var(--fs-xs);
-    color: var(--c-text-3);
-  }
-  .error {
-    color: var(--c-danger);
-    font-size: var(--fs-sm);
-  }
-  @media (max-width: 860px) {
+
+  @media (max-width: 900px) {
     main {
       grid-template-columns: 1fr;
-      grid-template-rows: 15rem auto;
+      grid-template-rows: 1fr auto;
+      background: var(--c-cobalt);
     }
-    .fan {
-      transform: scale(0.62);
+    .hero {
+      justify-content: center;
+      gap: 14px;
+      padding: calc(env(safe-area-inset-top) + var(--sp-8)) var(--sp-7) var(--sp-8);
     }
-    .side {
-      align-content: start;
-      gap: var(--sp-8);
-      padding-top: var(--sp-6);
+    .brand,
+    .art,
+    .desk {
+      display: none;
+    }
+    .phone {
+      display: inline;
+    }
+    .discs {
+      display: flex;
+    }
+    .discs span {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid var(--c-ink);
+    }
+    .discs span:nth-child(1) {
+      background: var(--c-table);
+      border-color: var(--c-white);
+    }
+    .discs span:nth-child(2) {
+      margin-left: -20px;
+      background: var(--c-you);
+    }
+    .discs span:nth-child(3) {
+      margin-left: -20px;
+      background: var(--c-tomato);
     }
     h1 {
-      font-size: var(--fs-2xl);
+      font-size: var(--fs-hero);
+    }
+    .copy p {
+      font-size: var(--fs-lg);
+      line-height: 1.4;
+    }
+    .sheet {
+      gap: 14px;
+      padding: var(--sp-5) var(--sp-5) calc(env(safe-area-inset-bottom) + var(--sp-4));
+      border-radius: 32px 32px 0 0;
+      background: var(--c-cream);
     }
   }
 </style>

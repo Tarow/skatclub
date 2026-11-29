@@ -29,7 +29,7 @@
   and repeated rotated about the centre, as on printed Skat cards.
 -->
 {#snippet sign(transform: string)}
-  <SuitGlyph {suit} {deck} fill={primary} {tone} cut="var(--c-paper)" {transform} />
+  <SuitGlyph {suit} {deck} fill={primary} {tone} cut="var(--c-white)" {transform} />
 {/snippet}
 
 {#snippet half()}
@@ -50,7 +50,7 @@
       <path class="o" fill="var(--s)" d="M8 86V71C8 62 13 56.5 21 54L25 86Z" />
       <path class="o" fill="var(--s)" d="M92 86V71C92 62 87 56.5 79 54L75 86Z" />
       {#if f.collar !== 'square'}
-        <rect class="o" x="46.5" y="55" width="7" height="31" fill="var(--c-gold)" />
+        <rect class="o" x="46.5" y="55" width="7" height="31" fill="var(--court-gold)" />
         <g fill="var(--c-ink)">
           <circle cx="50" cy="66" r="0.9" />
           <circle cx="50" cy="73" r="0.9" />
@@ -65,7 +65,7 @@
     <rect class="o skin" x="45.5" y="40" width="9" height="12" />
 
     {#if f.collar === 'ermine'}
-      <path class="o" fill="var(--c-paper)" d="M28 53C38 62 62 62 72 53L76 58C64 69 36 69 24 58Z" />
+      <path class="o" fill="var(--c-white)" d="M28 53C38 62 62 62 72 53L76 58C64 69 36 69 24 58Z" />
       <g fill="var(--c-ink)">
         <path d="M33 60.5l1 2.4 1-2.4z" />
         <path d="M41 63.2l1 2.4 1-2.4z" />
@@ -74,7 +74,7 @@
         <path d="M65 60.5l1 2.4 1-2.4z" />
       </g>
     {:else if f.collar === 'ruff'}
-      <ellipse class="o" cx="50" cy="52" rx="14" ry="4.4" fill="var(--c-paper)" />
+      <ellipse class="o" cx="50" cy="52" rx="14" ry="4.4" fill="var(--c-white)" />
       <path class="line" d="M38.5 50.2l2 2.6M42.5 48.8l1.2 3.2M47 48.1l.6 3.4M53 48.1l-.6 3.4M57.5 48.8l-1.2 3.2M61.5 50.2l-2 2.6" />
     {:else}
       <path class="o skin" d="M40 51H60L57 61H43Z" />
@@ -107,7 +107,7 @@
     {#if f.head === 'crown'}
       <path class="o gold" d="M39 21L38.5 9L44 15L50 6L56 15L61.5 9L61 21Z" />
       <rect class="o gold" x="38.5" y="18" width="23" height="4.5" />
-      <g class="o" fill="var(--c-paper)">
+      <g class="o" fill="var(--c-white)">
         <circle cx="38.5" cy="9" r="1.3" />
         <circle cx="50" cy="6" r="1.3" />
         <circle cx="61.5" cy="9" r="1.3" />
@@ -122,7 +122,7 @@
       <path class="arch" d="M39.5 17.5C40 9.5 46.5 7.5 50 7.5C53.5 7.5 60 9.5 60.5 17.5M50 7.5V17.5" />
       <circle class="o gold" cx="50" cy="5" r="2.3" />
       <rect class="o gold" x="38" y="17" width="24" height="5" />
-      <g fill="var(--c-paper)">
+      <g fill="var(--c-white)">
         <circle cx="43.5" cy="19.5" r="1" />
         <circle cx="50" cy="19.5" r="1" />
         <circle cx="56.5" cy="19.5" r="1" />
@@ -130,18 +130,18 @@
     {:else if f.head === 'coronet'}
       <path class="o gold" d="M41 21L41.5 14L45 17.5L50 12.5L55 17.5L58.5 14L59 21Z" />
       <rect class="o gold" x="41" y="18.5" width="18" height="3" />
-      <circle class="o" cx="50" cy="12.5" r="1.2" fill="var(--c-paper)" />
+      <circle class="o" cx="50" cy="12.5" r="1.2" fill="var(--c-white)" />
     {:else if f.head === 'cap'}
       <path class="o" fill="var(--p)" d="M38 21C37 12 44 9.5 51 10C58 10.5 63 14 62 21Z" />
       <path class="o" fill="var(--s)" d="M36 21.5C44 18.5 56 18.5 64 21.5L63.5 24C55 21.5 45 21.5 36.5 24Z" />
-      <path class="o" fill="var(--c-paper)" d="M43 13C37 7 29 3.5 19 2.5C25 6 31 11 39 16.5Z" />
+      <path class="o" fill="var(--c-white)" d="M43 13C37 7 29 3.5 19 2.5C25 6 31 11 39 16.5Z" />
       <path class="line" d="M41.5 14.5C35 9 28 5 19 2.5" />
     {:else if f.head === 'beret'}
       <path class="o" fill="var(--p)" d="M35 23C34 14 44 9 53 9.5C61 10 66 15 65 22C56 19 44 19.5 35 23Z" />
       <path class="o" fill="var(--s)" d="M35 23C44 19.5 56 19 65 22L65 24.5C56 21.5 44 22 35.5 25.5Z" />
       <circle class="o gold" cx="60" cy="15" r="1.6" />
     {:else if f.head === 'plume-hat'}
-      <path class="o" fill="var(--c-paper)" d="M45 13C42 5 34 1 24 1.5C30 4 36 9 41 15Z" />
+      <path class="o" fill="var(--c-white)" d="M45 13C42 5 34 1 24 1.5C30 4 36 9 41 15Z" />
       <path class="o" fill="var(--s)" d="M43 14C38 9 31 7.5 24 9C30 10 35 13 40 17Z" />
       <ellipse class="o" cx="50" cy="21" rx="19" ry="3.6" fill="var(--s)" />
       <path class="o" fill="var(--p)" d="M39.5 21C39.5 11.5 60.5 11.5 60.5 21Z" />
@@ -154,19 +154,19 @@
         <circle class="o gold" cx="76" cy="13" r="3.3" />
         <path class="o gold" d="M76 4.5C74 7 74.5 9 76 9.8C77.5 9 78 7 76 4.5Z" />
       {:else if f.item === 'sword'}
-        <path class="o" fill="var(--c-paper)" d="M74.2 62V10L76 4.5L77.8 10V62Z" />
+        <path class="o" fill="var(--c-white)" d="M74.2 62V10L76 4.5L77.8 10V62Z" />
         <path class="line thin" d="M76 10V60" />
         <rect class="o gold" x="69" y="61.5" width="14" height="3" rx="1.2" />
         <rect class="o wood" x="74.8" y="64.5" width="2.4" height="10" />
         <circle class="o gold" cx="76" cy="76" r="1.8" />
       {:else if f.item === 'halberd'}
         <rect class="o wood" x="75" y="8" width="2" height="78" />
-        <path class="o" fill="var(--c-paper)" d="M77 14C84 13 88 17 88.5 23C84 21 80 21.5 77 23Z" />
-        <path class="o" fill="var(--c-paper)" d="M75 16L70 18.5L75 21Z" />
-        <path class="o" fill="var(--c-paper)" d="M76 2L77.6 9H74.4Z" />
+        <path class="o" fill="var(--c-white)" d="M77 14C84 13 88 17 88.5 23C84 21 80 21.5 77 23Z" />
+        <path class="o" fill="var(--c-white)" d="M75 16L70 18.5L75 21Z" />
+        <path class="o" fill="var(--c-white)" d="M76 2L77.6 9H74.4Z" />
       {:else if f.item === 'axe'}
         <rect class="o wood" x="75" y="22" width="2" height="64" />
-        <path class="o" fill="var(--c-paper)" d="M77 24C84 22 88 27 88 34C84 32 80 32.5 77 34Z" />
+        <path class="o" fill="var(--c-white)" d="M77 24C84 22 88 27 88 34C84 32 80 32.5 77 34Z" />
       {/if}
       <path class="o" fill="var(--s)" d="M66 86C67 78 70 73 73 71.5L80 70.5C81 76 80 82 78 86Z" />
       <ellipse class="o skin" cx="76" cy="70" rx="4" ry="3.4" />
@@ -199,8 +199,8 @@
       {@render sign('translate(66.5 1.5) scale(0.82)')}
     {:else if f.sign === 'low'}
       <path class="o" fill="var(--s)" d="M34 86C33 79 30 74 27 72L20.5 72C19.5 77 20 82 22 86Z" />
-      <circle class="o" cx="25" cy="61" r="10.5" fill="var(--c-paper)" />
-      <circle cx="25" cy="61" r="8.6" fill="none" stroke="var(--c-gold)" stroke-width="0.8" />
+      <circle class="o" cx="25" cy="61" r="10.5" fill="var(--c-white)" />
+      <circle cx="25" cy="61" r="8.6" fill="none" stroke="var(--court-gold)" stroke-width="0.8" />
       {@render sign('translate(18 54) scale(0.583)')}
       <ellipse class="o skin" cx="27" cy="71.5" rx="4" ry="3" />
     {/if}
@@ -245,7 +245,7 @@
     fill: var(--court-skin);
   }
   .gold {
-    fill: var(--c-gold);
+    fill: var(--court-gold);
   }
   .wood {
     fill: var(--court-wood);
@@ -261,13 +261,13 @@
   }
   .trim {
     fill: none;
-    stroke: var(--c-gold-deep);
+    stroke: var(--court-gold-deep);
     stroke-width: 1.4;
     stroke-linejoin: round;
   }
   .arch {
     fill: none;
-    stroke: var(--c-gold);
+    stroke: var(--court-gold);
     stroke-width: 1.8;
   }
   .stem {
@@ -285,7 +285,7 @@
     stroke-width: 1;
   }
   .frame.inner {
-    stroke: var(--c-gold-deep);
+    stroke: var(--court-gold-deep);
     stroke-width: 0.8;
   }
 </style>

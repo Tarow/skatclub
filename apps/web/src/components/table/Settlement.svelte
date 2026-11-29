@@ -1,0 +1,252 @@
+<script lang="ts">
+  import { fade, fly } from 'svelte/transition';
+  import { motion } from '../../lib/cardMotion';
+  import { socket } from '../../lib/socket.svelte';
+  import Button from '../Button.svelte';
+  import Disc from '../Disc.svelte';
+  import PlayingCard from '../PlayingCard.svelte';
+  import { contractName, type TableModel } from './model';
+  import ResultBreakdown from './ResultBreakdown.svelte';
+
+  let { m }: { m: TableModel } = $props();
+
+  const t = $derived(m.t);
+  const h = $derived(m.h!);
+  const r = $derived(t.lastResult!.result);
+  const players = $derived(t.lastResult!.players);
+  const row = $derived(t.scores.at(-1));
+  const nameAt = (s: number) => m.nameOf(players[s]);
+  const iAmDeclarer = $derived(r.kind === 'game' && players[r.declarer] === m.me.id);
+  const iPlayed = $derived(players.includes(m.me.id));
+
+  const tone = $derived(r.kind !== 'game' ? 'neutral' : !r.won ? 'lost' : iAmDeclarer ? 'mine' : 'won');
+  const headline = $derived.by(() => {
+    if (r.kind === 'passed') return 'Eingepasst';
+    if (r.kind === 'ramsch') return r.durchmarsch !== null ? 'Durchmarsch' : 'Ramsch';
+    const who = iAmDeclarer ? 'Du' : nameAt(r.declarer);
+    return `${who} ${r.won ? (iAmDeclarer ? 'gewinnst' : 'gewinnt') : iAmDeclarer ? 'verlierst' : 'verliert'}`;
+  });
+  const kicker = $derived.by(() => {
+    const no = `Spiel ${t.handNo}`;
+    if (r.kind !== 'game' || !iPlayed) return no;
+    if (iAmDeclarer) return no;
+    return `${no} · ${r.won ? 'ihr habt verloren' : 'ihr habt gewonnen'}`;
+  });
+  const listed = $derived(
+    row ? Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })) : [],
+  );
+  const totals = $derived(t.members.map((x) => ({ x, v: t.totals[x.userId] ?? 0, d: row?.deltas[x.userId] })));
+</script>
+
+<div class="scrim" transition:fade={{ duration: motion(240) }}>
+  <article class="sheet" data-testid="result" in:fly={{ y: 24, duration: motion(360), delay: motion(120) }} aria-labelledby="result-title">
+    <header class={tone}>
+      <p class="kicker">{kicker}</p>
+      <h2 id="result-title" class="display">{headline}</h2>
+      {#if r.kind === 'game'}
+        <div class="tags">
+          <span class="tag">{contractName(r.game, r.announcements)}</span>
+          {#if r.game.kind !== 'null'}<span class="tag">{r.matadors > 0 ? 'mit' : 'ohne'} {Math.abs(r.matadors)}</span>{/if}
+        </div>
+      {:else if r.kind === 'passed'}
+        <p class="sub">Alle haben gepasst. Es wird neu gegeben.</p>
+      {/if}
+    </header>
+
+    <div class="body">
+      {#if r.kind !== 'passed'}
+        <ResultBreakdown {r} seatName={nameAt} mine={iAmDeclarer} {listed} />
+      {/if}
+
+      {#if h.reveal && r.kind !== 'passed'}
+        <div class="panel skat">
+          <div>
+            <span>Im Skat</span>
+            <div class="cards">{#each h.reveal.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}</div>
+          </div>
+          {#if h.reveal.discarded}
+            <div>
+              <span>Gedrückt</span>
+              <div class="cards">{#each h.reveal.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}</div>
+            </div>
+          {/if}
+        </div>
+      {/if}
+
+      <ul class="totals" aria-label="Stand auf der Liste">
+        {#each totals as { x, v, d } (x.userId)}
+          <li>
+            <span class="disc" class:hit={d !== undefined}>
+              <Disc name={x.name} tone={m.toneOf(x.userId)} size={50} out={!t.players.includes(x.userId) && !d} />
+              <b>{v}</b>
+            </span>
+            <span class="who" class:strong={d !== undefined}>{x.userId === m.me.id ? 'Du' : x.name}{d !== undefined ? ` ${d}` : ''}</span>
+          </li>
+        {/each}
+      </ul>
+    </div>
+
+    <footer>
+      {#if m.myMember}
+        <Button variant="primary" size="lg" block onclick={() => socket.send({ type: 'nextHand' })}>Nächstes Spiel</Button>
+      {:else}
+        <p class="sub">Die Runde startet das nächste Spiel.</p>
+      {/if}
+    </footer>
+  </article>
+</div>
+
+<style>
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: grid;
+    place-items: center;
+    padding: var(--sp-4);
+    background: rgb(20 22 31 / 0.55);
+    overflow: auto;
+  }
+  .sheet {
+    width: min(440px, 100%);
+    max-height: calc(100dvh - 2rem);
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 28px;
+    background: var(--c-cream);
+    color: var(--c-ink);
+    box-shadow: var(--sh-pop);
+  }
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 20px 26px;
+    border-bottom: var(--bw) solid var(--c-ink);
+    border-radius: 0 0 36px 36px;
+    background: var(--c-cobalt);
+    color: var(--c-white);
+  }
+  header.lost {
+    background: var(--c-tomato);
+    color: var(--c-ink);
+  }
+  header.mine {
+    background: var(--c-you);
+    color: var(--c-ink);
+  }
+  .kicker {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  h2 {
+    font-size: var(--fs-hero);
+    font-stretch: 115%;
+    line-height: 0.95;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .tag {
+    padding: 5px 12px;
+    border: 2px solid var(--c-ink);
+    border-radius: 16px;
+    background: var(--c-white);
+    color: var(--c-ink);
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+  .sub {
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .body {
+    padding: 22px 16px 0;
+  }
+  .skat {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 14px 16px;
+  }
+  .skat span {
+    display: block;
+    margin-bottom: 8px;
+    font-size: var(--fs-sm);
+    font-weight: 800;
+  }
+  .cards {
+    display: flex;
+    gap: 6px;
+  }
+  .totals {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 0 0;
+    padding: 0 4px;
+    list-style: none;
+  }
+  .totals li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .disc {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .disc :global(.disc) {
+    color: transparent;
+  }
+  .disc b {
+    position: absolute;
+    font-size: var(--fs-md);
+    font-weight: 900;
+    color: var(--c-ink);
+  }
+  .disc :global(.disc.ink + b) {
+    color: var(--c-white);
+  }
+  .disc.hit :global(.disc) {
+    box-shadow: 0 0 0 4px var(--c-tomato);
+  }
+  .who {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .who.strong {
+    font-weight: 800;
+  }
+  footer {
+    padding: 16px;
+    text-align: center;
+  }
+  @media (max-width: 600px) {
+    .scrim {
+      padding: 0;
+      place-items: stretch;
+    }
+    .sheet {
+      width: 100%;
+      max-height: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    header {
+      padding-top: calc(env(safe-area-inset-top) + 20px);
+    }
+    footer {
+      margin-top: auto;
+      padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+    }
+  }
+</style>
