@@ -1,18 +1,12 @@
-# Example deployment behind a reverse proxy; see README "Deployment" for all variables.
 services:
   skat:
-    image: ghcr.io/OWNER/skat:latest
+    image: ghcr.io/Tarow/skatclub:latest
     restart: unless-stopped
     ports:
-      - '127.0.0.1:3210:3210'
+      - '3210:3210'
     volumes:
-      - skat-data:/data
+      - ./data:/data:U
     environment:
-      PUBLIC_URL: https://skat.example.org
-      TRUST_PROXY: '1'
       ADMIN_USERNAME: admin
       ADMIN_PASSWORD: change-me
       ADMIN_EMAIL: admin@example.org
-
-volumes:
-  skat-data:
