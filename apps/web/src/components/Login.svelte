@@ -21,7 +21,14 @@
   onMount(() => {
     api<AuthConfig>('/api/auth/config')
       .then((c) => (cfg = c))
-      .catch(() => (cfg = { registrationEnabled: false, passwordLoginEnabled: true, oidc: { enabled: false, providerName: '' } }));
+      .catch(
+        () =>
+          (cfg = {
+            registrationEnabled: false,
+            passwordLoginEnabled: true,
+            oidc: { enabled: false, providerName: '' },
+          }),
+      );
   });
 
   const canRegister = $derived(!!cfg?.registrationEnabled && cfg.passwordLoginEnabled);
@@ -41,7 +48,10 @@
     busy = true;
     error = null;
     try {
-      await api(mode === 'login' ? '/api/login' : '/api/register', mode === 'login' ? { username, password } : { username, email, password });
+      await api(
+        mode === 'login' ? '/api/login' : '/api/register',
+        mode === 'login' ? { username, password } : { username, email, password },
+      );
       onLogin();
     } catch (err) {
       error = (err as Error).message;
@@ -94,8 +104,7 @@
           options={[
             { value: 'login', label: 'Anmelden' },
             { value: 'register', label: 'Registrieren' },
-          ]}
-        />
+          ]} />
       {:else}
         <h2 class="title">Anmelden</h2>
       {/if}
@@ -103,7 +112,9 @@
       {#if provider}
         <a class="oidc" href="/api/auth/oidc/start"><KeyIcon />Mit {provider} anmelden</a>
         {#if cfg.passwordLoginEnabled}
-          <div class="or"><span></span>{mode === 'login' ? 'oder mit Benutzername' : 'oder neues Konto'}<span></span></div>
+          <div class="or">
+            <span></span>{mode === 'login' ? 'oder mit Benutzername' : 'oder neues Konto'}<span></span>
+          </div>
         {/if}
       {/if}
       {#if cfg.passwordLoginEnabled}
@@ -129,8 +140,7 @@
         minlength="2"
         maxlength="24"
         aria-invalid={!!error}
-        aria-describedby={error ? 'login-error' : undefined}
-      />
+        aria-describedby={error ? 'login-error' : undefined} />
       {#if error}<span class="field-error" id="login-error" role="alert">{error}</span>{/if}
     </label>
     {#if mode === 'register'}
@@ -150,16 +160,22 @@
           bind:value={password}
           autocomplete={mode === 'login' ? 'current-password' : 'new-password'}
           required
-          minlength={mode === 'register' ? 8 : undefined}
-        />
-        <button type="button" class="show" aria-pressed={show} onclick={() => (show = !show)}>{show ? 'verbergen' : 'zeigen'}</button>
+          minlength={mode === 'register' ? 8 : undefined} />
+        <button type="button" class="show" aria-pressed={show} onclick={() => (show = !show)}>
+          {show ? 'verbergen' : 'zeigen'}
+        </button>
       </span>
       {#if mode === 'register'}<span class="field-hint">Mindestens 8 Zeichen</span>{/if}
     </label>
     {#if mode === 'register'}
       <label class="field">
         <span class="field-label">Passwort wiederholen</span>
-        <input type={show ? 'text' : 'password'} bind:value={repeat} autocomplete="new-password" required aria-invalid={mismatch} />
+        <input
+          type={show ? 'text' : 'password'}
+          bind:value={repeat}
+          autocomplete="new-password"
+          required
+          aria-invalid={mismatch} />
         {#if mismatch}<span class="field-error">Die Passwörter sind nicht gleich.</span>{/if}
       </label>
     {/if}
@@ -291,7 +307,7 @@
   .or span {
     flex: 1;
     height: 1.5px;
-    background: #cfccc2;
+    background: var(--c-switch-off);
   }
   .pw {
     position: relative;

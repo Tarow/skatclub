@@ -21,7 +21,7 @@ import {
 import { nameSql } from './auth.ts';
 import { type DB, tx } from './db.ts';
 
-export interface Member {
+interface Member {
   userId: number;
   name: string;
   seatOrder: number;
@@ -106,13 +106,14 @@ export class Table {
       const players = [h.vh_id, h.mh_id, h.hh_id];
       const deltas: Record<number, number> = {};
       for (const d of deltaStmt.all(h.id) as { user_id: number; delta: number }[]) deltas[d.user_id] = d.delta;
+      const result = JSON.parse(h.result_json) as HandResult;
       this.scores.push({
         handNo: h.hand_no,
         dealer: h.dealer_id,
         players,
         bock: h.bock > 1,
-        summary: this.summarize(JSON.parse(h.result_json), players),
-        result: JSON.parse(h.result_json),
+        summary: this.summarize(result, players),
+        result,
         deltas,
       });
     }
@@ -121,10 +122,10 @@ export class Table {
   nameOf(userId: number): string {
     return (
       this.members.find((m) => m.userId === userId)?.name ??
-      (this.db.prepare(`SELECT ${nameSql('u')} AS username FROM users u WHERE u.id = ?`).get(userId) as
-        | { username: string }
-        | undefined)
-        ?.username ??
+      (
+        this.db.prepare(`SELECT ${nameSql('u')} AS username FROM users u WHERE u.id = ?`).get(userId) as
+          { username: string } | undefined
+      )?.username ??
       '?'
     );
   }
@@ -237,9 +238,11 @@ export class Table {
       // next active member after the previous dealer in seat order, even if that dealer has left
       const prevOrder =
         this.members.find((m) => m.userId === this.dealerId)?.seatOrder ??
-        (this.db
-          .prepare('SELECT seat_order FROM table_members WHERE table_id = ? AND user_id = ?')
-          .get(this.id, this.dealerId) as { seat_order: number } | undefined)?.seat_order ??
+        (
+          this.db
+            .prepare('SELECT seat_order FROM table_members WHERE table_id = ? AND user_id = ?')
+            .get(this.id, this.dealerId) as { seat_order: number } | undefined
+        )?.seat_order ??
         0;
       const after = active.findIndex((m) => m.seatOrder > prevOrder);
       dealerIdx = after === -1 ? 0 : after;
@@ -346,7 +349,13 @@ export class Table {
       );
       cur.players.forEach((uid, seat) => {
         const role =
-          r.kind === 'passed' ? 'passed' : r.kind === 'ramsch' ? 'ramsch' : seat === g!.declarer ? 'declarer' : 'defender';
+          r.kind === 'passed'
+            ? 'passed'
+            : r.kind === 'ramsch'
+              ? 'ramsch'
+              : seat === g!.declarer
+                ? 'declarer'
+                : 'defender';
         ins.run(handId, uid, seat, role, seatPoints[seat]!, seatTricks[seat]!, deltas[uid] ?? 0);
       });
       for (const uid of cur.sittingOut) ins.run(handId, uid, null, 'out', null, null, 0);
@@ -404,7 +413,12 @@ export class Table {
       name: this.name,
       hostId: this.hostId,
       settings: this.settings,
-      members: this.members.map((m) => ({ userId: m.userId, name: m.name, online: online.has(m.userId), active: m.active })),
+      members: this.members.map((m) => ({
+        userId: m.userId,
+        name: m.name,
+        online: online.has(m.userId),
+        active: m.active,
+      })),
       status: !cur ? 'waiting' : paused ? 'paused' : 'playing',
       handNo: this.handNo,
       dealer: cur?.dealerId ?? null,
@@ -425,6 +439,7 @@ export class Table {
     return {
       id: this.id,
       name: this.name,
+      hostId: this.hostId,
       hostName: this.nameOf(this.hostId),
       members: this.members.length,
       seats: this.members.map((m) => ({ userId: m.userId, name: m.name })),
@@ -445,14 +460,15 @@ export class TableManager {
   }
 
   create(hostId: number, hostName: string, name: string, settings: TableSettings): Table {
-    const res = this.db
-      .prepare(
-        'INSERT INTO tables (name, host_id, settings_json, scoring_mode, created_at) VALUES (?, ?, ?, ?, ?)',
-      )
-      .run(name, hostId, JSON.stringify(settings), settings.scoringMode, Date.now());
-    const row = this.db.prepare('SELECT * FROM tables WHERE id = ?').get(res.lastInsertRowid) as unknown as TableRow;
-    const t = new Table(this.db, row);
-    t.join(hostId, hostName);
+    const t = tx(this.db, () => {
+      const res = this.db
+        .prepare('INSERT INTO tables (name, host_id, settings_json, scoring_mode, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(name, hostId, JSON.stringify(settings), settings.scoringMode, Date.now());
+      const row = this.db.prepare('SELECT * FROM tables WHERE id = ?').get(res.lastInsertRowid) as unknown as TableRow;
+      const table = new Table(this.db, row);
+      table.join(hostId, hostName);
+      return table;
+    });
     this.tables.set(t.id, t);
     return t;
   }
@@ -472,8 +488,7 @@ export class TableManager {
   /** re-reads a user's shown name into loaded tables after a rename or deletion */
   refreshName(userId: number): Table[] {
     const row = this.db.prepare(`SELECT ${nameSql('u')} AS name FROM users u WHERE u.id = ?`).get(userId) as
-      | { name: string }
-      | undefined;
+      { name: string } | undefined;
     if (!row) return [];
     const changed: Table[] = [];
     for (const t of this.tables.values())

@@ -36,9 +36,9 @@
   class:collect={collecting}
   class:reduced={settings.motionOff}
   style="--lift-at:{arrive}ms; --collect-at:{arrive + TRICK_PAUSE_MS}ms; --cx:{to[0]}; --cy:{to[1]}"
+  role="group"
   aria-label="Stich"
-  aria-live="polite"
->
+  aria-live="polite">
   {#if waitingForMe}
     <div class="slot bottom" aria-hidden="true"><span></span><b>Du</b></div>
   {/if}
@@ -48,8 +48,7 @@
       class="tc {place}"
       class:win={winner === tc.seat}
       style="--tilt:{TILT[place]}deg; z-index:{i + 1}"
-      in:flyIn={{ from: FROM[place] }}
-    >
+      in:flyIn={{ from: FROM[place] }}>
       <div class="face"><PlayingCard card={tc.card} /></div>
       <span class="bar" style="background:{TONE_VAR[m.seatToneOf(tc.seat)]}"></span>
     </div>

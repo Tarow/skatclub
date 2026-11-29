@@ -1,6 +1,9 @@
 import type { Action, ClientMessage, ServerMessage, TableView } from '@skat/engine';
 import { toasts } from './toast.svelte';
 
+const WS_UNAUTHORIZED = 4001;
+const WS_FORBIDDEN_ORIGIN = 4003;
+
 class TableSocket {
   table = $state<TableView | null>(null);
   connected = $state(false);
@@ -32,9 +35,17 @@ class TableSocket {
       } else if (m.type === 'error') toasts.push('error', m.message);
       else if (m.type === 'notice') toasts.push('info', m.message, 8000);
     };
-    ws.onclose = () => {
+    ws.onclose = (e) => {
       this.connected = false;
-      if (this.ws === ws && this.tableId !== null) this.retry = setTimeout(() => this.connect(), 1000);
+      if (this.ws !== ws) return;
+      if (e.code === WS_UNAUTHORIZED) {
+        // the session ended (logout elsewhere, password change, expiry): reload into the login screen
+        this.close();
+        location.reload();
+      } else if (e.code === WS_FORBIDDEN_ORIGIN) {
+        this.close();
+        toasts.push('error', 'Verbindung abgelehnt: falsche Adresse');
+      } else if (this.tableId !== null) this.retry = setTimeout(() => this.connect(), 1000);
     };
   }
 

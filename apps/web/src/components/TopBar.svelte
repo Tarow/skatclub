@@ -1,9 +1,19 @@
 <script lang="ts" module>
   export const NAV_LINKS = [
-    { href: '#/', label: 'Tische', short: 'Tische', match: (r: string) => r === '' || r === '#/' || r.startsWith('#/new') || r.startsWith('#/table') },
+    {
+      href: '#/',
+      label: 'Tische',
+      short: 'Tische',
+      match: (r: string) => r === '' || r === '#/' || r.startsWith('#/new') || r.startsWith('#/table'),
+    },
     { href: '#/stats', label: 'Statistik', short: 'Statistik', match: (r: string) => r.startsWith('#/stats') },
     { href: '#/deck', label: 'Karten', short: 'Karten', match: (r: string) => r.startsWith('#/deck') },
-    { href: '#/settings', label: 'Einstellungen', short: 'Einstell.', match: (r: string) => /^#\/(settings|account|admin)/.test(r) },
+    {
+      href: '#/settings',
+      label: 'Einstellungen',
+      short: 'Einstell.',
+      match: (r: string) => /^#\/(settings|account|admin)/.test(r),
+    },
   ];
 </script>
 

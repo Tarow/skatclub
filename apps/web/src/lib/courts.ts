@@ -37,13 +37,68 @@ function build(base: CourtFigure, per: Partial4): Record<Suit, CourtFigure> {
   };
 }
 
-const frenchKing: CourtFigure = { head: 'crown', hair: 'curls', hairColor: INK, beard: 'full', collar: 'ermine', item: 'scepter', held: 'none', secondary: BLUE, split: false, sign: 'none' };
-const frenchQueen: CourtFigure = { head: 'coronet', hair: 'long', hairColor: GOLD, beard: 'none', collar: 'square', item: 'none', held: 'flower', secondary: BLUE, split: false, sign: 'none' };
-const frenchJack: CourtFigure = { head: 'cap', hair: 'short', hairColor: BROWN, beard: 'none', collar: 'ruff', item: 'halberd', held: 'none', secondary: GOLD, split: false, sign: 'none' };
+const frenchKing: CourtFigure = {
+  head: 'crown',
+  hair: 'curls',
+  hairColor: INK,
+  beard: 'full',
+  collar: 'ermine',
+  item: 'scepter',
+  held: 'none',
+  secondary: BLUE,
+  split: false,
+  sign: 'none',
+};
+const frenchQueen: CourtFigure = {
+  head: 'coronet',
+  hair: 'long',
+  hairColor: GOLD,
+  beard: 'none',
+  collar: 'square',
+  item: 'none',
+  held: 'flower',
+  secondary: BLUE,
+  split: false,
+  sign: 'none',
+};
+const frenchJack: CourtFigure = {
+  head: 'cap',
+  hair: 'short',
+  hairColor: BROWN,
+  beard: 'none',
+  collar: 'ruff',
+  item: 'halberd',
+  held: 'none',
+  secondary: GOLD,
+  split: false,
+  sign: 'none',
+};
 
 const germanKing: CourtFigure = { ...frenchKing, head: 'crown-arched' };
-const germanOber: CourtFigure = { head: 'plume-hat', hair: 'short', hairColor: BROWN, beard: 'pointed', collar: 'ruff', item: 'none', held: 'none', secondary: BLUE, split: true, sign: 'high' };
-const germanUnter: CourtFigure = { head: 'beret', hair: 'short', hairColor: GOLD, beard: 'none', collar: 'ruff', item: 'halberd', held: 'none', secondary: GOLD, split: true, sign: 'low' };
+const germanOber: CourtFigure = {
+  head: 'plume-hat',
+  hair: 'short',
+  hairColor: BROWN,
+  beard: 'pointed',
+  collar: 'ruff',
+  item: 'none',
+  held: 'none',
+  secondary: BLUE,
+  split: true,
+  sign: 'high',
+};
+const germanUnter: CourtFigure = {
+  head: 'beret',
+  hair: 'short',
+  hairColor: GOLD,
+  beard: 'none',
+  collar: 'ruff',
+  item: 'halberd',
+  held: 'none',
+  secondary: GOLD,
+  split: true,
+  sign: 'low',
+};
 
 export const COURTS: Record<DeckId, Record<CourtRank, Record<Suit, CourtFigure>>> = {
   french: {

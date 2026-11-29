@@ -5,7 +5,7 @@
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
-  import { contractName, type TableModel } from './model';
+  import { contractName, matadorText, type TableModel } from './model';
   import ResultBreakdown from './ResultBreakdown.svelte';
 
   let { m }: { m: TableModel } = $props();
@@ -32,21 +32,27 @@
     if (iAmDeclarer) return no;
     return `${no} · ${r.won ? 'ihr habt verloren' : 'ihr habt gewonnen'}`;
   });
-  const listed = $derived(
-    row ? Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })) : [],
-  );
+  const listed = $derived(row ? Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })) : []);
   const totals = $derived(t.members.map((x) => ({ x, v: t.totals[x.userId] ?? 0, d: row?.deltas[x.userId] })));
 </script>
 
 <div class="scrim" transition:fade={{ duration: motion(240) }}>
-  <article class="sheet" data-testid="result" in:fly={{ y: 24, duration: motion(360), delay: motion(120) }} aria-labelledby="result-title">
+  <div
+    class="sheet"
+    data-testid="result"
+    in:fly={{ y: 24, duration: motion(360), delay: motion(120) }}
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="result-title"
+    tabindex="-1"
+    {@attach (el) => el.focus()}>
     <header class={tone}>
       <p class="kicker">{kicker}</p>
       <h2 id="result-title" class="display">{headline}</h2>
       {#if r.kind === 'game'}
         <div class="tags">
           <span class="tag">{contractName(r.game, r.announcements)}</span>
-          {#if r.game.kind !== 'null'}<span class="tag">{r.matadors > 0 ? 'mit' : 'ohne'} {Math.abs(r.matadors)}</span>{/if}
+          {#if r.game.kind !== 'null'}<span class="tag">{matadorText(r.matadors)}</span>{/if}
         </div>
       {:else if r.kind === 'passed'}
         <p class="sub">Alle haben gepasst. Es wird neu gegeben.</p>
@@ -62,26 +68,34 @@
         <div class="panel skat">
           <div>
             <span>Im Skat</span>
-            <div class="cards">{#each h.reveal.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}</div>
+            <div class="cards">
+              {#each h.reveal.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
+            </div>
           </div>
           {#if h.reveal.discarded}
             <div>
               <span>Gedrückt</span>
-              <div class="cards">{#each h.reveal.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}</div>
+              <div class="cards">
+                {#each h.reveal.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
+              </div>
             </div>
           {/if}
         </div>
       {/if}
 
       <ul class="totals" aria-label="Stand auf der Liste">
-        <li class="totals-head" aria-hidden="true"><strong>Stand auf der Liste</strong><span>nach Spiel {t.handNo}</span></li>
+        <li class="totals-head" aria-hidden="true">
+          <strong>Stand auf der Liste</strong><span>nach Spiel {t.handNo}</span>
+        </li>
         {#each totals as { x, v, d } (x.userId)}
           <li>
             <span class="disc" class:hit={d !== undefined}>
               <Disc name={x.name} tone={m.toneOf(x.userId)} size={50} out={!t.players.includes(x.userId) && !d} />
               <b>{v}</b>
             </span>
-            <span class="who" class:strong={d !== undefined}>{x.userId === m.me.id ? 'Du' : x.name}{d !== undefined ? ` ${d}` : ''}</span>
+            <span class="who" class:strong={d !== undefined}>
+              {x.userId === m.me.id ? 'Du' : x.name}{d !== undefined ? ` ${d}` : ''}
+            </span>
           </li>
         {/each}
       </ul>
@@ -89,12 +103,14 @@
 
     <footer>
       {#if m.myMember}
-        <Button variant="primary" size="lg" block onclick={() => socket.send({ type: 'nextHand' })}>Nächstes Spiel</Button>
+        <Button variant="primary" size="lg" block onclick={() => socket.send({ type: 'nextHand' })}>
+          Nächstes Spiel
+        </Button>
       {:else}
         <p class="sub">Die Runde startet das nächste Spiel.</p>
       {/if}
     </footer>
-  </article>
+  </div>
 </div>
 
 <style>
@@ -105,7 +121,7 @@
     display: grid;
     place-items: center;
     padding: var(--sp-4);
-    background: rgb(20 22 31 / 0.55);
+    background: var(--c-scrim);
     overflow: auto;
   }
   .sheet {

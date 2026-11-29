@@ -21,8 +21,7 @@
       onDone={(a) => {
         open = false;
         onDone(a);
-      }}
-    />
+      }} />
   {/if}
   {#snippet footer()}
     <Button onclick={() => (open = false)}>Abbrechen</Button>

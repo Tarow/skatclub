@@ -41,16 +41,22 @@
   }
 </script>
 
-<div class="hand" bind:clientWidth={width} aria-label="Deine Karten" style="--cw:{cw}px; grid-template-columns:{cols}">
+<div
+  class="hand"
+  bind:clientWidth={width}
+  role="group"
+  aria-label="Deine Karten"
+  style="--cw:{cw}px; grid-template-columns:{cols}">
   {#each cards as c, i (c)}
-    <div class="slot" in:fly={{ y: 60, duration: motion(420), delay: motion(Math.min(i, 11) * 45), easing: cubicOut, opacity: 0 }}>
+    <div
+      class="slot"
+      in:fly={{ y: 60, duration: motion(420), delay: motion(Math.min(i, 11) * 45), easing: cubicOut, opacity: 0 }}>
       <PlayingCard
         card={c}
         playable={!choosing && playing && h.legal.includes(c) && selected !== c}
         selected={choosing ? discard.includes(c) : selected === c}
         off={playing && !h.legal.includes(c)}
-        onclick={() => click(c)}
-      />
+        onclick={() => click(c)} />
     </div>
   {/each}
 </div>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { type Account, type AuthConfig, type Me, ago, api, takeHashFlags } from '../lib/api';
-  import { toasts } from '../lib/toast.svelte';
+  import { reportError, toasts } from '../lib/toast.svelte';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import Disc from './Disc.svelte';
@@ -25,9 +25,9 @@
 
   onMount(async () => {
     const flags = takeHashFlags();
-    cfg = await api<AuthConfig>('/api/auth/config');
-    if (flags.linked) toasts.push('success', `${cfg.oidc.providerName} verknüpft`);
     if (flags.authError) toasts.push('error', flags.authError, 7000);
+    cfg = await api<AuthConfig>('/api/auth/config').catch(reportError);
+    if (cfg && flags.linked) toasts.push('success', `${cfg.oidc.providerName} verknüpft`);
   });
 
   const provider = $derived(cfg?.oidc.providerName ?? 'SSO');
@@ -84,7 +84,9 @@
             {#if cfg?.oidc.enabled}<span class="field-hint">Darüber wird dein {provider}-Konto zugeordnet.</span>{/if}
           </label>
           {#if profileDirty}
-            <Button type="submit" variant="primary" size="sm" disabled={savingName || !name.trim() || !email.trim()}>Sichern</Button>
+            <Button type="submit" variant="primary" size="sm" disabled={savingName || !name.trim() || !email.trim()}>
+              Sichern
+            </Button>
           {/if}
         </form>
       </div>
@@ -99,7 +101,9 @@
               <div>
                 <strong>Passwort</strong>
                 <span>
-                  {me.hasPassword ? `gesetzt · ${me.passwordChangedAt ? `${ago(me.passwordChangedAt)} geändert` : 'Einmal-Passwort'}` : 'nicht gesetzt'}
+                  {me.hasPassword
+                    ? `gesetzt · ${me.passwordChangedAt ? `${ago(me.passwordChangedAt)} geändert` : 'Einmal-Passwort'}`
+                    : 'nicht gesetzt'}
                 </span>
               </div>
               <Button size="sm" onclick={() => (pwOpen = true)}>{me.hasPassword ? 'Ändern' : 'Setzen'}</Button>
@@ -111,14 +115,22 @@
                 <KeyIcon size={20} />
                 <div>
                   <strong>{provider}</strong>
-                  <span>{me.oidc.linked ? `verknüpft${me.oidc.email ? ` · ${me.oidc.email}` : ''}` : 'nicht verknüpft'}</span>
+                  <span>
+                    {me.oidc.linked ? `verknüpft${me.oidc.email ? ` · ${me.oidc.email}` : ''}` : 'nicht verknüpft'}
+                  </span>
                   {#if me.oidc.linked && (onlyOidc || !cfg.passwordLoginEnabled)}
-                    <span class="why">Dein einziger Anmeldeweg.{cfg.passwordLoginEnabled ? ' Setz erst ein Passwort.' : ''}</span>
+                    <span class="why">
+                      Dein einziger Anmeldeweg.{cfg.passwordLoginEnabled ? ' Setz erst ein Passwort.' : ''}
+                    </span>
                   {/if}
                 </div>
               </div>
               {#if me.oidc.linked}
-                <Button size="sm" variant={onlyOidc || !cfg.passwordLoginEnabled ? 'dashed' : 'secondary'} disabled={onlyOidc || !cfg.passwordLoginEnabled} onclick={() => (unlinkOpen = true)}>
+                <Button
+                  size="sm"
+                  variant={onlyOidc || !cfg.passwordLoginEnabled ? 'dashed' : 'secondary'}
+                  disabled={onlyOidc || !cfg.passwordLoginEnabled}
+                  onclick={() => (unlinkOpen = true)}>
                   Trennen
                 </Button>
               {:else}
@@ -128,7 +140,9 @@
           {/if}
         </div>
         {#if cfg.oidc.enabled}
-          <p class="note">Du brauchst mindestens einen Anmeldeweg. {provider} wird über deine E-Mail-Adresse zugeordnet.</p>
+          <p class="note">
+            Du brauchst mindestens einen Anmeldeweg. {provider} wird über deine E-Mail-Adresse zugeordnet.
+          </p>
         {/if}
       {/if}
       <Button onclick={onLogout}>Abmelden</Button>
@@ -142,11 +156,12 @@
   onDone={(a) => {
     onChange(a);
     toasts.push('success', 'Passwort gesichert');
-  }}
-/>
+  }} />
 
 <Dialog bind:open={unlinkOpen} title="{provider} trennen?">
-  <p class="confirm">Danach meldest du dich nur noch mit Benutzername und Passwort an. Verknüpfen kannst du jederzeit wieder.</p>
+  <p class="confirm">
+    Danach meldest du dich nur noch mit Benutzername und Passwort an. Verknüpfen kannst du jederzeit wieder.
+  </p>
   {#snippet footer()}
     <Button onclick={() => (unlinkOpen = false)}>Abbrechen</Button>
     <Button variant="primary" onclick={unlink}>Trennen</Button>

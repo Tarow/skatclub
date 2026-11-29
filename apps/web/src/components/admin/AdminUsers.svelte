@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { type Account, type AdminAuth, type Me, ago, api } from '../../lib/api';
-  import { toasts } from '../../lib/toast.svelte';
+  import { copyText, reportError, toasts } from '../../lib/toast.svelte';
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
@@ -34,7 +34,11 @@
   const since = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric' });
 
   onMount(async () => {
-    [users, auth] = await Promise.all([api<Account[]>('/api/admin/users'), api<AdminAuth>('/api/admin/auth')]);
+    const loaded = await Promise.all([api<Account[]>('/api/admin/users'), api<AdminAuth>('/api/admin/auth')]).catch(
+      reportError,
+    );
+    if (!loaded) return;
+    [users, auth] = loaded;
     if (window.matchMedia('(min-width: 1001px)').matches) select(users.find((u) => u.id === me.id) ?? users[0]);
   });
   $effect(() => onCount(users.length));
@@ -117,7 +121,10 @@
   async function resetPassword() {
     if (!selected) return;
     try {
-      const r = await api<{ user: Account; oneTimePassword: string }>(`/api/admin/users/${selected.id}/reset-password`, {});
+      const r = await api<{ user: Account; oneTimePassword: string }>(
+        `/api/admin/users/${selected.id}/reset-password`,
+        {},
+      );
       replace(r.user);
       otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
       otpOpen = true;
@@ -138,11 +145,6 @@
     } catch (err) {
       toasts.push('error', (err as Error).message);
     }
-  }
-
-  async function copy(text: string) {
-    await navigator.clipboard.writeText(text);
-    toasts.push('success', 'Kopiert');
   }
 </script>
 
@@ -168,15 +170,16 @@
 
   <div class="split">
     <div class="panel list" role="group" aria-label="Konten">
-      <div class="row headrow" aria-hidden="true"><span>Konto</span><span>Rolle · Status</span><span>Anmeldung</span></div>
+      <div class="row headrow" aria-hidden="true">
+        <span>Konto</span><span>Rolle · Status</span><span>Anmeldung</span>
+      </div>
       {#each filtered as u (u.id)}
         <button
           type="button"
           class="row"
           class:sel={u.id === selectedId}
           aria-current={u.id === selectedId ? 'true' : undefined}
-          onclick={() => select(u)}
-        >
+          onclick={() => select(u)}>
           <span class="who">
             <Disc name={u.displayName} tone={u.id === me.id ? 'you' : 'white'} size={38} />
             <span>
@@ -208,7 +211,9 @@
           <Disc name={selected.displayName} tone={selected.id === me.id ? 'you' : 'white'} size={64} />
           <div>
             <strong>{selected.displayName}</strong>
-            <small>@{selected.username} · seit {since.format(selected.createdAt)} · zuletzt {ago(selected.lastLoginAt)}</small>
+            <small>
+              @{selected.username} · seit {since.format(selected.createdAt)} · zuletzt {ago(selected.lastLoginAt)}
+            </small>
           </div>
         </div>
         <label class="field">
@@ -222,7 +227,11 @@
         <div class="field">
           <span class="field-label">Rolle</span>
           {#if roleLocked}
-            <p class="locked">{selected.isAdmin ? 'Admin' : 'Mitglied'} · {selected.isEnvAdmin ? 'kommt aus der Server-Konfiguration' : 'deine eigene Rolle änderst du nicht selbst'}</p>
+            <p class="locked">
+              {selected.isAdmin ? 'Admin' : 'Mitglied'} · {selected.isEnvAdmin
+                ? 'kommt aus der Server-Konfiguration'
+                : 'deine eigene Rolle änderst du nicht selbst'}
+            </p>
           {:else}
             <Segmented
               bind:value={editRole}
@@ -230,8 +239,7 @@
               options={[
                 { value: 'member', label: 'Mitglied' },
                 { value: 'admin', label: 'Admin' },
-              ]}
-            />
+              ]} />
             {#if auth?.oidcAdminClaim && selected.oidc.linked}
               <span class="field-hint">Bei der nächsten Anmeldung über {provider} setzt die Gruppe die Rolle neu.</span>
             {/if}
@@ -243,10 +251,18 @@
             <div class="way">
               <div>
                 <strong>Passwort</strong>
-                <small>{selected.mustChangePassword ? 'Einmal-Passwort · noch nicht geändert' : selected.hasPassword ? 'gesetzt' : 'nicht gesetzt'}</small>
+                <small>
+                  {selected.mustChangePassword
+                    ? 'Einmal-Passwort · noch nicht geändert'
+                    : selected.hasPassword
+                      ? 'gesetzt'
+                      : 'nicht gesetzt'}
+                </small>
               </div>
               {#if !selected.isEnvAdmin}
-                <Button size="sm" onclick={resetPassword}>{selected.hasPassword ? 'Zurücksetzen' : 'Einmal-Passwort'}</Button>
+                <Button size="sm" onclick={resetPassword}>
+                  {selected.hasPassword ? 'Zurücksetzen' : 'Einmal-Passwort'}
+                </Button>
               {/if}
             </div>
             {#if oidcShown || selected.oidc.linked}
@@ -271,7 +287,9 @@
         {#if selected.id !== me.id && !selected.isEnvAdmin}
           <button type="button" class="danger" onclick={() => (deleteOpen = true)}>Konto löschen</button>
         {/if}
-        <Button variant="primary" block disabled={!dirty || saving || !editName.trim()} onclick={save}>Änderungen sichern</Button>
+        <Button variant="primary" block disabled={!dirty || saving || !editName.trim()} onclick={save}>
+          Änderungen sichern
+        </Button>
       </section>
     {/if}
   </div>
@@ -285,7 +303,13 @@
     </label>
     <label class="field">
       <span class="field-label">Benutzername</span>
-      <input bind:value={newUsername} required minlength="2" maxlength="24" pattern={'[\\p{L}\\p{N}_.\\-]+'} autocomplete="off" />
+      <input
+        bind:value={newUsername}
+        required
+        minlength="2"
+        maxlength="24"
+        pattern={'[\\p{L}\\p{N}_.\\-]+'}
+        autocomplete="off" />
       <span class="field-hint">Damit meldet sich {newName.trim() || 'die Person'} an. Buchstaben, Ziffern, _ . -</span>
     </label>
     <label class="field">
@@ -300,8 +324,7 @@
         options={[
           { value: 'member', label: 'Mitglied' },
           { value: 'admin', label: 'Admin' },
-        ]}
-      />
+        ]} />
     </div>
     <p class="note">
       {newName.trim() || 'Das neue Konto'} bekommt ein Einmal-Passwort.{oidcShown
@@ -318,7 +341,9 @@
 
 <Dialog bind:open={otpOpen} title="Einmal-Passwort">
   {#if otp}
-    <p class="note">Gib {otp.name} diese Zugangsdaten. Das Passwort wird nur jetzt angezeigt und muss beim ersten Anmelden ersetzt werden.</p>
+    <p class="note">
+      Gib {otp.name} diese Zugangsdaten. Das Passwort wird nur jetzt angezeigt und muss beim ersten Anmelden ersetzt werden.
+    </p>
     <dl class="otp">
       <dt>Benutzername</dt>
       <dd><code>{otp.username}</code></dd>
@@ -327,7 +352,7 @@
     </dl>
   {/if}
   {#snippet footer()}
-    <Button onclick={() => otp && copy(`${otp.username} / ${otp.password}`)}>Kopieren</Button>
+    <Button onclick={() => otp && copyText(`${otp.username} / ${otp.password}`, 'Kopiert')}>Kopieren</Button>
     <Button variant="primary" onclick={() => (otpOpen = false)}>Fertig</Button>
   {/snippet}
 </Dialog>
@@ -336,8 +361,8 @@
   {#if selected}
     <form id="delete-user" class="form" onsubmit={(e) => (e.preventDefault(), remove())}>
       <p class="note">
-        {selected.displayName} kann sich danach nicht mehr anmelden. Die Spiele bleiben in Liste und Statistik, dort steht dann
-        „{selected.displayName} (gelöscht)“. Das lässt sich nicht rückgängig machen.
+        {selected.displayName} kann sich danach nicht mehr anmelden. Die Spiele bleiben in Liste und Statistik, dort steht
+        dann „{selected.displayName} (gelöscht)“. Das lässt sich nicht rückgängig machen.
       </p>
       <label class="field">
         <span class="field-label">Zum Bestätigen „{selected.username}“ eingeben</span>
@@ -347,7 +372,9 @@
   {/if}
   {#snippet footer()}
     <Button onclick={() => (deleteOpen = false)}>Abbrechen</Button>
-    <button type="submit" form="delete-user" class="danger" disabled={deleteConfirm !== selected?.username}>Endgültig löschen</button>
+    <button type="submit" form="delete-user" class="danger" disabled={deleteConfirm !== selected?.username}>
+      Endgültig löschen
+    </button>
   {/snippet}
 </Dialog>
 

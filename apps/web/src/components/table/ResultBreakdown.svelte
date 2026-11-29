@@ -2,6 +2,7 @@
   import type { HandResult } from '@skat/engine';
   import { gameName } from '../../lib/deck';
   import { settings } from '../../lib/settings.svelte';
+  import { matadorText } from './model';
 
   let {
     r,
@@ -24,7 +25,9 @@
   <div class="listed">
     <dt>Auf die Liste</dt>
     <dd>
-      {#each listed as l (l.name)}<span class="chip tomato">{l.name} {l.delta}</span>{:else}<span class="none">nichts</span>{/each}
+      {#each listed as l (l.name)}<span class="chip tomato">{l.name} {l.delta}</span>{:else}<span class="none">
+          nichts
+        </span>{/each}
     </dd>
   </div>
 {/snippet}
@@ -33,23 +36,23 @@
   {@const isNull = r.game.kind === 'null'}
   {@const declShare = (r.declarerPoints / 120) * 100}
   <div class="points">
-  {#if !isNull}
-    <div class="score">
-      <div><strong>{r.declarerPoints}</strong><span>Augen {seatName(r.declarer)}</span></div>
-      <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
-      <div class="right"><strong class="def">{r.defenderPoints}</strong><span>Augen Gegner</span></div>
-    </div>
-    <div class="bar" role="img" aria-label="{r.declarerPoints} zu {r.defenderPoints} Augen, 61 zum Gewinnen">
-      <span class="decl" style="width:{declShare}%"></span><span class="mark"></span>
-    </div>
-    <p class="win">↑ 61 zum Gewinnen</p>
-  {:else}
-    <div class="score">
-      <div><strong>{r.declarerTricks}</strong><span>Stiche {seatName(r.declarer)}</span></div>
-      <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
-      <div class="right"><strong class="def">{r.won ? 'kein' : 'ein'}</strong><span>Stich ist erlaubt</span></div>
-    </div>
-  {/if}
+    {#if !isNull}
+      <div class="score">
+        <div><strong>{r.declarerPoints}</strong><span>Augen {seatName(r.declarer)}</span></div>
+        <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
+        <div class="right"><strong class="def">{r.defenderPoints}</strong><span>Augen Gegner</span></div>
+      </div>
+      <div class="bar" role="img" aria-label="{r.declarerPoints} zu {r.defenderPoints} Augen, 61 zum Gewinnen">
+        <span class="decl" style="width:{declShare}%"></span><span class="mark"></span>
+      </div>
+      <p class="win">↑ 61 zum Gewinnen</p>
+    {:else}
+      <div class="score">
+        <div><strong>{r.declarerTricks}</strong><span>Stiche {seatName(r.declarer)}</span></div>
+        <div class="value" class:mine><strong>{r.finalValue}</strong><span>Spielwert</span></div>
+        <div class="right"><strong class="def">{r.won ? 'kein' : 'ein'}</strong><span>Stich ist erlaubt</span></div>
+      </div>
+    {/if}
   </div>
 
   <dl class="panel lines">
@@ -57,14 +60,30 @@
       <dt>
         {gameName(r.game, settings.deck)}
         {#if isNull}{r.announcements.hand ? 'Hand' : ''} {r.announcements.ouvert ? 'Ouvert' : ''}
-        {:else}{r.baseValue} × {r.multiplier} ({r.matadors > 0 ? 'mit' : 'ohne'} {Math.abs(r.matadors)}, Spiel{r.announcements.hand ? ', Hand' : ''}{r.schneider ? ', Schneider' : ''}{r.schwarz ? ', Schwarz' : ''}{r.announcements.schneider ? ', angesagt' : ''}){/if}
+        {:else}{r.baseValue} × {r.multiplier} ({matadorText(r.matadors)}, Spiel{r.announcements.hand
+            ? ', Hand'
+            : ''}{r.schneider ? ', Schneider' : ''}{r.schwarz ? ', Schwarz' : ''}{r.announcements.schneider
+            ? ', angesagt'
+            : ''}){/if}
       </dt>
       <dd>{r.gameValue}</dd>
     </div>
-    <div><dt>Gereizt {r.bid} · überreizt</dt><dd>{yn(r.overbid)}</dd></div>
-    {#if !isNull}<div><dt>Schneider · Schwarz</dt><dd>{yn(r.schneider)} · {yn(r.schwarz)}</dd></div>{/if}
-    {#if r.kontra !== null}<div><dt>{r.re ? 'Kontra und Re' : 'Kontra'}</dt><dd>× {r.re ? 4 : 2}</dd></div>{/if}
-    {#if r.bock > 1}<div><dt>Bockrunde</dt><dd>× {r.bock}</dd></div>{/if}
+    <div>
+      <dt>Gereizt {r.bid} · überreizt</dt>
+      <dd>{yn(r.overbid)}</dd>
+    </div>
+    {#if !isNull}<div>
+        <dt>Schneider · Schwarz</dt>
+        <dd>{yn(r.schneider)} · {yn(r.schwarz)}</dd>
+      </div>{/if}
+    {#if r.kontra !== null}<div>
+        <dt>{r.re ? 'Kontra und Re' : 'Kontra'}</dt>
+        <dd>× {r.re ? 4 : 2}</dd>
+      </div>{/if}
+    {#if r.bock > 1}<div>
+        <dt>Bockrunde</dt>
+        <dd>× {r.bock}</dd>
+      </div>{/if}
     {@render list()}
   </dl>
 {:else if r.kind === 'ramsch'}
@@ -75,9 +94,18 @@
         <dd>{p} Augen · {r.tricks[i]} {r.tricks[i] === 1 ? 'Stich' : 'Stiche'}</dd>
       </div>
     {/each}
-    {#if r.durchmarsch !== null}<div><dt>Durchmarsch</dt><dd>{seatName(r.durchmarsch)}</dd></div>{/if}
-    {#if r.jungfrau}<div><dt>Jungfrau</dt><dd>× {r.jungfrau + 1}</dd></div>{/if}
-    {#if r.bock > 1}<div><dt>Bockrunde</dt><dd>× {r.bock}</dd></div>{/if}
+    {#if r.durchmarsch !== null}<div>
+        <dt>Durchmarsch</dt>
+        <dd>{seatName(r.durchmarsch)}</dd>
+      </div>{/if}
+    {#if r.jungfrau}<div>
+        <dt>Jungfrau</dt>
+        <dd>× {r.jungfrau + 1}</dd>
+      </div>{/if}
+    {#if r.bock > 1}<div>
+        <dt>Bockrunde</dt>
+        <dd>× {r.bock}</dd>
+      </div>{/if}
     {@render list()}
   </dl>
 {/if}

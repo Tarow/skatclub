@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import * as client from 'openid-client';
 import { z } from 'zod';
-import { USERNAME_RE } from './auth.ts';
+import { USERNAME_RE, usernameTaken } from './auth.ts';
+import { isEnvAdmin } from './config.ts';
 import type { Ctx } from './context.ts';
-import { oidcActive } from './settings.ts';
+import { oidcActive, storeSetting } from './settings.ts';
 
 const PENDING_MS = 10 * 60 * 1000;
 
@@ -21,7 +22,7 @@ class OidcError extends Error {
   }
 }
 
-export function discover(issuer: string, clientId: string, secret?: string) {
+function discover(issuer: string, clientId: string, secret?: string) {
   const url = new URL(issuer);
   return client.discovery(
     url,
@@ -33,7 +34,10 @@ export function discover(issuer: string, clientId: string, secret?: string) {
 }
 
 function sanitizeUsername(raw: string) {
-  const s = [...raw.normalize('NFC')].filter((ch) => USERNAME_RE.test(ch)).join('').slice(0, 20);
+  const s = [...raw.normalize('NFC')]
+    .filter((ch) => USERNAME_RE.test(ch))
+    .join('')
+    .slice(0, 20);
   return s.length >= 2 ? s : 'spieler';
 }
 
@@ -146,7 +150,9 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
       .prepare('SELECT id FROM users WHERE oidc_issuer = ? AND oidc_sub = ? AND deleted_at IS NULL')
       .get(issuer, sub) as { id: number } | undefined;
     const link = (id: number) =>
-      db.prepare('UPDATE users SET oidc_issuer = ?, oidc_sub = ?, oidc_email = ? WHERE id = ?').run(issuer, sub, email, id);
+      db
+        .prepare('UPDATE users SET oidc_issuer = ?, oidc_sub = ?, oidc_email = ? WHERE id = ?')
+        .run(issuer, sub, email, id);
 
     if (p.mode === 'link') {
       const owner = db.prepare('SELECT 1 FROM users WHERE id = ? AND deleted_at IS NULL').get(p.userId!);
@@ -177,10 +183,11 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
       if (!verifiedEmail) return fail('no_email');
       const claimedName = claims[env.oidcUsernameClaim];
       const base = sanitizeUsername(typeof claimedName === 'string' ? claimedName : verifiedEmail.split('@')[0]!);
-      const taken = db.prepare('SELECT 1 FROM users WHERE username = ?');
       let name = base;
-      for (let n = 2; taken.get(name); n++) name = `${base}_${n}`;
-      const displayName = [claims.name, claims.given_name, name].find((v) => typeof v === 'string' && v.trim()) as string;
+      for (let n = 2; usernameTaken(db, name); n++) name = `${base}_${n}`;
+      const displayName = [claims.name, claims.given_name, name].find(
+        (v) => typeof v === 'string' && v.trim(),
+      ) as string;
       const res = db
         .prepare(
           `INSERT INTO users (username, display_name, email, oidc_issuer, oidc_sub, oidc_email, created_at)
@@ -192,8 +199,7 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
 
     if (env.oidcAdminClaim && env.oidcAdminValue) {
       const row = db.prepare('SELECT username FROM users WHERE id = ?').get(id) as { username: string };
-      const isEnvAdmin = !!env.adminUsername && row.username.toLowerCase() === env.adminUsername.toLowerCase();
-      const isAdmin = isEnvAdmin || claimContains(claims[env.oidcAdminClaim], env.oidcAdminValue);
+      const isAdmin = isEnvAdmin(env, row.username) || claimContains(claims[env.oidcAdminClaim], env.oidcAdminValue);
       db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(isAdmin ? 1 : 0, id);
     }
     if (email) db.prepare('UPDATE users SET oidc_email = ? WHERE id = ?').run(email, id);
@@ -222,9 +228,7 @@ export function registerOidcRoutes(app: FastifyInstance, ctx: Ctx) {
     try {
       const cfg = await discover(issuer, clientId, b.data.clientSecret || s.oidcClientSecret.value || undefined);
       const testedAt = Date.now();
-      db.prepare(
-        'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-      ).run('oidcTestedAt', JSON.stringify(testedAt));
+      storeSetting(db, 'oidcTestedAt', testedAt);
       return { ok: true, issuer: cfg.serverMetadata().issuer, testedAt };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };

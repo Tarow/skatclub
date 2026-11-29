@@ -20,8 +20,7 @@
         options={[
           { value: 'french', label: 'Französisch' },
           { value: 'german', label: 'Deutsch' },
-        ]}
-      />
+        ]} />
     </div>
   </header>
 

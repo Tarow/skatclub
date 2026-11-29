@@ -159,6 +159,12 @@ input:focus-visible {
     transition-duration: 0ms !important;
   }
 }
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0ms !important;
+  transition-duration: 0ms !important;
+}
 
 /* toggle switch on a native checkbox: on = ink with a white knob on the right */
 input.switch {

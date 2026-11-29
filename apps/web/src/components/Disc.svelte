@@ -23,14 +23,9 @@
   } = $props();
 </script>
 
-<span
-  class="disc {tone}"
-  class:turn
-  class:winner
-  class:out
-  class:offline
-  style="--size:{size}px"
-  aria-hidden="true">{initial(name)}</span>
+<span class="disc {tone}" class:turn class:winner class:out class:offline style="--size:{size}px" aria-hidden="true">
+  {initial(name)}
+</span>
 
 <style>
   .disc {

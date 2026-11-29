@@ -21,7 +21,10 @@
     error = null;
     busy = true;
     try {
-      const { id } = await api<{ id: number }>('/api/tables', { name: name.trim() || `Tisch von ${me.displayName}`, settings });
+      const { id } = await api<{ id: number }>('/api/tables', {
+        name: name.trim() || `Tisch von ${me.displayName}`,
+        settings,
+      });
       location.hash = `#/table/${id}`;
     } catch (err) {
       error = (err as Error).message;
@@ -48,11 +51,11 @@
       <legend class="sr-only">Regeln</legend>
       <label class="opt">
         <span><strong>Ramsch</strong><small>wenn alle passen</small></span>
-        <input class="switch" type="checkbox" bind:checked={settings.ramsch} />
+        <input class="switch" type="checkbox" role="switch" bind:checked={settings.ramsch} />
       </label>
       <label class="opt">
         <span><strong>Bockrunden</strong><small>eine Runde mit doppelten Werten nach besonderen Spielen</small></span>
-        <input class="switch" type="checkbox" bind:checked={settings.bock} />
+        <input class="switch" type="checkbox" role="switch" bind:checked={settings.bock} />
       </label>
       {#if settings.bock}
         <div class="triggers" role="group" aria-label="Bockrunde nach">
@@ -69,7 +72,7 @@
       {/if}
       <label class="opt">
         <span><strong>Kontra & Re</strong><small>verdoppeln, vor der eigenen ersten Karte</small></span>
-        <input class="switch" type="checkbox" bind:checked={settings.kontra} />
+        <input class="switch" type="checkbox" role="switch" bind:checked={settings.kontra} />
       </label>
     </fieldset>
   </div>

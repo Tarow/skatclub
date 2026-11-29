@@ -9,7 +9,12 @@
 
 <div class="seg" role="radiogroup" aria-label={label} style="--h:{height}px; --n:{options.length}">
   {#each options as o (o.value)}
-    <button type="button" role="radio" aria-checked={value === o.value} class:on={value === o.value} onclick={() => (value = o.value)}>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={value === o.value}
+      class:on={value === o.value}
+      onclick={() => (value = o.value)}>
       {o.label}
     </button>
   {/each}

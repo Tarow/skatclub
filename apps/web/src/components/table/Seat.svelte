@@ -15,7 +15,11 @@
   const tricks = $derived(h.tricksWon[seat]);
   const kontra = $derived(h.kontra === seat ? 'sagt Kontra' : h.re && h.declarer === seat ? 'sagt Re' : null);
   const role = $derived(
-    h.phase === 'bidding' || h.declarer === null ? POSITION[seat] : h.declarer === seat ? 'Alleinspieler' : 'Gegenspieler',
+    h.phase === 'bidding' || h.declarer === null
+      ? POSITION[seat]
+      : h.declarer === seat
+        ? 'Alleinspieler'
+        : 'Gegenspieler',
   );
   const line = $derived.by(() => {
     if (m.offline(seat)) return 'offline';
@@ -25,7 +29,7 @@
   });
 </script>
 
-<div class="seat" aria-label="{name}, {line}{turn ? ', am Zug' : ''}">
+<div class="seat" role="group" aria-label="{name}, {line}{turn ? ', am Zug' : ''}">
   <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} offline={m.offline(seat)} />
   <span class="name">{name}</span>
   {#if kontra}

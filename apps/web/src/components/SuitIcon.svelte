@@ -9,7 +9,7 @@
     deck = 'french',
     size = '1em',
     color,
-    cut = 'var(--card-face, #fafaf7)',
+    cut,
     rotate = false,
   }: {
     suit: Suit;
@@ -18,7 +18,7 @@
     /** overrides the suit colour, e.g. for monochrome UI use */
     color?: string;
     /** colour for engraved details (German suits), usually the background behind the icon */
-    cut?: string;
+    cut: string;
     rotate?: boolean;
   } = $props();
 

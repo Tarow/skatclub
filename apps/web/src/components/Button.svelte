@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { HTMLButtonAttributes } from 'svelte/elements';
+  import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
   let {
     variant = 'secondary',
@@ -21,7 +21,7 @@
 </script>
 
 {#if href}
-  <a {href} class="btn {variant} {size}" class:block>{@render children()}</a>
+  <a {href} class="btn {variant} {size}" class:block {...rest as HTMLAnchorAttributes}>{@render children()}</a>
 {:else}
   <button type="button" class="btn {variant} {size}" class:block {...rest}>
     {@render children()}

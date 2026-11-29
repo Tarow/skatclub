@@ -1,10 +1,6 @@
-import { type Card, type Suit, rankOf, suitOf, SUITS } from './cards.ts';
+import { type Card, type Suit, rankOf, SUIT_NAMES, suitOf, SUITS } from './cards.ts';
 
-export type GameType =
-  | { kind: 'suit'; trump: Suit }
-  | { kind: 'grand' }
-  | { kind: 'null' }
-  | { kind: 'ramsch' };
+export type GameType = { kind: 'suit'; trump: Suit } | { kind: 'grand' } | { kind: 'null' } | { kind: 'ramsch' };
 
 export interface Announcements {
   hand: boolean;
@@ -118,7 +114,7 @@ export const BID_VALUES: readonly number[] = allGameValues();
 export function gameLabel(g: GameType): string {
   switch (g.kind) {
     case 'suit':
-      return { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' }[g.trump];
+      return SUIT_NAMES[g.trump];
     case 'grand':
       return 'Grand';
     case 'null':

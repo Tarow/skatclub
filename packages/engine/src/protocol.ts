@@ -47,6 +47,7 @@ export interface TableView {
 export interface TableSummary {
   id: number;
   name: string;
+  hostId: number;
   hostName: string;
   members: number;
   /** members in seat order */

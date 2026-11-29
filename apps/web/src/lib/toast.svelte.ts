@@ -1,4 +1,4 @@
-export interface Toast {
+interface Toast {
   id: number;
   kind: 'error' | 'info' | 'success';
   text: string;
@@ -20,3 +20,20 @@ class Toasts {
 }
 
 export const toasts = new Toasts();
+
+/** toasts a failed request; use as `.catch(reportError)` */
+export function reportError(e: unknown): null {
+  toasts.push('error', e instanceof Error ? e.message : String(e));
+  return null;
+}
+
+export async function copyText(text: string, success?: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    if (success) toasts.push('success', success);
+    return true;
+  } catch {
+    toasts.push('error', 'Kopieren hat nicht geklappt. Bitte von Hand markieren.');
+    return false;
+  }
+}

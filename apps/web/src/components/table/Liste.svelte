@@ -5,9 +5,10 @@
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import GameReport from './GameReport.svelte';
-  import { contractName, type TableModel } from './model';
+  import { contractName, matadorText, type TableModel } from './model';
 
-  let { m, handNo, oninvite, copied }: { m: TableModel; handNo: number | null; oninvite: () => void; copied: boolean } = $props();
+  let { m, handNo, oninvite, copied }: { m: TableModel; handNo: number | null; oninvite: () => void; copied: boolean } =
+    $props();
 
   const t = $derived(m.t);
   type Filter = 'all' | 'lost' | 'bock' | 'mine';
@@ -22,7 +23,8 @@
   // every member who ever appears on the sheet gets a column
   const columns = $derived.by(() => {
     const ids = t.members.map((x) => x.userId);
-    for (const row of t.scores) for (const id of [...row.players, ...Object.keys(row.deltas).map(Number)]) if (!ids.includes(id)) ids.push(id);
+    for (const row of t.scores)
+      for (const id of [...row.players, ...Object.keys(row.deltas).map(Number)]) if (!ids.includes(id)) ids.push(id);
     return ids;
   });
   const declarerOf = (row: ScoreRow) => (row.result.kind === 'game' ? row.players[row.result.declarer]! : null);
@@ -47,14 +49,22 @@
   function describe(row: ScoreRow) {
     const r = row.result;
     const others = (ex: number | null) => row.players.filter((p) => p !== ex).map((p) => m.nameOf(p));
-    if (r.kind === 'passed') return { who: null, title: 'Eingepasst', meta: 'alle haben gepasst', ann: '–', value: '–', res: '' };
+    if (r.kind === 'passed')
+      return { who: null, title: 'Eingepasst', meta: 'alle haben gepasst', ann: '–', value: '–', res: '' };
     if (r.kind === 'ramsch') {
       const losers = r.losers.map((s) => m.nameOf(row.players[s]));
-      return { who: null, title: 'Ramsch', meta: `${losers.join(' & ')} verliert mit ${r.points[r.losers[0]!]} Augen`, ann: r.durchmarsch !== null ? 'Durchmarsch' : '–', value: r.loss, res: 'verloren' };
+      return {
+        who: null,
+        title: 'Ramsch',
+        meta: `${losers.join(' & ')} verliert mit ${r.points[r.losers[0]!]} Augen`,
+        ann: r.durchmarsch !== null ? 'Durchmarsch' : '–',
+        value: r.loss,
+        res: 'verloren',
+      };
     }
     const d = row.players[r.declarer]!;
     const ann = [r.kontra !== null && 'Kontra', r.re && 'Re', r.overbid && 'überreizt'].filter(Boolean).join(' · ');
-    const mat = r.game.kind === 'null' ? '' : ` ${r.matadors > 0 ? 'mit' : 'ohne'} ${Math.abs(r.matadors)}`;
+    const mat = r.game.kind === 'null' ? '' : ` ${matadorText(r.matadors)}`;
     return {
       who: d,
       title: `${m.nameOf(d)} · ${contractName(r.game, r.announcements)}${mat}`,
@@ -70,12 +80,11 @@
       if (r.kind === 'game') return !r.won && row.players[r.declarer] === id;
       return r.kind === 'ramsch' && r.losers.some((s) => row.players[s] === id);
     }).length;
-  const running = $derived(!!m.h && m.h.phase !== 'done');
   function role(id: number, active: boolean, online: boolean) {
     const parts: string[] = [];
-    if (running && t.dealer === id) parts.push('gibt');
-    if (running && t.players.includes(id)) parts.push('spielt');
-    if (!parts.length) parts.push(!active ? 'macht Pause' : running ? 'schaut zu' : 'bereit');
+    if (m.running && t.dealer === id) parts.push('gibt');
+    if (m.running && t.players.includes(id)) parts.push('spielt');
+    if (!parts.length) parts.push(!active ? 'macht Pause' : m.running ? 'schaut zu' : 'bereit');
     else if (!active) parts.push('danach Pause');
     if (!online) parts.push('offline');
     return parts.join(', ');
@@ -86,7 +95,9 @@
   {#if id === null}
     <span class="ini ramsch" style="--s:{size}px">R</span>
   {:else}
-    <span class="ini" class:ink={m.toneOf(id) === 'ink'} style="--s:{size}px; background:{TONE_VAR[m.toneOf(id)]}">{initial(m.nameOf(id))}</span>
+    <span class="ini" class:ink={m.toneOf(id) === 'ink'} style="--s:{size}px; background:{TONE_VAR[m.toneOf(id)]}">
+      {initial(m.nameOf(id))}
+    </span>
   {/if}
 {/snippet}
 
@@ -106,14 +117,20 @@
         <li>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
           <strong>{t.totals[id] ?? 0}</strong>
-          <span>{id === m.me.id ? `${m.nameOf(id)} (du)` : m.nameOf(id)}<span class="lost-n">{` · ${losses(id)} verloren`}</span></span>
+          <span>
+            {id === m.me.id ? `${m.nameOf(id)} (du)` : m.nameOf(id)}<span class="lost-n">
+              {` · ${losses(id)} verloren`}
+            </span>
+          </span>
         </li>
       {/each}
     </ul>
 
     <div class="filters" role="radiogroup" aria-label="Filter">
       {#each FILTERS as f (f.id)}
-        <button role="radio" aria-checked={filter === f.id} class:on={filter === f.id} onclick={() => (filter = f.id)}>{f.label}</button>
+        <button role="radio" aria-checked={filter === f.id} class:on={filter === f.id} onclick={() => (filter = f.id)}>
+          {f.label}
+        </button>
       {/each}
     </div>
 
@@ -130,7 +147,11 @@
           </a>
         </li>
       {:else}
-        <li class="empty">{t.scores.length ? 'Kein Spiel passt zu diesem Filter.' : 'Nach dem ersten Spiel stehen hier alle Spiele der Runde.'}</li>
+        <li class="empty">
+          {t.scores.length
+            ? 'Kein Spiel passt zu diesem Filter.'
+            : 'Nach dem ersten Spiel stehen hier alle Spiele der Runde.'}
+        </li>
       {/each}
     </ol>
 
@@ -146,12 +167,16 @@
         <tbody>
           {#each rows as row (row.handNo)}
             {@const d = describe(row)}
-            <tr class:sel={shown?.handNo === row.handNo} onclick={() => (location.hash = `#/table/${t.id}/liste/${row.handNo}`)}>
+            <tr
+              class:sel={shown?.handNo === row.handNo}
+              onclick={() => (location.hash = `#/table/${t.id}/liste/${row.handNo}`)}>
               <td class="n">{row.handNo}</td>
               <td>
                 <a class="game" href="#/table/{t.id}/liste/{row.handNo}">
                   {@render ini(d.who, 30)}
-                  <span><strong>{d.title}</strong><small>{m.nameOf(row.dealer)} gibt{row.bock ? ' · Bock' : ''}</small></span>
+                  <span>
+                    <strong>{d.title}</strong><small>{m.nameOf(row.dealer)} gibt{row.bock ? ' · Bock' : ''}</small>
+                  </span>
                 </a>
               </td>
               <td class="ann">{d.ann}</td>
@@ -181,7 +206,11 @@
           <li>
             <a href="#/stats/{x.userId}" class="p">
               <Disc name={x.name} tone={m.toneOf(x.userId)} size={36} offline={!x.online} />
-              <span class="txt"><strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong><small>{role(x.userId, x.active, x.online)}</small></span>
+              <span class="txt">
+                <strong>{x.name}{x.userId === m.me.id ? ' (du)' : ''}</strong><small>
+                  {role(x.userId, x.active, x.online)}
+                </small>
+              </span>
               {#if x.userId === t.hostId}<span class="chip">Gastgeber</span>{/if}
             </a>
           </li>
@@ -194,7 +223,7 @@
             {m.myMember.active ? 'Pause machen' : 'Wieder mitspielen'}
           </Button>
         {/if}
-        {#if m.isHost && running}
+        {#if m.isHost && m.running}
           <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>Neu geben</Button>
         {/if}
         <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</Button>

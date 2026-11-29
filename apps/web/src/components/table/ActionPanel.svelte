@@ -16,7 +16,7 @@
   import { socket } from '../../lib/socket.svelte';
   import Button from '../Button.svelte';
   import SuitIcon from '../SuitIcon.svelte';
-  import type { TableModel } from './model';
+  import { matadorText, type TableModel } from './model';
 
   let {
     m,
@@ -63,7 +63,7 @@
     const extra = ouvert ? 5 : schwarz ? 4 : schneider ? 2 : 0;
     const levels = n + 1 + (isHand ? 1 : 0) + extra;
     const base = game.kind === 'grand' ? GRAND_BASE : BASE_VALUE[game.trump];
-    const parts = [`${mat > 0 ? 'mit' : 'ohne'} ${n}`, `Spiel ${n + 1}`, isHand && 'Hand', extra && 'Ansagen'].filter(Boolean);
+    const parts = [matadorText(mat), `Spiel ${n + 1}`, isHand && 'Hand', extra && 'Ansagen'].filter(Boolean);
     return { text: `${parts.join(' · ')} · ${base} × ${levels}`, value: base * levels };
   });
   const enough = $derived(!preview || preview.value >= h.bid);
@@ -90,7 +90,9 @@
   const history = $derived(
     h.bidLog
       .slice(-3)
-      .map((e) => (e.action.type === 'bid' ? `${e.action.value}` : e.action.type === 'hold' ? '✓' : `${m.seatName(e.seat)} passt`))
+      .map((e) =>
+        e.action.type === 'bid' ? `${e.action.value}` : e.action.type === 'hold' ? '✓' : `${m.seatName(e.seat)} passt`,
+      )
       .join(' · '),
   );
   const actor = $derived(h.toAct === null ? '' : `${m.seatName(h.toAct)} ist dran`);
@@ -103,13 +105,17 @@
   </div>
 {/snippet}
 
-<div class="panel-body" aria-live="polite">
+<div class="panel-body">
   {#if m.you === null}
     <p class="note">
       Du schaust zu{m.myMember?.active ? ' und spielst in einer der nächsten Runden mit.' : ' und machst gerade Pause.'}
     </p>
   {:else if h.canRe && !reDismissed}
-    <div class="msg"><span class="dot" aria-hidden="true"></span><strong>{m.seatName(h.kontra ?? 0)} sagt Kontra. Das Spiel zählt doppelt.</strong></div>
+    <div class="msg">
+      <span class="dot" aria-hidden="true"></span><strong>
+        {m.seatName(h.kontra ?? 0)} sagt Kontra. Das Spiel zählt doppelt.
+      </strong>
+    </div>
     <p class="note">Mit Re verdoppelst du noch einmal. Das geht, bis du deine erste Karte spielst.</p>
     <div class="row re">
       <Button size="lg" onclick={() => (reDismissed = true)}>Ohne Re weiter</Button>
@@ -142,13 +148,17 @@
       {/if}
       <div class="row">
         <Button size="lg" onclick={() => socket.act({ type: 'pass' })}>Passe</Button>
-        <Button size="lg" variant="you" onclick={() => socket.act({ type: 'bid', value: nextBids[0]! })}>{nextBids[0]} sagen</Button>
+        <Button size="lg" variant="you" onclick={() => socket.act({ type: 'bid', value: nextBids[0]! })}>
+          {nextBids[0]} sagen
+        </Button>
       </div>
     {/if}
   {:else if h.phase === 'skat'}
     {#if m.myTurn}
       <strong class="title">Skat aufnehmen oder Hand spielen?</strong>
-      <p class="note">Bei Hand spielst du ohne Skat. Das zählt eine Stufe mehr, und du darfst Schneider, Schwarz und Ouvert ansagen.</p>
+      <p class="note">
+        Bei Hand spielst du ohne Skat. Das zählt eine Stufe mehr, und du darfst Schneider, Schwarz und Ouvert ansagen.
+      </p>
       <div class="row narrow">
         <Button size="lg" onclick={() => socket.act({ type: 'playHand' })}>Hand spielen</Button>
         <Button size="lg" variant="primary" onclick={() => socket.act({ type: 'takeSkat' })}>Skat aufnehmen</Button>
@@ -162,12 +172,21 @@
     {:else if needsDiscard && !pressed}
       <strong class="title desk">Zwei Karten drücken</strong>
       {#if h.skat}
-        <p class="info">Im Skat waren <b>{cardName(h.skat[0]!, settings.deck)}</b> und <b>{cardName(h.skat[1]!, settings.deck)}</b>. Wähle zwei Karten zum Drücken.</p>
+        <p class="info">
+          Im Skat waren <b>{cardName(h.skat[0]!, settings.deck)}</b> und <b>{cardName(h.skat[1]!, settings.deck)}</b>.
+          Wähle zwei Karten zum Drücken.
+        </p>
       {/if}
-      {@render head(`${discard.length} von 2 gewählt`, true, discard.length === 2 ? `${tap.verb} zum Tauschen` : `${tap.imperative} zwei Karten an`)}
+      {@render head(
+        `${discard.length} von 2 gewählt`,
+        true,
+        discard.length === 2 ? `${tap.verb} zum Tauschen` : `${tap.imperative} zwei Karten an`,
+      )}
       <div class="row">
         <Button size="lg" disabled={!discard.length} onclick={() => (discard = [])}>Zurücklegen</Button>
-        <Button size="lg" variant="primary" disabled={discard.length !== 2} onclick={() => (pressed = true)}>Drücken & weiter</Button>
+        <Button size="lg" variant="primary" disabled={discard.length !== 2} onclick={() => (pressed = true)}>
+          Drücken & weiter
+        </Button>
       </div>
     {:else}
       <div class="title-row">
@@ -181,7 +200,13 @@
           {@const on = same(game, o.game)}
           <button role="radio" aria-checked={on} class="game" class:on onclick={() => (game = o.game)}>
             <span class="gname">
-              {#if o.game.kind === 'suit'}<span class="g"><SuitIcon suit={o.game.trump} deck={settings.deckId} size="100%" cut={on ? 'var(--c-you)' : 'var(--c-white)'} /></span>{/if}
+              {#if o.game.kind === 'suit'}<span class="g">
+                  <SuitIcon
+                    suit={o.game.trump}
+                    deck={settings.deckId}
+                    size="100%"
+                    cut={on ? 'var(--c-you)' : 'var(--c-white)'} />
+                </span>{/if}
               {gameName(o.game, settings.deck)}
             </span>
             <span class="base">{o.game.kind === 'null' ? nullVal : on ? `Grundwert ${o.base}` : o.base}</span>
@@ -199,7 +224,11 @@
         {/if}
         <span class="ann static" class:on={isHand}>{isHand ? 'Hand' : 'Hand · nur ohne Skat'}</span>
         <label class="ann" class:on={ouvert} class:off={game.kind !== 'null' && !isHand}>
-          <input type="checkbox" class="sr-only" bind:checked={ouvert} disabled={game.kind !== 'null' && !isHand} />Ouvert
+          <input
+            type="checkbox"
+            class="sr-only"
+            bind:checked={ouvert}
+            disabled={game.kind !== 'null' && !isHand} />Ouvert
         </label>
       </div>
       {#if preview}
@@ -208,7 +237,9 @@
           <strong>{preview.value} <small class:bad={!enough}>{enough ? `≥ ${h.bid} ✓` : `< ${h.bid}`}</small></strong>
         </div>
       {/if}
-      <Button size="lg" variant="primary" block disabled={!ready} onclick={declare}>{gameName(game, settings.deck)} ansagen</Button>
+      <Button size="lg" variant="primary" block disabled={!ready} onclick={declare}>
+        {gameName(game, settings.deck)} ansagen
+      </Button>
     {/if}
   {:else if h.phase === 'playing'}
     {@render head(m.myTurn ? 'Du bist dran' : actor, m.myTurn, m.myTurn ? followHint : `Stich ${m.trickNo} / 10`)}
@@ -217,10 +248,16 @@
         <Button size="lg" onclick={() => socket.act({ type: 'kontra' })}>Kontra</Button>
       {:else}
         <!-- desktop shows the last trick in its own panel -->
-        <span class="last-btn"><Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>Letzter Stich</Button></span>
+        <span class="last-btn">
+          <Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>Letzter Stich</Button>
+        </span>
       {/if}
       {#if m.myTurn}
-        <Button size="lg" variant="primary" disabled={!selected} onclick={() => selected && socket.act({ type: 'play', card: selected })}>
+        <Button
+          size="lg"
+          variant="primary"
+          disabled={!selected}
+          onclick={() => selected && socket.act({ type: 'play', card: selected })}>
           {selected ? `${cardName(selected, settings.deck)} spielen` : 'Karte wählen'}
         </Button>
       {/if}

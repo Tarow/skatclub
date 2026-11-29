@@ -4,13 +4,19 @@
   import { toasts } from '../lib/toast.svelte';
 </script>
 
-<div class="toaster" aria-live="polite">
+<div class="toaster">
   {#each toasts.items as t (t.id)}
-    <div class="toast {t.kind}" role={t.kind === 'error' ? 'alert' : 'status'} in:fly={{ y: -12, duration: motion(220) }} out:fly={{ y: -8, duration: motion(160) }}>
+    <div
+      class="toast {t.kind}"
+      role={t.kind === 'error' ? 'alert' : 'status'}
+      in:fly={{ y: -12, duration: motion(220) }}
+      out:fly={{ y: -8, duration: motion(160) }}>
       <span class="dot" aria-hidden="true"></span>
       <span class="text">{t.text}</span>
       <button aria-label="Schließen" onclick={() => toasts.dismiss(t.id)}>
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
       </button>
     </div>
   {/each}

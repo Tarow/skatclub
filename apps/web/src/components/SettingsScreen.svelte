@@ -5,6 +5,7 @@
   import { DECKS, type DeckId } from '../lib/deck';
   import { tap } from '../lib/pointer';
   import { settings } from '../lib/settings.svelte';
+  import { reportError } from '../lib/toast.svelte';
   import Button from './Button.svelte';
   import Disc from './Disc.svelte';
   import PlayingCard from './PlayingCard.svelte';
@@ -17,9 +18,9 @@
   let adminSummary = $state<string | null>(null);
 
   onMount(async () => {
-    cfg = await api<AuthConfig>('/api/auth/config');
-    if (!me.isAdmin) return;
-    const users = await api<Account[]>('/api/admin/users').catch(() => null);
+    cfg = await api<AuthConfig>('/api/auth/config').catch(reportError);
+    if (!cfg || !me.isAdmin) return;
+    const users = await api<Account[]>('/api/admin/users').catch(reportError);
     if (!users) return;
     adminSummary = [
       `${users.length} ${users.length === 1 ? 'Konto' : 'Konten'}`,
@@ -49,7 +50,13 @@
       <div class="decks">
         {#each Object.values(DECKS) as d (d.id)}
           <label class="deck" class:on={settings.deckId === d.id}>
-            <input type="radio" class="sr-only" name="deck" value={d.id} checked={settings.deckId === d.id} onchange={() => settings.set({ deck: d.id })} />
+            <input
+              type="radio"
+              class="sr-only"
+              name="deck"
+              value={d.id}
+              checked={settings.deckId === d.id}
+              onchange={() => settings.set({ deck: d.id })} />
             <span class="fan" aria-hidden="true">
               {#each preview as c, i (c)}
                 <span class="slot" style="--i:{i}"><PlayingCard card={c} deck={d.id} size="xs" /></span>
@@ -75,14 +82,24 @@
               <strong>Reduzierte Bewegung</strong>
               <small>Karten blenden ein statt zu fliegen. Folgt sonst dem System.</small>
             </span>
-            <input class="switch" type="checkbox" role="switch" checked={settings.reducedMotion} onchange={(e) => settings.set({ reducedMotion: e.currentTarget.checked })} />
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              checked={settings.reducedMotion}
+              onchange={(e) => settings.set({ reducedMotion: e.currentTarget.checked })} />
           </label>
           <label class="opt">
             <span>
               <strong>Karte mit {tap.double} spielen</strong>
               <small>Aus: {tap.once} wählt, Knopf spielt.</small>
             </span>
-            <input class="switch" type="checkbox" role="switch" checked={settings.doubleTap} onchange={(e) => settings.set({ doubleTap: e.currentTarget.checked })} />
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              checked={settings.doubleTap}
+              onchange={(e) => settings.set({ doubleTap: e.currentTarget.checked })} />
           </label>
         </div>
       </section>

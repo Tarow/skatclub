@@ -5,7 +5,7 @@
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import Disc from './Disc.svelte';
-  import TableCard from './TableCard.svelte';
+  import TableCard, { type Chip } from './TableCard.svelte';
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
@@ -45,11 +45,11 @@
 
   function meta(t: TableSummary) {
     if (t.status === 'playing') return [`Spiel ${t.handNo}`, ...rules(t.settings)].join(' · ');
-    if (seated(t)) return `${t.hostName === me.displayName ? 'Du lädst' : `${t.hostName} lädt`} ein · ${presence(t)}`;
+    if (seated(t)) return `${t.hostId === me.id ? 'Du lädst' : `${t.hostName} lädt`} ein · ${presence(t)}`;
     return free(t) ? `${presence(t)} · ${plural(free(t))}` : presence(t);
   }
 
-  function card(t: TableSummary) {
+  function card(t: TableSummary): { chip: Chip; action: string; variant: 'you' | 'primary' | 'secondary' } {
     const mine = seated(t);
     if (t.status === 'waiting')
       return mine
@@ -71,7 +71,9 @@
 <section class="lobby">
   <header>
     <h1 class="display">Tische</h1>
-    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.displayName}"><Disc name={me.displayName} tone="you" size={44} /></a>
+    <a class="me" href="#/stats" aria-label="Deine Statistik, {me.displayName}">
+      <Disc name={me.displayName} tone="you" size={44} />
+    </a>
     <div class="desk-actions">
       <Button onclick={() => (codeOpen = true)}>Mit Code beitreten</Button>
       <Button variant="primary" onclick={() => (location.hash = '#/new')}>Tisch eröffnen</Button>
@@ -79,27 +81,31 @@
   </header>
 
   {#if tables === null}
-    <div class="grid" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="grid" aria-busy="true">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
   {:else if tables.length === 0}
     <div class="empty on-cobalt">
       <h2>Noch kein Tisch offen</h2>
       <p>Eröffne einen Tisch und teile den Link mit deiner Runde. Ab drei Leuten geht es los.</p>
     </div>
   {:else}
-    {#each groups as g (g.title)}
-      <section class="group" aria-labelledby="g-{g.title}">
-        <h2 id="g-{g.title}">{g.title} <span>{g.list.length} · {g.hint}</span></h2>
+    {#each groups as g, i (g.title)}
+      <section class="group" aria-labelledby="group-{i}">
+        <h2 id="group-{i}">{g.title} <span>{g.list.length} · {g.hint}</span></h2>
         <div class="grid">
           {#each g.list as t (t.id)}
             {@const c = card(t)}
             <TableCard
               name={t.name}
               meta={meta(t)}
-              chip={c.chip as 'turn' | 'running' | 'waiting'}
+              chip={c.chip}
               seats={t.seats.map((s) => ({ name: s.name, you: s.userId === me.id }))}
               free={free(t)}
               action={c.action}
-              variant={c.variant as 'you' | 'primary' | 'secondary'}
+              variant={c.variant}
               href="#/table/{t.id}" />
           {/each}
         </div>

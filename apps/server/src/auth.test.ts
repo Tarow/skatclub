@@ -90,26 +90,37 @@ describe('admin user management', () => {
   afterAll(() => s.app.close());
 
   it('creates an invited user whose one-time password forces a password change', async () => {
-    const created = await s.call('POST', '/api/admin/users', admin, { displayName: 'Uschi', username: 'uschi_k', email: 'uschi_k@club.test' });
+    const created = await s.call('POST', '/api/admin/users', admin, {
+      displayName: 'Uschi',
+      username: 'uschi_k',
+      email: 'uschi_k@club.test',
+    });
     expect(created.status).toBe(200);
     expect(created.body.user).toMatchObject({ username: 'uschi_k', mustChangePassword: true, isAdmin: false });
-    expect((await s.call('POST', '/api/admin/users', admin, { displayName: 'X', username: 'USCHI_K', email: 'x@club.test' })).status).toBe(409);
+    expect(
+      (await s.call('POST', '/api/admin/users', admin, { displayName: 'X', username: 'USCHI_K', email: 'x@club.test' }))
+        .status,
+    ).toBe(409);
 
     const uschi = (await s.login('uschi_k', created.body.oneTimePassword)).cookie;
     expect((await s.call('GET', '/api/me', uschi)).body.mustChangePassword).toBe(true);
     expect((await s.call('GET', '/api/tables', uschi)).status).toBe(403);
     expect((await s.call('POST', '/api/account/password', uschi, { next: 'meins-123' })).status).toBe(200);
     expect((await s.call('GET', '/api/tables', uschi)).status).toBe(200);
-    expect((await s.call('POST', '/api/account/password', uschi, { current: 'wrong', next: 'x-12345678' })).status).toBe(
-      403,
-    );
+    expect(
+      (await s.call('POST', '/api/account/password', uschi, { current: 'wrong', next: 'x-12345678' })).status,
+    ).toBe(403);
 
     const list = (await s.call('GET', '/api/admin/users', admin)).body as { username: string; lastLoginAt: number }[];
     expect(list.find((u) => u.username === 'uschi_k')!.lastLoginAt).toBeGreaterThan(0);
   });
 
   it('rejects non-admins', async () => {
-    const created = await s.call('POST', '/api/admin/users', admin, { displayName: 'Bernd', username: 'bernd', email: 'bernd@club.test' });
+    const created = await s.call('POST', '/api/admin/users', admin, {
+      displayName: 'Bernd',
+      username: 'bernd',
+      email: 'bernd@club.test',
+    });
     const bernd = (await s.login('bernd', created.body.oneTimePassword)).cookie;
     await s.call('POST', '/api/account/password', bernd, { next: 'bernd-123' });
     expect((await s.call('GET', '/api/admin/users', bernd)).status).toBe(403);
@@ -125,7 +136,11 @@ describe('admin user management', () => {
   });
 
   it('promotes, resets and soft-deletes users while keeping their history name', async () => {
-    const created = await s.call('POST', '/api/admin/users', admin, { displayName: 'Heinz', username: 'heinz_w', email: 'heinz_w@club.test' });
+    const created = await s.call('POST', '/api/admin/users', admin, {
+      displayName: 'Heinz',
+      username: 'heinz_w',
+      email: 'heinz_w@club.test',
+    });
     const id = created.body.user.id as number;
     let heinz = (await s.login('heinz_w', created.body.oneTimePassword)).cookie;
     await s.call('POST', '/api/account/password', heinz, { next: 'heinz-123' });
@@ -152,12 +167,23 @@ describe('admin user management', () => {
     const users = (await s.call('GET', '/api/admin/users', admin)).body as { id: number }[];
     expect(users.some((u) => u.id === id)).toBe(false);
     // the username is free again
-    expect((await s.call('POST', '/api/admin/users', admin, { displayName: 'H2', username: 'heinz_w', email: 'heinz_w@club.test' })).status).toBe(200);
+    expect(
+      (
+        await s.call('POST', '/api/admin/users', admin, {
+          displayName: 'H2',
+          username: 'heinz_w',
+          email: 'heinz_w@club.test',
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it('stores UI settings but refuses env-controlled ones', async () => {
     expect((await s.call('PUT', '/api/admin/auth', admin, { registrationEnabled: true })).status).toBe(409);
-    const r = await s.call('PUT', '/api/admin/auth', admin, { oidcProviderName: 'Authelia', oidcClientSecret: 'geheim' });
+    const r = await s.call('PUT', '/api/admin/auth', admin, {
+      oidcProviderName: 'Authelia',
+      oidcClientSecret: 'geheim',
+    });
     expect(r.status).toBe(200);
     expect(r.body.oidcProviderName).toEqual({ value: 'Authelia', source: 'db' });
     expect(r.body.registrationEnabled).toEqual({ value: false, source: 'env' });
@@ -213,7 +239,13 @@ describe('OIDC', () => {
   });
 
   it('rejects unknown users while auto-create is off, creates them once it is on', async () => {
-    const anna = { sub: 'anna-1', preferred_username: 'anna_s', name: 'Anna', email: 'anna@club.test', email_verified: true };
+    const anna = {
+      sub: 'anna-1',
+      preferred_username: 'anna_s',
+      name: 'Anna',
+      email: 'anna@club.test',
+      email_verified: true,
+    };
     const denied = await oidcFlow(anna);
     expect(denied.location).toBe('/#/?authError=no_account');
     expect(denied.cookie).toBe('');
@@ -256,7 +288,10 @@ describe('OIDC', () => {
     expect(first.location).toBe('/#/');
     expect((await s.call('GET', '/api/me', first.cookie)).body.id).toBe(miaId);
     // the unused one-time password is dropped, so the invitation can't be used by whoever knows it
-    expect((await s.call('GET', '/api/me', first.cookie)).body).toMatchObject({ mustChangePassword: false, hasPassword: false });
+    expect((await s.call('GET', '/api/me', first.cookie)).body).toMatchObject({
+      mustChangePassword: false,
+      hasPassword: false,
+    });
 
     // the provider-side address changes: still the same account through iss+sub
     const later = await oidcFlow({ sub: 'mia-1', email: 'mia@new.test', email_verified: true });

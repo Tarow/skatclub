@@ -60,15 +60,20 @@
     </ul>
 
     {#if rules.length}
-      <ul class="rules" aria-label="Regeln">{#each rules as r (r)}<li>{r}</li>{/each}</ul>
+      <ul class="rules" aria-label="Regeln">
+        {#each rules as r (r)}<li>{r}</li>{/each}
+      </ul>
     {/if}
 
     <div class="sheet">
       <p>
         {#if missing}
-          Es {missing === 1 ? 'fehlt noch eine Person' : `fehlen noch ${missing} Personen`}. Teile den Link mit deiner Runde.
+          Es {missing === 1 ? 'fehlt noch eine Person' : `fehlen noch ${missing} Personen`}. Teile den Link mit deiner
+          Runde.
         {:else if m.isHost}
-          {present.length > 3 ? 'Ab vier Spielern setzt der Geber jede Runde aus.' : 'Wer zuerst gibt, entscheidet das Los.'}
+          {present.length > 3
+            ? 'Ab vier Spielern setzt der Geber jede Runde aus.'
+            : 'Wer zuerst gibt, entscheidet das Los.'}
         {:else}
           {m.nameOf(t.hostId)} startet das Spiel.
         {/if}
@@ -80,7 +85,9 @@
           </Button>
         {/if}
         {#if m.isHost}
-          <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>Spiel starten</Button>
+          <Button variant="primary" size="lg" disabled={missing > 0} onclick={() => socket.send({ type: 'start' })}>
+            Spiel starten
+          </Button>
         {/if}
       </div>
       <button class="leave" onclick={() => socket.send({ type: 'leave' })}>Tisch verlassen</button>

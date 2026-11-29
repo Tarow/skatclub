@@ -32,7 +32,9 @@
           {/if}
         {/each}
       </div>
-      <span class="label">{discard.length ? `Gedrückt · ${sumPoints(discard)} Augen für dich` : 'Zwei Karten drücken'}</span>
+      <span class="label">
+        {discard.length ? `Gedrückt · ${sumPoints(discard)} Augen für dich` : 'Zwei Karten drücken'}
+      </span>
     </div>
   {:else if canTake}
     <button class="stack take" onclick={() => socket.act({ type: 'takeSkat' })}>

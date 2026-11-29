@@ -6,6 +6,7 @@
   import { motion } from '../../lib/cardMotion';
   import { initial, TONE_VAR } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
+  import { copyText } from '../../lib/toast.svelte';
   import Brand from '../Brand.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
@@ -20,7 +21,8 @@
   import TableCenter from './TableCenter.svelte';
   import WaitingRoom from './WaitingRoom.svelte';
 
-  let { me, tableId, view, handNo }: { me: Me; tableId: number; view: 'table' | 'liste'; handNo: number | null } = $props();
+  let { me, tableId, view, handNo }: { me: Me; tableId: number; view: 'table' | 'liste'; handNo: number | null } =
+    $props();
 
   $effect(() => socket.join(tableId));
   onDestroy(() => socket.close());
@@ -48,8 +50,8 @@
   const redealIn = $derived(t?.redealAt ? Math.max(0, Math.ceil((t.redealAt - now) / 1000)) : null);
 
   let copied = $state(false);
-  function invite() {
-    navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/table/${tableId}`);
+  async function invite() {
+    if (!(await copyText(`${location.origin}${location.pathname}#/table/${tableId}`))) return;
     copied = true;
     setTimeout(() => (copied = false), 1800);
   }
@@ -61,11 +63,14 @@
       ? (['bidding', 'playing', 'done'] as const)
       : (['bidding', 'skat', 'declaring', 'playing', 'done'] as const),
   );
-  const pressing = $derived(!!m && h?.phase === 'declaring' && h.skatTaken === true && h.declarer === m.you && !pressed);
+  const pressing = $derived(
+    !!m && h?.phase === 'declaring' && h.skatTaken === true && h.declarer === m.you && !pressed,
+  );
   // your own Ansage: the side column and the phone sheet need the room
   const announcing = $derived(!!m && h?.phase === 'declaring' && m.myTurn && !pressing);
   const stepNow = $derived(pressing ? 'skat' : h?.phase);
-  const phaseText = (p: (typeof phases)[number]) => (p === 'playing' && h?.phase === 'playing' && m ? `Stich ${m.trickNo} von 10` : PHASE_LABEL[p]);
+  const phaseText = (p: (typeof phases)[number]) =>
+    p === 'playing' && h?.phase === 'playing' && m ? `Stich ${m.trickNo} von 10` : PHASE_LABEL[p];
   const subtitle = $derived(
     h && t && m
       ? `Spiel ${m.gameNo} · ${h.phase === 'playing' ? `Stich ${m.trickNo} von 10` : pressing ? 'Drücken' : PHASE_LABEL[h.phase]}${t.currentBock ? ' · Bock' : ''}`
@@ -80,7 +85,9 @@
         {@const tone = m!.seatToneOf(c.seat)}
         <span>
           <PlayingCard card={c.card} size="sm" />
-          <b style="background:{TONE_VAR[tone]}" class:ink={tone === 'ink'}>{initial(m!.nameOf(m!.seatUser(c.seat)))}</b>
+          <b style="background:{TONE_VAR[tone]}" class:ink={tone === 'ink'}>
+            {initial(m!.nameOf(m!.seatUser(c.seat)))}
+          </b>
         </span>
       {/each}
     </div>
@@ -114,7 +121,8 @@
 
     {#if t.waitingFor.length}
       <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
-        {t.waitingFor.map(m.nameOf).join(', ')} {t.waitingFor.length > 1 ? 'sind' : 'ist'} offline.
+        {t.waitingFor.map(m.nameOf).join(', ')}
+        {t.waitingFor.length > 1 ? 'sind' : 'ist'} offline.
         {#if redealIn !== null}
           Ohne {t.waitingFor.length > 1 ? 'sie' : m.nameOf(t.waitingFor[0])} wird in {redealIn} s neu gegeben.
         {:else}
@@ -162,7 +170,9 @@
           <div class="chips">
             <span class="chip">gereizt {h.bid}</span>
             {#if t.currentBock}<span class="chip">Bockrunde</span>{/if}
-            <span class="chip" class:tomato={h.kontra !== null}>{h.kontra === null ? 'kein Kontra' : h.re ? 'Kontra · Re' : 'Kontra'}</span>
+            <span class="chip" class:tomato={h.kontra !== null}>
+              {h.kontra === null ? 'kein Kontra' : h.re ? 'Kontra · Re' : 'Kontra'}
+            </span>
           </div>
         </div>
       {/if}
@@ -171,12 +181,18 @@
       </div>
       {#if h.phase === 'playing' && h.lastTrick}
         <div class="panel last-card">
-          <div class="row"><strong>Letzter Stich</strong><span>{m.seatName(h.lastTrick.winner)} +{h.lastTrick.points}</span></div>
+          <div class="row">
+            <strong>Letzter Stich</strong><span>{m.seatName(h.lastTrick.winner)} +{h.lastTrick.points}</span>
+          </div>
           {@render trickCards()}
         </div>
       {/if}
       <a class="mini on-cobalt" href="#/table/{t.id}/liste">
-        <span class="row"><strong>Liste</strong><span>{t.bockRemaining > 0 ? `Bock noch ${t.bockRemaining}` : `${t.scores.length} Spiele`}</span></span>
+        <span class="row">
+          <strong>Liste</strong><span>
+            {t.bockRemaining > 0 ? `Bock noch ${t.bockRemaining}` : `${t.scores.length} Spiele`}
+          </span>
+        </span>
         <span class="totals">
           {#each t.members as x (x.userId)}
             <span><small>{x.userId === me.id ? 'Du' : x.name}</small><b>{t.totals[x.userId] ?? 0}</b></span>
@@ -205,7 +221,10 @@
 
 <Dialog bind:open={lastOpen} title="Letzter Stich">
   {#if h?.lastTrick && m}
-    <p class="last-note">{m.seatName(h.lastTrick.winner)} {h.lastTrick.winner === m.you ? 'hast' : 'hat'} ihn mit +{h.lastTrick.points} Augen bekommen.</p>
+    <p class="last-note">
+      {m.seatName(h.lastTrick.winner)}
+      {h.lastTrick.winner === m.you ? 'hast' : 'hat'} ihn mit +{h.lastTrick.points} Augen bekommen.
+    </p>
     {@render trickCards()}
   {/if}
 </Dialog>

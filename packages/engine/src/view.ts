@@ -73,8 +73,6 @@ export function handView(s: HandState, you: Seat | null): HandView {
     canRe: you !== null && canRe(s, you),
     ouvert: s.announcements.ouvert && s.phase === 'playing' && s.declarer !== null ? s.hands[s.declarer] : null,
     result: s.result,
-    reveal: done
-      ? { hands: s.initial.hands, skat: s.initial.skat, discarded: s.discarded, tricks: s.tricks }
-      : null,
+    reveal: done ? { hands: s.initial.hands, skat: s.initial.skat, discarded: s.discarded, tricks: s.tricks } : null,
   };
 }

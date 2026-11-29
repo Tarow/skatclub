@@ -3,11 +3,16 @@ import { z } from 'zod';
 import {
   SESSION_COOKIE,
   USERNAME_RE,
+  emailTaken,
   generateOneTimePassword,
   hashPassword,
+  setPassword,
+  usernameTaken,
   verifyPassword,
 } from './auth.ts';
+import { isEnvAdmin } from './config.ts';
 import type { Ctx } from './context.ts';
+import { uniqueViolation } from './db.ts';
 import { type SettingsPatch, SettingsError, oidcActive, updateAuthSettings } from './settings.ts';
 
 export const username = z.string().trim().min(2).max(24).regex(USERNAME_RE);
@@ -34,10 +39,8 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
   const { db, env } = ctx;
   const row = (id: number) =>
     db.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').get(id) as UserRow | undefined;
-  const isEnvAdmin = (r: UserRow) =>
-    !!env.adminUsername && r.username.toLowerCase() === env.adminUsername.toLowerCase();
-  const emailTaken = (address: string, exceptId?: number) =>
-    !!db.prepare('SELECT 1 FROM users WHERE email = ? AND id IS NOT ?').get(address, exceptId ?? null);
+  const envAdmin = (r: UserRow) => isEnvAdmin(env, r.username);
+  const USERNAME_TAKEN = { error: 'Diesen Benutzernamen gibt es schon' };
   const EMAIL_TAKEN = { error: 'Diese E-Mail-Adresse gibt es schon' };
   const adminCount = () =>
     (db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND deleted_at IS NULL').get() as { n: number }).n;
@@ -48,7 +51,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     displayName: r.display_name,
     email: r.email,
     isAdmin: !!r.is_admin,
-    isEnvAdmin: isEnvAdmin(r),
+    isEnvAdmin: envAdmin(r),
     mustChangePassword: !!r.must_change_password,
     hasPassword: r.password_hash !== null,
     passwordChangedAt: r.password_changed_at,
@@ -69,7 +72,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     const p = z.object({ displayName: displayName.optional(), email: email.optional() }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Ungültiger Anzeigename oder E-Mail-Adresse' });
     if (p.data.email !== undefined) {
-      if (emailTaken(p.data.email, u.id)) return reply.code(409).send(EMAIL_TAKEN);
+      if (emailTaken(db, p.data.email, u.id)) return reply.code(409).send(EMAIL_TAKEN);
       db.prepare('UPDATE users SET email = ? WHERE id = ?').run(p.data.email, u.id);
     }
     if (p.data.displayName !== undefined) {
@@ -87,9 +90,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     const r = row(u.id)!;
     if (r.password_hash && !r.must_change_password && !(await verifyPassword(p.data.current ?? '', r.password_hash)))
       return reply.code(403).send({ error: 'Aktuelles Passwort stimmt nicht' });
-    db.prepare(
-      'UPDATE users SET password_hash = ?, password_changed_at = ?, must_change_password = 0 WHERE id = ?',
-    ).run(await hashPassword(p.data.next), Date.now(), u.id);
+    await setPassword(db, u.id, p.data.next);
     ctx.kickUser(u.id, req.cookies[SESSION_COOKIE]);
     return account(row(u.id)!);
   });
@@ -120,27 +121,30 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!ctx.requireAdmin(req, reply)) return reply;
     const p = createUser.safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Ungültiger Anzeigename, Benutzername oder E-Mail-Adresse' });
-    if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(p.data.username))
-      return reply.code(409).send({ error: 'Diesen Benutzernamen gibt es schon' });
-    if (emailTaken(p.data.email)) return reply.code(409).send(EMAIL_TAKEN);
+    if (usernameTaken(db, p.data.username)) return reply.code(409).send(USERNAME_TAKEN);
+    if (emailTaken(db, p.data.email)) return reply.code(409).send(EMAIL_TAKEN);
     const oneTimePassword = generateOneTimePassword();
-    const res = db
-      .prepare(
-        `INSERT INTO users (username, display_name, email, password_hash, must_change_password, is_admin, created_at)
-         VALUES (?, ?, ?, ?, 1, ?, ?)`,
-      )
-      .run(
-        p.data.username,
-        p.data.displayName,
-        p.data.email,
-        await hashPassword(oneTimePassword),
-        p.data.isAdmin ? 1 : 0,
-        Date.now(),
-      );
-    return { user: account(row(Number(res.lastInsertRowid))!), oneTimePassword };
+    const hash = await hashPassword(oneTimePassword);
+    try {
+      const res = db
+        .prepare(
+          `INSERT INTO users (username, display_name, email, password_hash, must_change_password, is_admin, created_at)
+           VALUES (?, ?, ?, ?, 1, ?, ?)`,
+        )
+        .run(p.data.username, p.data.displayName, p.data.email, hash, p.data.isAdmin ? 1 : 0, Date.now());
+      return { user: account(row(Number(res.lastInsertRowid))!), oneTimePassword };
+    } catch (e) {
+      const col = uniqueViolation(e);
+      if (col === null) throw e;
+      return reply.code(409).send(col === 'users.email' ? EMAIL_TAKEN : USERNAME_TAKEN);
+    }
   });
 
-  const patchUser = z.object({ displayName: displayName.optional(), email: email.optional(), isAdmin: z.boolean().optional() });
+  const patchUser = z.object({
+    displayName: displayName.optional(),
+    email: email.optional(),
+    isAdmin: z.boolean().optional(),
+  });
 
   app.patch('/api/admin/users/:id', async (req, reply) => {
     const me = ctx.requireAdmin(req, reply);
@@ -151,10 +155,10 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!p.success) return reply.code(400).send({ error: 'Ungültige Eingabe' });
     if (p.data.isAdmin === false && r.is_admin) {
       if (r.id === me.id) return reply.code(409).send({ error: 'Du kannst dir die Admin-Rolle nicht selbst nehmen' });
-      if (isEnvAdmin(r)) return reply.code(409).send({ error: 'Dieser Admin kommt aus der Server-Konfiguration' });
+      if (envAdmin(r)) return reply.code(409).send({ error: 'Dieser Admin kommt aus der Server-Konfiguration' });
       if (adminCount() <= 1) return reply.code(409).send({ error: 'Es muss mindestens einen Admin geben' });
     }
-    if (p.data.email !== undefined && emailTaken(p.data.email, r.id)) return reply.code(409).send(EMAIL_TAKEN);
+    if (p.data.email !== undefined && emailTaken(db, p.data.email, r.id)) return reply.code(409).send(EMAIL_TAKEN);
     if (p.data.email !== undefined) db.prepare('UPDATE users SET email = ? WHERE id = ?').run(p.data.email, r.id);
     if (p.data.displayName !== undefined) {
       db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(p.data.displayName, r.id);
@@ -169,11 +173,9 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!ctx.requireAdmin(req, reply)) return reply;
     const r = row(+(req.params as { id: string }).id);
     if (!r) return reply.code(404).send({ error: 'Konto nicht gefunden' });
-    if (isEnvAdmin(r)) return reply.code(409).send({ error: 'Dieses Passwort kommt aus der Server-Konfiguration' });
+    if (envAdmin(r)) return reply.code(409).send({ error: 'Dieses Passwort kommt aus der Server-Konfiguration' });
     const oneTimePassword = generateOneTimePassword();
-    db.prepare(
-      'UPDATE users SET password_hash = ?, password_changed_at = NULL, must_change_password = 1 WHERE id = ?',
-    ).run(await hashPassword(oneTimePassword), r.id);
+    await setPassword(db, r.id, oneTimePassword, true);
     ctx.kickUser(r.id);
     return { user: account(row(r.id)!), oneTimePassword };
   });
@@ -187,7 +189,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!p.success || p.data.confirm !== r.username)
       return reply.code(400).send({ error: `Zum Bestätigen „${r.username}“ eingeben` });
     if (r.id === me.id) return reply.code(409).send({ error: 'Du kannst dein eigenes Konto nicht löschen' });
-    if (isEnvAdmin(r)) return reply.code(409).send({ error: 'Dieser Admin kommt aus der Server-Konfiguration' });
+    if (envAdmin(r)) return reply.code(409).send({ error: 'Dieser Admin kommt aus der Server-Konfiguration' });
     // soft delete: hands and tables keep their foreign keys; the name is freed for reuse
     db.prepare(
       `UPDATE users SET username = ?, email = ?, password_hash = NULL, must_change_password = 0, is_admin = 0,
@@ -202,8 +204,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: Ctx) {
     const s = ctx.settings();
     const { oidcClientSecret, ...rest } = s;
     const tested = db.prepare("SELECT value FROM settings WHERE key = 'oidcTestedAt'").get() as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return {
       ...rest,
       oidcClientSecret: { value: oidcClientSecret.value ? '••••••••' : '', source: oidcClientSecret.source },

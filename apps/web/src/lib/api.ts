@@ -72,7 +72,10 @@ export function takeHashFlags(): { authError: string | null; linked: boolean } {
   const q = new URLSearchParams(query);
   history.replaceState(null, '', path || '#/');
   const code = q.get('authError');
-  return { authError: code ? (AUTH_ERRORS[code] ?? 'Anmeldung fehlgeschlagen') : null, linked: q.get('linked') === '1' };
+  return {
+    authError: code ? (AUTH_ERRORS[code] ?? 'Anmeldung fehlgeschlagen') : null,
+    linked: q.get('linked') === '1',
+  };
 }
 
 const rtf = new Intl.RelativeTimeFormat('de-DE', { numeric: 'auto' });

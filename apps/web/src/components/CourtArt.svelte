@@ -8,13 +8,10 @@
     deck,
     suit,
     rank,
-    crop = false,
   }: {
     deck: DeckId;
     suit: Suit;
     rank: CourtRank;
-    /** only the upper figure, for small card sizes */
-    crop?: boolean;
   } = $props();
 
   const uid = $props.id();
@@ -38,9 +35,13 @@
       <path class="o" fill="var(--s)" d="M41 17C33 26 30 44 26 57H74C70 44 67 26 59 17Z" />
     {/if}
     {#if f.hair === 'short'}
-      <path class="o hair" d="M39 38C37 24 42 18 50 18C58 18 63 24 61 38C61 42 59.5 44 58.5 44V33H41.5V44C40.5 44 39 42 39 38Z" />
+      <path
+        class="o hair"
+        d="M39 38C37 24 42 18 50 18C58 18 63 24 61 38C61 42 59.5 44 58.5 44V33H41.5V44C40.5 44 39 42 39 38Z" />
     {:else if f.hair === 'curls'}
-      <path class="o hair" d="M37.5 40C35 32 37 19 50 18C63 19 65 32 62.5 40C64 44 62 47 59.5 46C60 42 59 34 58 32H42C41 34 40 42 40.5 46C38 47 36 44 37.5 40Z" />
+      <path
+        class="o hair"
+        d="M37.5 40C35 32 37 19 50 18C63 19 65 32 62.5 40C64 44 62 47 59.5 46C60 42 59 34 58 32H42C41 34 40 42 40.5 46C38 47 36 44 37.5 40Z" />
     {/if}
 
     <path class="o" fill="var(--p)" d="M8 86V71C8 59 20 53 36 51H64C80 53 92 59 92 71V86Z" />
@@ -60,7 +61,9 @@
     {/if}
 
     {#if f.hair === 'long'}
-      <path class="o hair" d="M39 30C38 20 44 17 50 17C56 17 62 20 61 30C62 40 66 50 70 56L60 58C59 52 59 44 58.5 38H41.5C41 44 41 52 40 58L30 56C34 50 38 40 39 30Z" />
+      <path
+        class="o hair"
+        d="M39 30C38 20 44 17 50 17C56 17 62 20 61 30C62 40 66 50 70 56L60 58C59 52 59 44 58.5 38H41.5C41 44 41 52 40 58L30 56C34 50 38 40 39 30Z" />
     {/if}
     <rect class="o skin" x="45.5" y="40" width="9" height="12" />
 
@@ -75,7 +78,9 @@
       </g>
     {:else if f.collar === 'ruff'}
       <ellipse class="o" cx="50" cy="52" rx="14" ry="4.4" fill="var(--c-white)" />
-      <path class="line" d="M38.5 50.2l2 2.6M42.5 48.8l1.2 3.2M47 48.1l.6 3.4M53 48.1l-.6 3.4M57.5 48.8l-1.2 3.2M61.5 50.2l-2 2.6" />
+      <path
+        class="line"
+        d="M38.5 50.2l2 2.6M42.5 48.8l1.2 3.2M47 48.1l.6 3.4M53 48.1l-.6 3.4M57.5 48.8l-1.2 3.2M61.5 50.2l-2 2.6" />
     {:else}
       <path class="o skin" d="M40 51H60L57 61H43Z" />
       <path class="trim" d="M40 51L43 61H57L60 51" />
@@ -94,14 +99,20 @@
     </g>
     <path class="line" d="M43.6 28.6Q46 27.4 48 28.4M52 28.4Q54 27.4 56.4 28.6M50.2 31.5Q49 35.6 50.9 36.2" />
     {#if f.beard === 'full'}
-      <path class="o hair" d="M41 33C41 43 45 48.5 50 49C55 48.5 59 43 59 33C58 38 55.5 40.6 50 41C44.5 40.6 42 38 41 33Z" />
+      <path
+        class="o hair"
+        d="M41 33C41 43 45 48.5 50 49C55 48.5 59 43 59 33C58 38 55.5 40.6 50 41C44.5 40.6 42 38 41 33Z" />
     {:else if f.beard === 'pointed'}
-      <path class="o hair" d="M42 36C42.5 42 46 46 50 52C54 46 57.5 42 58 36C56 39.5 54 41 50 41.2C46 41 44 39.5 42 36Z" />
+      <path
+        class="o hair"
+        d="M42 36C42.5 42 46 46 50 52C54 46 57.5 42 58 36C56 39.5 54 41 50 41.2C46 41 44 39.5 42 36Z" />
     {/if}
     {#if f.beard === 'none'}
       <path class="line" d="M47.8 39.2Q50 40.3 52.2 39.2" />
     {:else}
-      <path class="o hair" d="M45.6 38.2C47.6 36.9 49.2 37.3 50 38.1C50.8 37.3 52.4 36.9 54.4 38.2C52.6 39.6 51 39.4 50 38.8C49 39.4 47.4 39.6 45.6 38.2Z" />
+      <path
+        class="o hair"
+        d="M45.6 38.2C47.6 36.9 49.2 37.3 50 38.1C50.8 37.3 52.4 36.9 54.4 38.2C52.6 39.6 51 39.4 50 38.8C49 39.4 47.4 39.6 45.6 38.2Z" />
     {/if}
 
     {#if f.head === 'crown'}
@@ -207,22 +218,20 @@
   </g>
 {/snippet}
 
-<svg viewBox={crop ? '12 1 76 84' : '0 0 100 170'} aria-hidden="true">
+<svg viewBox="0 0 100 170" aria-hidden="true">
   <defs>
     <clipPath id="{uid}-half"><rect width="100" height="85" /></clipPath>
   </defs>
   {@render half()}
-  {#if !crop}
-    <g transform="rotate(180 50 85)">{@render half()}</g>
-    {#if french}
-      {@render sign('translate(4.5 4.5) scale(0.5)')}
-      {@render sign('rotate(180 50 85) translate(4.5 4.5) scale(0.5)')}
-      <line class="rule" x1="0" y1="85" x2="100" y2="85" />
-      <rect class="frame" x="0.5" y="0.5" width="99" height="169" rx="2" />
-      <rect class="frame inner" x="2.5" y="2.5" width="95" height="165" rx="1" />
-    {:else}
-      <rect class="o gold" x="-1" y="83.2" width="102" height="3.6" />
-    {/if}
+  <g transform="rotate(180 50 85)">{@render half()}</g>
+  {#if french}
+    {@render sign('translate(4.5 4.5) scale(0.5)')}
+    {@render sign('rotate(180 50 85) translate(4.5 4.5) scale(0.5)')}
+    <line class="rule" x1="0" y1="85" x2="100" y2="85" />
+    <rect class="frame" x="0.5" y="0.5" width="99" height="169" rx="2" />
+    <rect class="frame inner" x="2.5" y="2.5" width="95" height="165" rx="1" />
+  {:else}
+    <rect class="o gold" x="-1" y="83.2" width="102" height="3.6" />
   {/if}
 </svg>
 

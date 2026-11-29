@@ -13,7 +13,6 @@
     playable = false,
     selected = false,
     off = false,
-    style = '',
     deck: deckOverride,
     onclick,
   }: {
@@ -23,7 +22,6 @@
     selected?: boolean;
     /** blocked: not playable right now, but the index stays readable */
     off?: boolean;
-    style?: string;
     /** render in a specific deck instead of the user setting */
     deck?: DeckId;
     onclick?: () => void;
@@ -31,13 +29,60 @@
 
   // pip centres (x, y in % of the pip area), like a printed deck
   const FRENCH_PIPS: Record<string, [number, number][]> = {
-    '7': [[0, 5], [100, 5], [50, 26], [0, 46], [100, 46], [0, 95], [100, 95]],
-    '8': [[0, 5], [100, 5], [50, 26], [0, 46], [100, 46], [50, 67], [0, 95], [100, 95]],
-    '9': [[0, 0], [100, 0], [0, 33.3], [100, 33.3], [50, 50], [0, 66.7], [100, 66.7], [0, 100], [100, 100]],
-    '10': [[0, 0], [100, 0], [50, 16.7], [0, 33.3], [100, 33.3], [0, 66.7], [100, 66.7], [50, 83.3], [0, 100], [100, 100]],
+    '7': [
+      [0, 5],
+      [100, 5],
+      [50, 26],
+      [0, 46],
+      [100, 46],
+      [0, 95],
+      [100, 95],
+    ],
+    '8': [
+      [0, 5],
+      [100, 5],
+      [50, 26],
+      [0, 46],
+      [100, 46],
+      [50, 67],
+      [0, 95],
+      [100, 95],
+    ],
+    '9': [
+      [0, 0],
+      [100, 0],
+      [0, 33.3],
+      [100, 33.3],
+      [50, 50],
+      [0, 66.7],
+      [100, 66.7],
+      [0, 100],
+      [100, 100],
+    ],
+    '10': [
+      [0, 0],
+      [100, 0],
+      [50, 16.7],
+      [0, 33.3],
+      [100, 33.3],
+      [0, 66.7],
+      [100, 66.7],
+      [50, 83.3],
+      [0, 100],
+      [100, 100],
+    ],
   };
   // the German pattern stacks its signs in two columns, with extra signs on the centre line
-  const COL4: [number, number][] = [[0, 0], [100, 0], [0, 33.3], [100, 33.3], [0, 66.7], [100, 66.7], [0, 100], [100, 100]];
+  const COL4: [number, number][] = [
+    [0, 0],
+    [100, 0],
+    [0, 33.3],
+    [100, 33.3],
+    [0, 66.7],
+    [100, 66.7],
+    [0, 100],
+    [100, 100],
+  ];
   const GERMAN_PIPS: Record<string, [number, number][]> = {
     '7': FRENCH_PIPS['7']!,
     '8': COL4,
@@ -65,33 +110,33 @@
 
 {#snippet face()}
   <span class="surface">
-  {#if court}
-    <span class="art {deck.id}"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
-  {:else if rank === 'A' && deck.id === 'german'}
-    <!-- the Daus (from "deuce") carries two signs -->
-    <span class="daus">
-      <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
-      <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
-    </span>
-  {:else if rank === 'A'}
-    <span class="ace"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" /></span>
-  {:else}
-    <span class="pips">
-      {#each pips[rank!] ?? [] as [x, y], i (i)}
-        <!-- pip centres stay inside 25–75 % × 12–88 % of the area, clear of the corner indices -->
-        <span class="pip" style="left:{25 + x / 2}%; top:{12 + y * 0.76}%">
-          <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} cut="var(--c-white)" />
-        </span>
-      {/each}
-    </span>
-  {/if}
-  {@render index(false)}
-  {@render index(true)}
+    {#if court}
+      <span class="art {deck.id}"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
+    {:else if rank === 'A' && deck.id === 'german'}
+      <!-- the Daus (from "deuce") carries two signs -->
+      <span class="daus">
+        <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
+        <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
+      </span>
+    {:else if rank === 'A'}
+      <span class="ace"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" /></span>
+    {:else}
+      <span class="pips">
+        {#each pips[rank!] ?? [] as [x, y], i (i)}
+          <!-- pip centres stay inside 25–75 % × 12–88 % of the area, clear of the corner indices -->
+          <span class="pip" style="left:{25 + x / 2}%; top:{12 + y * 0.76}%">
+            <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} cut="var(--c-white)" />
+          </span>
+        {/each}
+      </span>
+    {/if}
+    {@render index(false)}
+    {@render index(true)}
   </span>
 {/snippet}
 
 {#if !card}
-  <div class="card back {size}" {style} role="img" aria-label={name}><span class="surface"></span></div>
+  <div class="card back {size}" role="img" aria-label={name}><span class="surface"></span></div>
 {:else if onclick}
   <button
     type="button"
@@ -99,17 +144,22 @@
     class:playable
     class:selected
     class:off
-    style="--suit:{deck.suits[suit!].color}; {style}"
+    style="--suit:{deck.suits[suit!].color}"
     aria-label={name}
     aria-pressed={selected}
     aria-disabled={off}
     data-card={card}
-    {onclick}
-  >
+    {onclick}>
     {@render face()}
   </button>
 {:else}
-  <div class="card face {size}" class:off style="--suit:{deck.suits[suit!].color}; {style}" role="img" aria-label={name} data-card={card}>
+  <div
+    class="card face {size}"
+    class:off
+    style="--suit:{deck.suits[suit!].color}"
+    role="img"
+    aria-label={name}
+    data-card={card}>
     {@render face()}
   </div>
 {/if}
@@ -242,9 +292,7 @@
     position: absolute;
     inset: 4cqw;
     border-radius: 4cqw;
-    background:
-      radial-gradient(circle, var(--c-you) 0 16cqw, transparent 16.5cqw),
-      var(--c-cobalt);
+    background: radial-gradient(circle, var(--c-you) 0 16cqw, transparent 16.5cqw), var(--c-cobalt);
   }
 
   button.face {

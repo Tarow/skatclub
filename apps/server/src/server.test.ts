@@ -72,7 +72,15 @@ async function playHand(clients: Client[], ramschAll = false) {
   const byId = new Map(clients.map((c) => [c.user.id, c]));
   const fp = (v: TableView | null) =>
     v?.hand
-      ? JSON.stringify([v.handNo, v.dealer, v.hand.phase, v.hand.bidLog.length, v.hand.trick.length, v.hand.tricksWon, v.hand.skatTaken])
+      ? JSON.stringify([
+          v.handNo,
+          v.dealer,
+          v.hand.phase,
+          v.hand.bidLog.length,
+          v.hand.trick.length,
+          v.hand.tricksWon,
+          v.hand.skatTaken,
+        ])
       : '';
   const synced = async () => {
     const target = fp(clients[0]!.view);
@@ -184,9 +192,7 @@ describe('server', () => {
     await playing.until(() => playing.errors.some((e) => /verlassen/.test(e)));
     const out = clients.find((c) => !v3.players.includes(c.user.id))!;
     out.send({ type: 'leave' });
-    await clients[0]!.until(
-      (v) => v.members.length === 3 || clients[0] === out,
-    );
+    await clients[0]!.until((v) => v.members.length === 3 || clients[0] === out);
 
     for (const c of clients) c.ws.close();
   });

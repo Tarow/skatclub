@@ -56,15 +56,27 @@
     if (isSuit(game)) return gameName({ kind: 'suit', trump: game }, settings.deck);
     return gameName({ kind: game as 'grand' }, settings.deck);
   };
-  const ROLE: Record<string, string> = { declarer: 'Alleinspieler', defender: 'Gegenspieler', ramsch: 'Ramsch', passed: 'Eingepasst' };
-  const dateFmt = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const ROLE: Record<string, string> = {
+    declarer: 'Alleinspieler',
+    defender: 'Gegenspieler',
+    ramsch: 'Ramsch',
+    passed: 'Eingepasst',
+  };
+  const dateFmt = new Intl.DateTimeFormat('de-DE', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   const since = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
   const own = $derived(data ? data.user.id === me.id : false);
   const last10 = $derived(data?.recent.filter((r) => r.role === 'declarer' && r.kind === 'game').slice(0, 10) ?? []);
 </script>
 
 {#snippet suit(game: string)}
-  {#if isSuit(game)}<span class="glyph"><SuitIcon suit={game} deck={settings.deckId} size="1em" cut="var(--c-white)" /></span>{/if}
+  {#if isSuit(game)}<span class="glyph">
+      <SuitIcon suit={game} deck={settings.deckId} size="1em" cut="var(--c-white)" />
+    </span>{/if}
 {/snippet}
 
 {#if error}
@@ -85,20 +97,37 @@
     <div class="cols">
       <div class="col">
         <dl class="kpis on-cobalt">
-          <div><dd class="big">{s.handsPlayed}</dd><dt>Spiele mitgespielt</dt></div>
-          <div><dd class="big" class:mine={own}>{pct(s.declarerWins, s.declarerGames)}</dd><dt>als Alleinspieler gewonnen</dt></div>
-          <div><dd>{s.declarerGames}</dd><dt>selbst gespielt</dt></div>
-          <div><dd>{s.avgDeclarerPoints ?? '–'}</dd><dt>Ø Augen als Alleinspieler</dt></div>
+          <div>
+            <dd class="big">{s.handsPlayed}</dd>
+            <dt>Spiele mitgespielt</dt>
+          </div>
+          <div>
+            <dd class="big" class:mine={own}>{pct(s.declarerWins, s.declarerGames)}</dd>
+            <dt>als Alleinspieler gewonnen</dt>
+          </div>
+          <div>
+            <dd>{s.declarerGames}</dd>
+            <dt>selbst gespielt</dt>
+          </div>
+          <div>
+            <dd>{s.avgDeclarerPoints ?? '–'}</dd>
+            <dt>Ø Augen als Alleinspieler</dt>
+          </div>
         </dl>
 
         <section class="panel card">
-          <div class="head"><h2>Lieblingsspiele</h2><span>Anteil · gewonnen</span></div>
+          <div class="head">
+            <h2>Lieblingsspiele</h2>
+            <span>Anteil · gewonnen</span>
+          </div>
           {#if data.byGame.length}
             <ul class="bars">
               {#each data.byGame as g (g.game)}
                 <li>
                   <span class="name">{@render suit(g.game)}{label(g.game)}</span>
-                  <span class="track"><span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"></span></span>
+                  <span class="track">
+                    <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"></span>
+                  </span>
                   <span class="num">{pct(g.wins, g.games)}</span>
                 </li>
               {/each}
@@ -109,7 +138,10 @@
         </section>
 
         <section class="panel card">
-          <div class="head"><h2>Letzte 10 eigene Spiele</h2><span>● gewonnen ✕ verloren</span></div>
+          <div class="head">
+            <h2>Letzte 10 eigene Spiele</h2>
+            <span>● gewonnen ✕ verloren</span>
+          </div>
           {#if last10.length}
             <ol class="streak">
               {#each last10 as r (r.tableId + '-' + r.handNo)}
@@ -128,11 +160,26 @@
         <section class="panel card">
           <h2>Weitere Werte</h2>
           <dl class="facts">
-            <div><dt>Bilanz laut Liste</dt><dd>{s.totalDelta}</dd></div>
-            <div><dt>Als Gegenspieler gewonnen</dt><dd>{pct(s.defenderWins, s.defenderGames)}</dd></div>
-            <div><dt>Kontra gegeben</dt><dd>{s.kontraGiven}</dd></div>
-            <div><dt>Ramsch gespielt · verloren</dt><dd>{s.ramschHands} · {s.ramschLosses}</dd></div>
-            <div><dt>Teuerstes Spiel</dt><dd>{s.worstHand}</dd></div>
+            <div>
+              <dt>Bilanz laut Liste</dt>
+              <dd>{s.totalDelta}</dd>
+            </div>
+            <div>
+              <dt>Als Gegenspieler gewonnen</dt>
+              <dd>{pct(s.defenderWins, s.defenderGames)}</dd>
+            </div>
+            <div>
+              <dt>Kontra gegeben</dt>
+              <dd>{s.kontraGiven}</dd>
+            </div>
+            <div>
+              <dt>Ramsch gespielt · verloren</dt>
+              <dd>{s.ramschHands} · {s.ramschLosses}</dd>
+            </div>
+            <div>
+              <dt>Teuerstes Spiel</dt>
+              <dd>{s.worstHand}</dd>
+            </div>
           </dl>
         </section>
 
@@ -144,11 +191,15 @@
                 <li>
                   <span class="what">
                     <strong>{@render suit(r.game ?? '')}{r.kind === 'passed' ? 'Eingepasst' : label(r.game)}</strong>
-                    <span><a href="#/table/{r.tableId}">{r.tableName}</a> · Spiel {r.handNo} · {ROLE[r.role] ?? r.role}</span>
+                    <span>
+                      <a href="#/table/{r.tableId}">{r.tableName}</a> · Spiel {r.handNo} · {ROLE[r.role] ?? r.role}
+                    </span>
                   </span>
                   <span class="res">
                     <strong>{r.delta || (r.value ?? '–')}</strong>
-                    <span class:lost={r.kind === 'game' && !r.won}>{r.kind === 'game' ? (r.won ? 'gewonnen' : 'verloren') : dateFmt.format(r.endedAt)}</span>
+                    <span class:lost={r.kind === 'game' && !r.won}>
+                      {r.kind === 'game' ? (r.won ? 'gewonnen' : 'verloren') : dateFmt.format(r.endedAt)}
+                    </span>
                   </span>
                 </li>
               {/each}

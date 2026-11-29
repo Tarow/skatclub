@@ -1,14 +1,11 @@
-<script lang="ts">
-  let { href = '#/', size = 30 }: { href?: string; size?: number } = $props();
-</script>
-
-<a class="brand" {href} aria-label="Skatclub, zur Übersicht" style="--s:{size}px">
+<a class="brand" href="#/" aria-label="Skatclub, zur Übersicht">
   <span class="mark" aria-hidden="true"></span>
   <span class="word">Skatclub</span>
 </a>
 
 <style>
   .brand {
+    --s: 30px;
     display: inline-flex;
     align-items: center;
     gap: calc(var(--s) * 0.75);

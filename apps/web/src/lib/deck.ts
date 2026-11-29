@@ -1,4 +1,4 @@
-import type { Card, GameType, HandResult, Rank, Suit } from '@skat/engine';
+import type { Card, GameType, Rank, Suit } from '@skat/engine';
 import { rankOf, suitOf } from '@skat/engine';
 
 export type DeckId = 'french' | 'german';
@@ -11,7 +11,12 @@ export interface DeckDef {
   ranks: Record<Rank, { label: string; name: string }>;
 }
 
-const numeric = { '7': { label: '7', name: 'Sieben' }, '8': { label: '8', name: 'Acht' }, '9': { label: '9', name: 'Neun' }, '10': { label: '10', name: 'Zehn' } };
+const numeric = {
+  '7': { label: '7', name: 'Sieben' },
+  '8': { label: '8', name: 'Acht' },
+  '9': { label: '9', name: 'Neun' },
+  '10': { label: '10', name: 'Zehn' },
+};
 
 /** Engine suits are C/S/H/D; each deck maps them onto its own names and symbols. */
 export const DECKS: Record<DeckId, DeckDef> = {
@@ -75,25 +80,4 @@ export function gameName(g: GameType, deck: DeckDef): string {
     case 'ramsch':
       return 'Ramsch';
   }
-}
-
-/** One-line description of a finished hand, in the viewer's deck terminology. */
-export function describeResult(r: HandResult, seatName: (seat: number) => string, deck: DeckDef): string {
-  if (r.kind === 'passed') return 'Eingepasst';
-  if (r.kind === 'ramsch') {
-    if (r.durchmarsch !== null) return `Ramsch: Durchmarsch von ${seatName(r.durchmarsch)}`;
-    const jf = r.jungfrau ? `, Jungfrau${r.jungfrau > 1 ? ` ×${r.jungfrau}` : ''}` : '';
-    return `Ramsch: ${r.losers.map(seatName).join(' und ')} mit ${r.points[r.losers[0]!]} Augen${jf}`;
-  }
-  const a = r.announcements;
-  const parts = [
-    gameName(r.game, deck),
-    a.hand && 'Hand',
-    a.ouvert ? 'Ouvert' : a.schwarz ? 'Schwarz angesagt' : a.schneider && 'Schneider angesagt',
-    r.kontra !== null && 'Kontra',
-    r.re && 'Re',
-  ].filter(Boolean);
-  const outcome = r.won ? 'gewonnen' : r.overbid ? 'überreizt' : 'verloren';
-  const pts = r.game.kind === 'null' ? '' : ` mit ${r.declarerPoints}`;
-  return `${seatName(r.declarer)}: ${parts.join(' ')} ${outcome}${pts}`;
 }

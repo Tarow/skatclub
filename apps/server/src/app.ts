@@ -1,8 +1,19 @@
 import cookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
-import { type ClientMessage, type ServerMessage, DEFAULT_SETTINGS, isCard, SUITS } from '@skat/engine';
-import Fastify from 'fastify';
+import {
+  type Card,
+  type ClientMessage,
+  type ScoringModeId,
+  type ServerMessage,
+  type TableSettings,
+  DEFAULT_SETTINGS,
+  isCard,
+  SCORING_MODES,
+  SUITS,
+} from '@skat/engine';
+import Fastify, { type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import {
@@ -10,22 +21,25 @@ import {
   createSession,
   deleteSession,
   deleteUserSessions,
+  emailTaken,
   ensureEnvAdmin,
   hashPassword,
   nameSql,
   SESSION_COOKIE,
+  SESSION_MS,
   userForSession,
+  usernameTaken,
   verifyPassword,
 } from './auth.ts';
-import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
+import { type AuthEnv, DEFAULT_AUTH_ENV, type TrustProxy } from './config.ts';
 import type { Ctx } from './context.ts';
-import { openDb } from './db.ts';
+import { openDb, uniqueViolation } from './db.ts';
 import { registerOidcRoutes } from './oidc.ts';
 import { oidcActive, resolveAuthSettings } from './settings.ts';
 import { type Table, TableError, TableManager } from './table.ts';
 import { email, newPassword, registerUserRoutes, username } from './users.ts';
 
-const card = z.string().refine(isCard);
+const card = z.custom<Card>(isCard);
 const gameType = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('suit'), trump: z.enum(SUITS) }),
   z.object({ kind: z.literal('grand') }),
@@ -49,7 +63,7 @@ const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('re') }),
   z.object({ type: z.literal('play'), card }),
 ]);
-const clientMessage = z.discriminatedUnion('type', [
+const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('type', [
   z.object({ type: z.literal('join'), tableId: z.number().int() }),
   z.object({ type: z.literal('leave') }),
   z.object({ type: z.literal('start') }),
@@ -60,20 +74,32 @@ const clientMessage = z.discriminatedUnion('type', [
 ]);
 const registration = z.object({ username, email, password: newPassword });
 const credentials = z.object({ username: z.string().trim().min(1).max(24), password: z.string().min(1).max(200) });
-const settingsSchema = z.object({
+const settingsSchema: z.ZodType<TableSettings> = z.object({
   ramsch: z.boolean(),
   kontra: z.boolean(),
   bock: z.boolean(),
   bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),
-  scoringMode: z.enum(['lossesOnly', 'opponentsPay']),
+  scoringMode: z.enum(Object.keys(SCORING_MODES) as [ScoringModeId, ...ScoringModeId[]]),
 });
 const createTable = z.object({ name: z.string().trim().min(1).max(40), settings: settingsSchema.optional() });
 
 interface Conn {
   user: User;
+  token: string;
   socket: WebSocket;
   table: Table | null;
+  /** start of the current rate window and messages received in it */
+  windowStart: number;
+  messages: number;
 }
+
+const WS_MAX_PAYLOAD = 16 * 1024;
+const WS_WINDOW_MS = 10_000;
+const WS_MAX_MESSAGES = 100;
+const WS_UNAUTHORIZED = 4001;
+const WS_FORBIDDEN_ORIGIN = 4003;
+
+const tooMany = { statusCode: 429, error: 'Zu viele Versuche. Bitte warte einen Moment.' };
 
 export interface AppOptions {
   dbPath: string;
@@ -83,17 +109,21 @@ export interface AppOptions {
   reconnectGraceMs?: number;
   /** auth configuration from the environment; tests pass it explicitly */
   auth?: AuthEnv;
+  /** Fastify trustProxy: true, a hop count or trusted addresses; needed behind a reverse proxy */
+  trustProxy?: TrustProxy;
 }
 
 export async function buildApp(opts: AppOptions) {
   const env = opts.auth ?? DEFAULT_AUTH_ENV;
   const db = openDb(opts.dbPath);
-  if (env.adminUsername && env.adminPassword) await ensureEnvAdmin(db, env.adminUsername, env.adminPassword, env.adminEmail);
+  if (env.adminUsername && env.adminPassword)
+    await ensureEnvAdmin(db, env.adminUsername, env.adminPassword, env.adminEmail);
   const manager = new TableManager(db);
   const conns = new Set<Conn>();
-  const app = Fastify({ logger: opts.logger ?? false });
+  const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? false });
   await app.register(cookie);
-  await app.register(websocket);
+  await app.register(websocket, { options: { maxPayload: WS_MAX_PAYLOAD } });
+  await app.register(rateLimit, { global: false, errorResponseBuilder: () => tooMany });
 
   const settings = () => resolveAuthSettings(db, env);
   if (!settings().passwordLoginEnabled.value && !oidcActive(settings()))
@@ -132,19 +162,18 @@ export async function buildApp(opts: AppOptions) {
         path: '/',
         httpOnly: true,
         sameSite: 'lax',
-        secure: env.publicUrl?.startsWith('https:') ?? false,
-        maxAge: 30 * 24 * 3600,
+        secure: env.publicUrl ? env.publicUrl.startsWith('https:') : reply.request.protocol === 'https',
+        maxAge: SESSION_MS / 1000,
       });
     },
     kickUser(userId, keepToken) {
       deleteUserSessions(db, userId, keepToken);
-      if (keepToken) return;
-      for (const c of conns) if (c.user.id === userId) c.socket.close(4001, 'unauthorized');
+      for (const c of conns)
+        if (c.user.id === userId && c.token !== keepToken) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
     },
     userChanged(userId) {
       const row = db.prepare('SELECT display_name FROM users WHERE id = ?').get(userId) as
-        | { display_name: string }
-        | undefined;
+        { display_name: string } | undefined;
       for (const c of conns) if (c.user.id === userId && row) c.user.displayName = row.display_name;
       for (const t of manager.refreshName(userId)) refresh(t);
     },
@@ -153,6 +182,13 @@ export async function buildApp(opts: AppOptions) {
     },
   };
   const requireUser = ctx.requireUser;
+
+  const perIp = (max: number, timeWindow: string) => ({ config: { rateLimit: { max, timeWindow } } });
+
+  app.get('/api/health', async () => {
+    db.prepare('SELECT 1').get();
+    return { ok: true };
+  });
 
   app.get('/api/auth/config', async () => {
     const s = settings();
@@ -163,7 +199,7 @@ export async function buildApp(opts: AppOptions) {
     };
   });
 
-  app.post('/api/register', async (req, reply) => {
+  app.post('/api/register', perIp(20, '1 hour'), async (req, reply) => {
     // registration creates password accounts, so it closes together with password login
     const s = settings();
     if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
@@ -171,31 +207,45 @@ export async function buildApp(opts: AppOptions) {
     const p = registration.safeParse(req.body);
     if (!p.success)
       return reply.code(400).send({ error: 'Ungültiger Name, E-Mail-Adresse oder Passwort (min. 8 Zeichen)' });
-    if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(p.data.username))
-      return reply.code(409).send({ error: 'Diesen Namen gibt es schon' });
-    if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(p.data.email))
-      return reply.code(409).send({ error: 'Diese E-Mail-Adresse gibt es schon' });
+    const USERNAME_TAKEN = { error: 'Diesen Namen gibt es schon' };
+    const EMAIL_TAKEN = { error: 'Diese E-Mail-Adresse gibt es schon' };
+    if (usernameTaken(db, p.data.username)) return reply.code(409).send(USERNAME_TAKEN);
+    if (emailTaken(db, p.data.email)) return reply.code(409).send(EMAIL_TAKEN);
+    const hash = await hashPassword(p.data.password);
     const now = Date.now();
-    const res = db
-      .prepare(
-        'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      )
-      .run(p.data.username, p.data.username, p.data.email, await hashPassword(p.data.password), now, now);
-    const id = Number(res.lastInsertRowid);
+    let id: number;
+    try {
+      const res = db
+        .prepare(
+          'INSERT INTO users (username, display_name, email, password_hash, password_changed_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(p.data.username, p.data.username, p.data.email, hash, now, now);
+      id = Number(res.lastInsertRowid);
+    } catch (e) {
+      const col = uniqueViolation(e);
+      if (col === null) throw e;
+      return reply.code(409).send(col === 'users.email' ? EMAIL_TAKEN : USERNAME_TAKEN);
+    }
     ctx.setSession(reply, id);
     return { id, username: p.data.username };
   });
 
-  app.post('/api/login', async (req, reply) => {
+  const loginKey = (req: FastifyRequest) => {
+    const name = (req.body as { username?: unknown } | undefined)?.username;
+    return `${req.ip}|${typeof name === 'string' ? name.trim().toLowerCase() : ''}`;
+  };
+  // keyed by address and account name, so guessing one account's password does not lock out a club behind one NAT
+  const loginLimit = { max: 10, timeWindow: '15 minutes', hook: 'preHandler' as const, keyGenerator: loginKey };
+
+  app.post('/api/login', { config: { rateLimit: loginLimit } }, async (req, reply) => {
     if (!settings().passwordLoginEnabled.value)
       return reply.code(403).send({ error: 'Anmeldung mit Passwort ist ausgeschaltet' });
     const p = credentials.safeParse(req.body);
-    const row = p.success
-      ? (db
-          .prepare('SELECT id, username, password_hash FROM users WHERE username = ? AND deleted_at IS NULL')
-          .get(p.data.username) as { id: number; username: string; password_hash: string | null } | undefined)
-      : undefined;
-    if (!row || !(await verifyPassword(p.data!.password, row.password_hash)))
+    if (!p.success) return reply.code(401).send({ error: 'Name oder Passwort falsch' });
+    const row = db
+      .prepare('SELECT id, username, password_hash FROM users WHERE username = ? AND deleted_at IS NULL')
+      .get(p.data.username) as { id: number; username: string; password_hash: string | null } | undefined;
+    if (!(await verifyPassword(p.data.password, row?.password_hash)) || !row)
       return reply.code(401).send({ error: 'Name oder Passwort falsch' });
     ctx.setSession(reply, row.id);
     return { id: row.id, username: row.username };
@@ -203,7 +253,10 @@ export async function buildApp(opts: AppOptions) {
 
   app.post('/api/logout', async (req, reply) => {
     const t = req.cookies[SESSION_COOKIE];
-    if (t) deleteSession(db, t);
+    if (t) {
+      deleteSession(db, t);
+      for (const c of conns) if (c.token === t) c.socket.close(WS_UNAUTHORIZED, 'unauthorized');
+    }
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return { ok: true };
   });
@@ -216,7 +269,7 @@ export async function buildApp(opts: AppOptions) {
     return manager.list();
   });
 
-  app.post('/api/tables', async (req, reply) => {
+  app.post('/api/tables', perIp(30, '1 hour'), async (req, reply) => {
     const u = requireUser(req, reply);
     if (!u) return reply;
     const p = createTable.safeParse(req.body);
@@ -333,10 +386,11 @@ export async function buildApp(opts: AppOptions) {
     switch (msg.type) {
       case 'leave':
         t.leave(c.user.id);
-        for (const o of conns) if (o.table === t && o.user.id === c.user.id) {
-          o.table = null;
-          send(o, { type: 'left' });
-        }
+        for (const o of conns)
+          if (o.table === t && o.user.id === c.user.id) {
+            o.table = null;
+            send(o, { type: 'left' });
+          }
         if (t.closed) manager.drop(t);
         break;
       case 'start':
@@ -358,15 +412,39 @@ export async function buildApp(opts: AppOptions) {
     refresh(t);
   };
 
+  // SameSite=lax cookies still reach the socket from sibling subdomains, so a browser Origin must match
+  const originAllowed = (req: FastifyRequest) => {
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    try {
+      return new URL(origin).host === (env.publicUrl ? new URL(env.publicUrl).host : req.host);
+    } catch {
+      return false;
+    }
+  };
+
   app.get('/ws', { websocket: true }, (socket, req) => {
-    const user = currentUser(req);
-    if (!user || user.mustChangePassword) {
-      socket.close(4001, 'unauthorized');
+    if (!originAllowed(req)) {
+      socket.close(WS_FORBIDDEN_ORIGIN, 'forbidden origin');
       return;
     }
-    const c: Conn = { user, socket, table: null };
+    const token = req.cookies[SESSION_COOKIE];
+    const user = currentUser(req);
+    if (!token || !user || user.mustChangePassword) {
+      socket.close(WS_UNAUTHORIZED, 'unauthorized');
+      return;
+    }
+    const c: Conn = { user, token, socket, table: null, windowStart: Date.now(), messages: 0 };
     conns.add(c);
     socket.on('message', (raw) => {
+      const now = Date.now();
+      if (now - c.windowStart > WS_WINDOW_MS) {
+        c.windowStart = now;
+        c.messages = 0;
+      }
+      if (++c.messages > WS_MAX_MESSAGES) return socket.close(1008, 'rate limit');
+      // sessions can expire or be revoked while the socket stays open
+      if (!userForSession(db, token)) return socket.close(WS_UNAUTHORIZED, 'unauthorized');
       let parsed: unknown;
       try {
         parsed = JSON.parse(String(raw));
@@ -376,7 +454,7 @@ export async function buildApp(opts: AppOptions) {
       const p = clientMessage.safeParse(parsed);
       if (!p.success) return send(c, { type: 'error', message: 'Ungültige Nachricht' });
       try {
-        handle(c, p.data as ClientMessage);
+        handle(c, p.data);
       } catch (e) {
         if (e instanceof TableError) send(c, { type: 'error', message: e.message });
         else {

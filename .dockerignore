@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.svelte-check
+**/*.db
+**/*.db-*
+.git
+.github
+.claude
+.direnv
+.playwright-mcp
+Dockerfile
+compose.yaml

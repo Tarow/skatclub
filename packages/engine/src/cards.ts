@@ -5,7 +5,6 @@ export type Rank = (typeof RANKS)[number];
 export type Card = `${Suit}${Rank}`;
 
 export const SUIT_NAMES: Record<Suit, string> = { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' };
-export const SUIT_SYMBOLS: Record<Suit, string> = { C: '♣', S: '♠', H: '♥', D: '♦' };
 
 const POINTS: Record<Rank, number> = { '7': 0, '8': 0, '9': 0, Q: 3, K: 4, '10': 10, A: 11, J: 2 };
 

@@ -53,8 +53,7 @@
         {me}
         tableId={+tableRoute[1]!}
         view={tableRoute[2] ? 'liste' : 'table'}
-        handNo={tableRoute[3] ? +tableRoute[3] : null}
-      />
+        handNo={tableRoute[3] ? +tableRoute[3] : null} />
     {/key}
   {:else}
     <AppShell {me} {route}>

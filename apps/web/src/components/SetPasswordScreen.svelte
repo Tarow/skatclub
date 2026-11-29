@@ -12,7 +12,7 @@
 <main>
   <div class="card panel">
     <Brand />
-    <h1 class="display">Willkommen, {me.displayName ?? me.username}.</h1>
+    <h1 class="display">Willkommen, {me.displayName || me.username}.</h1>
     <p>Du hast dich mit einem Einmal-Passwort angemeldet. Setz jetzt ein eigenes, dann geht's los.</p>
     <PasswordForm id="pw-first" needsCurrent={false} bind:busy {onDone} />
     <Button type="submit" form="pw-first" variant="primary" size="lg" block disabled={busy}>Passwort speichern</Button>

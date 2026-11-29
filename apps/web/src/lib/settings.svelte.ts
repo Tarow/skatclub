@@ -12,7 +12,11 @@ interface Stored {
 function load(): Stored {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { deck: s.deck === 'german' ? 'german' : 'french', reducedMotion: !!s.reducedMotion, doubleTap: !!s.doubleTap };
+    return {
+      deck: s.deck === 'german' ? 'german' : 'french',
+      reducedMotion: !!s.reducedMotion,
+      doubleTap: !!s.doubleTap,
+    };
   } catch {
     return { deck: 'french', reducedMotion: false, doubleTap: false };
   }

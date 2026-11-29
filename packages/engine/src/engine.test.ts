@@ -166,8 +166,8 @@ describe('bidding', () => {
 
   it('rejects out-of-turn actions', () => {
     const s = newHand(7, CFG, 0);
-    expect(() => act(s, 0, { type: 'bid', value: 18 })).toThrow('Not your turn');
-    expect(() => act(s, 1, { type: 'bid', value: 19 })).toThrow('Invalid bid');
+    expect(() => act(s, 0, { type: 'bid', value: 18 })).toThrow('Du bist nicht dran');
+    expect(() => act(s, 1, { type: 'bid', value: 19 })).toThrow('Ungültiger Reizwert');
   });
 });
 
@@ -446,7 +446,7 @@ describe('fuzz: random legal hands', () => {
   it('keeps invariants over many seeds', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const r = rng(seed * 7919);
-      const pickOf = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)]!;
+      const pickOf = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)]!;
       let s = newHand(seed, { kontra: true, ramsch: seed % 2 === 0, bock: 1 }, 0);
       while (s.phase === 'bidding') {
         const seat = toAct(s)!;

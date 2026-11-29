@@ -1,7 +1,7 @@
 import type { AuthEnv } from './config.ts';
 import type { DB } from './db.ts';
 
-export type Source = 'env' | 'db' | 'default';
+type Source = 'env' | 'db' | 'default';
 export interface Setting<T> {
   value: T;
   source: Source;
@@ -18,7 +18,7 @@ const DEFAULTS = {
   oidcAutoCreate: false,
 };
 export type SettingKey = keyof typeof DEFAULTS;
-export const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
+const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
 export type AuthSettings = { [K in SettingKey]: Setting<(typeof DEFAULTS)[K]> };
 export type SettingsPatch = Partial<{ [K in SettingKey]: (typeof DEFAULTS)[K] }>;
 
@@ -66,9 +66,12 @@ export function updateAuthSettings(db: DB, env: AuthEnv, patch: SettingsPatch): 
       throw new SettingsError('Passwort-Anmeldung bleibt an, bis OIDC läuft und ein Admin es verknüpft hat');
   }
 
-  const upsert = db.prepare(
-    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-  );
-  for (const [key, value] of Object.entries(patch)) upsert.run(key, JSON.stringify(value));
+  for (const [key, value] of Object.entries(patch)) storeSetting(db, key, value);
   return resolveAuthSettings(db, env);
+}
+
+export function storeSetting(db: DB, key: string, value: unknown) {
+  db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+  ).run(key, JSON.stringify(value));
 }

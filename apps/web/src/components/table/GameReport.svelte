@@ -2,6 +2,7 @@
   import type { Card, ScoreRow, Seat, TrickRecord } from '@skat/engine';
   import { api } from '../../lib/api';
   import { TONE_VAR, initial } from '../../lib/seats';
+  import { toasts } from '../../lib/toast.svelte';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import { contractName, type TableModel } from './model';
@@ -17,14 +18,17 @@
   }
 
   let record = $state<HandRecord | null>(null);
+  // primitives, so the fetch only reruns when the hand changes, not on every table update
+  const tableId = $derived(m.t.id);
+  const handNo = $derived(row.handNo);
   $effect(() => {
-    const no = row.handNo;
+    const no = handNo;
     record = null;
-    api<{ record: HandRecord }>(`/api/tables/${m.t.id}/hands/${no}`)
+    api<{ record: HandRecord }>(`/api/tables/${tableId}/hands/${no}`)
       .then((d) => {
-        if (row.handNo === no) record = d.record;
+        if (handNo === no) record = d.record;
       })
-      .catch(() => {});
+      .catch((e: Error) => toasts.push('error', e.message));
   });
 
   const r = $derived(row.result);
@@ -37,7 +41,9 @@
   });
   const listed = $derived(Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })));
   const href = (n: number) => `#/table/${m.t.id}/liste/${n}`;
-  const declTricks = $derived(r.kind === 'game' && record ? record.tricks.filter((t) => t.winner === r.declarer).length : 0);
+  const declTricks = $derived(
+    r.kind === 'game' && record ? record.tricks.filter((t) => t.winner === r.declarer).length : 0,
+  );
 </script>
 
 <article class="report">
@@ -69,9 +75,19 @@
       <span class="gegen">gegen</span>
       <span class="side">
         <span class="stack">
-          {#each row.players.filter((p) => p !== declId) as p (p)}<Disc name={m.nameOf(p)} tone={m.toneOf(p)} size={40} />{/each}
+          {#each row.players.filter((p) => p !== declId) as p (p)}<Disc
+              name={m.nameOf(p)}
+              tone={m.toneOf(p)}
+              size={40} />{/each}
         </span>
-        <span><strong>{row.players.filter((p) => p !== declId).map((p) => m.nameOf(p)).join(' & ')}</strong><small>Gegenspieler</small></span>
+        <span>
+          <strong>
+            {row.players
+              .filter((p) => p !== declId)
+              .map((p) => m.nameOf(p))
+              .join(' & ')}
+          </strong><small>Gegenspieler</small>
+        </span>
       </span>
     </div>
   {/if}
@@ -84,12 +100,16 @@
     <div class="panel skat">
       <div>
         <span>Im Skat</span>
-        <div class="cards">{#each record.initial.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}</div>
+        <div class="cards">
+          {#each record.initial.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
+        </div>
       </div>
       {#if record.discarded}
         <div>
           <span>Gedrückt</span>
-          <div class="cards">{#each record.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}</div>
+          <div class="cards">
+            {#each record.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
+          </div>
         </div>
       {/if}
     </div>
@@ -97,7 +117,10 @@
     {#if record.tricks.length}
       <div class="tricks-head">
         <h3>Alle Stiche</h3>
-        {#if r.kind === 'game'}<span>{nameAt(r.declarer)} {declTricks} · Gegner {record.tricks.length - declTricks}</span>{/if}
+        {#if r.kind === 'game'}<span>
+            {nameAt(r.declarer)}
+            {declTricks} · Gegner {record.tricks.length - declTricks}
+          </span>{/if}
       </div>
       <ol class="tricks">
         {#each record.tricks as t, i (i)}
@@ -108,7 +131,9 @@
                 {@const id = record.players[c.seat as Seat]!}
                 <span class="played">
                   <PlayingCard card={c.card} size="xs" />
-                  <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}" class:ink={m.toneOf(id) === 'ink'}>{initial(m.nameOf(id))}</span>
+                  <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}" class:ink={m.toneOf(id) === 'ink'}>
+                    {initial(m.nameOf(id))}
+                  </span>
                 </span>
               {/each}
             </div>

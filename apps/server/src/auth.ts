@@ -3,7 +3,9 @@ import { promisify } from 'node:util';
 import type { DB } from './db.ts';
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
-const SESSION_MS = 30 * 24 * 3600 * 1000;
+export const SESSION_MS = 30 * 24 * 3600 * 1000;
+const KEY_LEN = 64;
+const DUMMY_SALT = randomBytes(16);
 export const SESSION_COOKIE = 'skat_session';
 export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
 
@@ -21,16 +23,34 @@ export interface User {
 
 export async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
-  const key = await scryptAsync(pw, salt, 64);
+  const key = await scryptAsync(pw, salt, KEY_LEN);
   return `scrypt$${salt.toString('hex')}$${key.toString('hex')}`;
 }
 
-export async function verifyPassword(pw: string, stored: string | null): Promise<boolean> {
+export async function verifyPassword(pw: string, stored: string | null | undefined): Promise<boolean> {
   const [, saltHex, keyHex] = (stored ?? '').split('$');
-  if (!saltHex || !keyHex) return false;
-  const key = await scryptAsync(pw, Buffer.from(saltHex, 'hex'), 64);
-  return timingSafeEqual(key, Buffer.from(keyHex, 'hex'));
+  const expected = Buffer.from(keyHex ?? '', 'hex');
+  const valid = !!saltHex && expected.length === KEY_LEN;
+  // unknown users and password-less accounts cost one scrypt too, so response timing reveals nothing
+  const key = await scryptAsync(pw, valid ? Buffer.from(saltHex, 'hex') : DUMMY_SALT, KEY_LEN);
+  return valid && timingSafeEqual(key, expected);
 }
+
+/** sets a password; a one-time password must be replaced at the next login */
+export async function setPassword(db: DB, userId: number, password: string, oneTime = false) {
+  db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ?, must_change_password = ? WHERE id = ?').run(
+    await hashPassword(password),
+    oneTime ? null : Date.now(),
+    oneTime ? 1 : 0,
+    userId,
+  );
+}
+
+export const usernameTaken = (db: DB, username: string) =>
+  !!db.prepare('SELECT 1 FROM users WHERE username = ?').get(username);
+
+export const emailTaken = (db: DB, email: string, exceptId?: number) =>
+  !!db.prepare('SELECT 1 FROM users WHERE email = ? AND id IS NOT ?').get(email, exceptId ?? null);
 
 const OTP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 export function generateOneTimePassword(): string {
@@ -41,6 +61,7 @@ export function generateOneTimePassword(): string {
 export function createSession(db: DB, userId: number): string {
   const token = randomBytes(32).toString('hex');
   const now = Date.now();
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
   db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(
     token,
     userId,
@@ -107,9 +128,7 @@ export async function ensureEnvAdmin(db: DB, username: string, password: string,
   db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(row.id);
   if (email) db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, row.id);
   if (!(await verifyPassword(password, row.password_hash))) {
-    db.prepare(
-      'UPDATE users SET password_hash = ?, password_changed_at = ?, must_change_password = 0 WHERE id = ?',
-    ).run(await hashPassword(password), now, row.id);
+    await setPassword(db, row.id, password);
     deleteUserSessions(db, row.id);
   }
 }

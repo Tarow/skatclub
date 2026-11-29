@@ -17,9 +17,14 @@ export const PHASE_LABEL: Record<HandView['phase'], string> = {
 
 /** "Pik Hand", "Grand Ouvert", in the viewer's deck terminology. */
 export function contractName(g: GameType, a: HandView['announcements']): string {
-  const extra = [a.hand && 'Hand', a.ouvert ? 'Ouvert' : a.schwarz ? 'Schwarz' : a.schneider && 'Schneider'].filter(Boolean);
+  const extra = [a.hand && 'Hand', a.ouvert ? 'Ouvert' : a.schwarz ? 'Schwarz' : a.schneider && 'Schneider'].filter(
+    Boolean,
+  );
   return [gameName(g, settings.deck), ...extra].join(' ');
 }
+
+/** "mit 2", "ohne 3": matadors as players say them */
+export const matadorText = (matadors: number) => `${matadors > 0 ? 'mit' : 'ohne'} ${Math.abs(matadors)}`;
 
 /** Read-only helpers derived from the server's table view; no game logic lives here. */
 export function tableModel(t: TableView, me: Me) {
@@ -41,7 +46,13 @@ export function tableModel(t: TableView, me: Me) {
     if (h?.phase !== 'bidding') return '';
     const a = h.bidLog.filter((b) => b.seat === s).at(-1)?.action;
     if (!a) return '';
-    return a.type === 'pass' ? 'passt' : a.type === 'hold' ? `hält ${h.bidding.value}` : a.type === 'bid' ? `sagt ${a.value}` : '';
+    return a.type === 'pass'
+      ? 'passt'
+      : a.type === 'hold'
+        ? `hält ${h.bidding.value}`
+        : a.type === 'bid'
+          ? `sagt ${a.value}`
+          : '';
   };
   // with four or more members the dealer (and anyone else not dealt in) sits out
   const sittingOut = h ? t.members.filter((x) => x.active && !t.players.includes(x.userId)) : [];
@@ -61,7 +72,6 @@ export function tableModel(t: TableView, me: Me) {
     me,
     you,
     seatAt,
-    member,
     nameOf,
     seatUser,
     seatName,

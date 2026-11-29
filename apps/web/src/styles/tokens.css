@@ -18,7 +18,6 @@
   --c-on-cobalt: #ffffff;
   --c-on-cobalt-2: #d3dbf6;
   --c-on-cobalt-line: #9fb0e6;
-  --c-on-ink-2: #c4c7d2;
 
   /* surfaces and lines */
   --c-chip: #eef0f7;
@@ -26,20 +25,14 @@
   --c-line-soft: #b5b3aa;
   --c-error: #c4321f;
   --c-lost-tint: #fde1da;
-
-  /* seat tones: you are always yellow, the others take tomato, white and ink in seat order */
-  --seat-you: var(--c-you);
-  --seat-1: var(--c-tomato);
-  --seat-2: var(--c-white);
-  --seat-3: var(--c-ink);
+  --c-scrim: rgb(20 22 31 / 0.55);
+  --c-switch-off: #cfccc2;
 
   /* suits: French tournament deck (card ink) */
   --suit-kreuz: #14161f;
   --suit-pik: #178046;
   --suit-herz: #e0392b;
   --suit-karo: #e88a00;
-  /* darker Karo for small UI text on white, where #e88a00 lacks contrast */
-  --suit-karo-text: #c25e00;
   /* suits: German deck */
   --suit-eichel: #5c3a1c;
   --suit-gruen: #2c6e3a;
@@ -114,15 +107,11 @@
   --dur-ring: 200ms;
   --dur-fade: 260ms;
   --dur-fly: 560ms;
-  --dur-trick-pause: 600ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-fly: cubic-bezier(0.2, 0.9, 0.3, 1.18);
 
   /* layers */
-  --z-trick: 3;
   --z-hand: 10;
   --z-sheet: 20;
-  --z-banner: 30;
   --z-nav: 35;
   --z-modal: 50;
   --z-toast: 60;

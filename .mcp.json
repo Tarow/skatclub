@@ -2,7 +2,7 @@
   "mcpServers": {
     "playwright": {
       "command": "nix",
-      "args": ["develop", "-c", "npx", "@playwright/mcp@latest"]
+      "args": ["develop", "-c", "npx", "@playwright/mcp@0.0.86"]
     }
   }
 }

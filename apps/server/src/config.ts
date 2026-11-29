@@ -52,3 +52,21 @@ export function loadAuthEnv(env: Record<string, string | undefined>): AuthEnv {
     oidcScopes: str(env.OIDC_SCOPES) ?? DEFAULT_AUTH_ENV.oidcScopes,
   };
 }
+
+export const isEnvAdmin = (env: AuthEnv, username: string) =>
+  !!env.adminUsername && username.toLowerCase() === env.adminUsername.toLowerCase();
+
+/** TRUST_PROXY: true/false, a hop count, or comma-separated trusted addresses/CIDRs */
+export type TrustProxy = boolean | string | ((addr: string, hop: number) => boolean);
+
+export function parseTrustProxy(v: string | undefined): TrustProxy {
+  const s = str(v);
+  if (s === undefined) return false;
+  if (/^\d+$/.test(s)) {
+    const hops = Number(s);
+    return (_addr, hop) => hop < hops;
+  }
+  if (/^(true|yes|on)$/i.test(s)) return true;
+  if (/^(false|no|off)$/i.test(s)) return false;
+  return s;
+}

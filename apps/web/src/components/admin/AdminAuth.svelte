@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { type AdminAuth, type Setting, api } from '../../lib/api';
-  import { toasts } from '../../lib/toast.svelte';
+  import { copyText, reportError, toasts } from '../../lib/toast.svelte';
   import Button from '../Button.svelte';
   import KeyIcon from '../KeyIcon.svelte';
   import LockIcon from '../LockIcon.svelte';
@@ -21,7 +21,12 @@
   };
 
   let a = $state<AdminAuth | null>(null);
-  let draft = $state<Record<TextKey, string>>({ oidcProviderName: '', oidcIssuerUrl: '', oidcClientId: '', oidcClientSecret: '' });
+  let draft = $state<Record<TextKey, string>>({
+    oidcProviderName: '',
+    oidcIssuerUrl: '',
+    oidcClientId: '',
+    oidcClientSecret: '',
+  });
   let saving = $state(false);
   let testing = $state(false);
   let test = $state<{ ok: boolean; error?: string } | null>(null);
@@ -36,7 +41,9 @@
       oidcClientSecret: '',
     };
   }
-  onMount(async () => load(await api<AdminAuth>('/api/admin/auth')));
+  onMount(() => {
+    api<AdminAuth>('/api/admin/auth').then(load, reportError);
+  });
 
   const locked = (s: Setting<unknown>) => s.source === 'env';
   const anyLocked = $derived(!!a && (Object.keys(ENV) as (keyof typeof ENV)[]).some((k) => locked(a![k])));
@@ -76,7 +83,11 @@
 
   async function runTest() {
     testing = true;
-    const body = { issuerUrl: draft.oidcIssuerUrl, clientId: draft.oidcClientId, clientSecret: draft.oidcClientSecret || undefined };
+    const body = {
+      issuerUrl: draft.oidcIssuerUrl,
+      clientId: draft.oidcClientId,
+      clientSecret: draft.oidcClientSecret || undefined,
+    };
     test = await api<{ ok: boolean; error?: string; testedAt?: number }>('/api/admin/auth/test', body).catch((err) => ({
       ok: false,
       error: (err as Error).message,
@@ -84,15 +95,12 @@
     if (test.ok && a) a.oidcTestedAt = (test as { testedAt?: number }).testedAt ?? Date.now();
     testing = false;
   }
-
-  async function copy(text: string) {
-    await navigator.clipboard.writeText(text);
-    toasts.push('success', 'Redirect-URI kopiert');
-  }
 </script>
 
 {#snippet lock(s: Setting<unknown>, key: keyof typeof ENV)}
-  {#if locked(s)}<span class="lockmark" title="Aus {ENV[key]}"><LockIcon /><span class="sr-only">aus {ENV[key]}</span></span>{/if}
+  {#if locked(s)}<span class="lockmark" title="Aus {ENV[key]}">
+      <LockIcon /><span class="sr-only">aus {ENV[key]}</span>
+    </span>{/if}
 {/snippet}
 
 {#snippet sw(key: BoolKey, title: string, hint: string)}
@@ -105,7 +113,13 @@
     {#if locked(s)}
       <span class="pill" title="Aus {ENV[key]}">{s.value ? 'An' : 'Aus'}<LockIcon /></span>
     {:else}
-      <input class="switch" type="checkbox" role="switch" aria-labelledby="lbl-{key}" checked={s.value} onchange={(e) => toggle(key, e)} />
+      <input
+        class="switch"
+        type="checkbox"
+        role="switch"
+        aria-labelledby="lbl-{key}"
+        checked={s.value}
+        onchange={(e) => toggle(key, e)} />
     {/if}
   </div>
 {/snippet}
@@ -124,8 +138,7 @@
         {type}
         bind:value={draft[key]}
         placeholder={key === 'oidcClientSecret' && s.value ? '•••••••• (gesetzt, leer lassen zum Behalten)' : ''}
-        autocomplete="off"
-      />
+        autocomplete="off" />
     {/if}
   </label>
 {/snippet}
@@ -155,7 +168,13 @@
             {#if locked(a.oidcEnabled)}
               <span class="pill" title="Aus {ENV.oidcEnabled}">{a.oidcEnabled.value ? 'An' : 'Aus'}<LockIcon /></span>
             {:else}
-              <input class="switch" type="checkbox" role="switch" aria-label="OIDC-Anmeldung" checked={a.oidcEnabled.value} onchange={(e) => toggle('oidcEnabled', e)} />
+              <input
+                class="switch"
+                type="checkbox"
+                role="switch"
+                aria-label="OIDC-Anmeldung"
+                checked={a.oidcEnabled.value}
+                onchange={(e) => toggle('oidcEnabled', e)} />
             {/if}
           </div>
           {#if a.oidcTestedAt}<small class="tested">zuletzt getestet {when.format(a.oidcTestedAt)}</small>{/if}
@@ -171,12 +190,18 @@
             <span class="field-label" id="redir">Redirect-URI · beim Anbieter eintragen</span>
             <span class="ro copy mono" aria-labelledby="redir">
               <span>{a.redirectUri}</span>
-              <button type="button" onclick={() => copy(a!.redirectUri)}>kopieren</button>
+              <button type="button" onclick={() => copyText(a!.redirectUri, 'Redirect-URI kopiert')}>kopieren</button>
             </span>
           </div>
-          {@render sw('oidcAutoCreate', 'Unbekannte Nutzer automatisch anlegen', 'Aus: nur wer schon ein Konto hat, kommt rein. Zugeordnet wird über die E-Mail-Adresse.')}
+          {@render sw(
+            'oidcAutoCreate',
+            'Unbekannte Nutzer automatisch anlegen',
+            'Aus: nur wer schon ein Konto hat, kommt rein. Zugeordnet wird über die E-Mail-Adresse.',
+          )}
           {#if a.oidcAdminClaim}
-            <p class="claim"><LockIcon /><span>Admin wird, wessen Konto die Angabe <code>{a.oidcAdminClaim}</code> mitbringt.</span></p>
+            <p class="claim">
+              <LockIcon /><span>Admin wird, wessen Konto die Angabe <code>{a.oidcAdminClaim}</code> mitbringt.</span>
+            </p>
           {/if}
           <div class="actions">
             <Button onclick={runTest} disabled={testing || !draft.oidcIssuerUrl || !draft.oidcClientId}>
@@ -191,8 +216,16 @@
 
       <div class="stack">
         <div class="panel list">
-          {@render sw('registrationEnabled', 'Offene Registrierung', 'Aus: nur Admins legen Konten an. Der Tab „Registrieren“ verschwindet.')}
-          {@render sw('passwordLoginEnabled', 'Anmeldung mit Passwort', `Aus: alle melden sich nur noch über ${provider} an.`)}
+          {@render sw(
+            'registrationEnabled',
+            'Offene Registrierung',
+            'Aus: nur Admins legen Konten an. Der Tab „Registrieren“ verschwindet.',
+          )}
+          {@render sw(
+            'passwordLoginEnabled',
+            'Anmeldung mit Passwort',
+            `Aus: alle melden sich nur noch über ${provider} an.`,
+          )}
         </div>
         <div class="preview" aria-label="Vorschau der Anmeldung">
           <span class="kicker">So sieht die Anmeldung aus</span>
@@ -447,7 +480,7 @@
   .mor i {
     flex: 1;
     height: 1.5px;
-    background: #cfccc2;
+    background: var(--c-switch-off);
   }
   .mfield {
     height: 30px;

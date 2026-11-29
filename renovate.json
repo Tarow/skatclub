@@ -1,0 +1,42 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests", ":maintainLockFilesWeekly"],
+  "schedule": ["before 6am on monday"],
+  "timezone": "Europe/Berlin",
+  "prConcurrentLimit": 5,
+  "nix": { "enabled": true },
+  "packageRules": [
+    {
+      "description": "Patch, minor, pin and digest updates merge themselves once CI is green",
+      "matchUpdateTypes": ["patch", "minor", "pin", "digest", "lockFileMaintenance"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Major updates wait for a manual review",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "addLabels": ["major"]
+    },
+    {
+      "description": "typescript-eslint and svelte-check need the TypeScript 6 JS API; TypeScript 7 has none yet",
+      "matchPackageNames": ["typescript"],
+      "matchFileNames": ["package.json", "apps/web/package.json"],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "Node runtime: Docker base image and .node-version move together",
+      "matchDepNames": ["node", "nodejs"],
+      "groupName": "node"
+    },
+    { "matchPackageNames": ["svelte", "svelte-check", "@sveltejs/**", "vite"], "groupName": "svelte and vite" },
+    { "matchPackageNames": ["fastify", "@fastify/**"], "groupName": "fastify" },
+    {
+      "matchPackageNames": ["eslint", "@eslint/**", "eslint-*", "typescript-eslint", "globals"],
+      "groupName": "eslint"
+    },
+    { "matchPackageNames": ["prettier", "prettier-plugin-*"], "groupName": "prettier" },
+    { "matchPackageNames": ["typescript", "@typescript/native"], "groupName": "typescript" }
+  ]
+}

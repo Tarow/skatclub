@@ -101,12 +101,11 @@ export function openDb(path: string): DB {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
-  for (let v = version; v < MIGRATIONS.length; v++) {
-    db.exec('BEGIN');
-    db.exec(MIGRATIONS[v]!);
-    db.exec(`PRAGMA user_version = ${v + 1}`);
-    db.exec('COMMIT');
-  }
+  for (let v = version; v < MIGRATIONS.length; v++)
+    tx(db, () => {
+      db.exec(MIGRATIONS[v]!);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+    });
   return db;
 }
 
@@ -120,4 +119,12 @@ export function tx<T>(db: DB, fn: () => T): T {
     db.exec('ROLLBACK');
     throw e;
   }
+}
+
+const SQLITE_CONSTRAINT_UNIQUE = 2067;
+
+/** the column of a violated UNIQUE constraint, e.g. "users.email", or null for any other error */
+export function uniqueViolation(e: unknown): string | null {
+  if (!(e instanceof Error) || (e as { errcode?: number }).errcode !== SQLITE_CONSTRAINT_UNIQUE) return null;
+  return /UNIQUE constraint failed: (\S+)/.exec(e.message)?.[1] ?? '';
 }

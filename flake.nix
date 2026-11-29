@@ -10,7 +10,7 @@
     in {
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {
-          packages = with pkgs; [ nodejs_24 pnpm sqlite chromium ];
+          packages = with pkgs; [ nodejs_24 pnpm sqlite chromium actionlint ];
           # The Playwright MCP looks for Google Chrome in /opt by default, which doesn't exist on NixOS.
           PLAYWRIGHT_MCP_BROWSER = "chromium";
           PLAYWRIGHT_MCP_EXECUTABLE_PATH = "${pkgs.chromium}/bin/chromium";
