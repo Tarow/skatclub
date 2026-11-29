@@ -1,6 +1,6 @@
 services:
   skat:
-    image: ghcr.io/tarow/skatclub:latest
+    image: ghcr.io/tarow/skatclub:main
     restart: unless-stopped
     ports:
       - '3210:3210'
