@@ -146,7 +146,7 @@
     text-decoration: none;
   }
   .pill {
-    padding: 0 16px;
+    padding: 0 22px;
     border-radius: 22px;
     font-size: var(--fs-md);
   }

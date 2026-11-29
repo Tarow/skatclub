@@ -141,7 +141,7 @@
     display: inline-grid;
     place-items: center;
     height: var(--tap);
-    padding: 0 16px;
+    padding: 0 22px;
     border: var(--bw) solid var(--c-ink);
     border-radius: 22px;
     background: var(--c-white);
@@ -247,7 +247,9 @@
         '. . submit';
       gap: 18px 28px;
       max-width: none;
-      min-height: calc(100dvh - 72px - var(--sp-2) - var(--sp-10));
+      /* the button ends 28px above the window edge, inside the shell's bottom padding */
+      min-height: calc(100dvh - 72px - var(--sp-1) - 28px);
+      margin-bottom: calc(28px - var(--sp-10));
     }
     .head {
       grid-area: head;
@@ -287,9 +289,15 @@
     }
   }
   @media (max-width: 760px) {
+    .new {
+      flex: 1;
+    }
     .submit {
       position: sticky;
-      bottom: var(--sp-2);
+      bottom: var(--tabbar-h, 0px);
+      margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
+      padding: var(--sp-2) var(--sp-4);
+      background: var(--c-cream);
     }
   }
 </style>

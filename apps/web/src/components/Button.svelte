@@ -59,7 +59,7 @@
   }
   .sm {
     height: var(--tap);
-    padding: 0 var(--sp-4);
+    padding: 0 22px;
     font-size: var(--fs-md);
   }
   .md {
@@ -69,7 +69,7 @@
   }
   .lg {
     height: var(--btn-h-lg);
-    padding: 0 var(--sp-4);
+    padding: 0 22px;
     font-size: var(--fs-lg);
   }
 

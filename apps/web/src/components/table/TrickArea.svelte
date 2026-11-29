@@ -15,12 +15,8 @@
   const winner = $derived(collecting ? h.lastTrick!.winner : null);
   const waitingForMe = $derived(m.myTurn && h.phase === 'playing' && !h.trick.some((c) => c.seat === m.you));
 
-  // landing spot (top-left in % of the table circle) and tilt per side
-  const LAND: Record<Place, { x: number; y: number; rot: number }> = {
-    left: { x: 15, y: 26, rot: -10 },
-    right: { x: 58, y: 24, rot: 9 },
-    bottom: { x: 37, y: 42, rot: 3 },
-  };
+  // the three cards lie side by side (left seat, you, right seat), so your empty spot is never covered
+  const TILT: Record<Place, number> = { left: -6, bottom: 2, right: 5 };
   const FROM: Record<Place, FlyFrom> = {
     left: { x: -150, y: -170, rot: -25, scale: 0.55 },
     right: { x: 150, y: -170, rot: 25, scale: 0.55 },
@@ -44,16 +40,14 @@
   aria-live="polite"
 >
   {#if waitingForMe}
-    {@const l = LAND.bottom}
-    <div class="slot" style="left:{l.x}%; top:{l.y}%" aria-hidden="true"><span></span><b>Du</b></div>
+    <div class="slot bottom" aria-hidden="true"><span></span><b>Du</b></div>
   {/if}
   {#each cards as tc, i (tc.card)}
     {@const place = m.placeOf(tc.seat as Seat)}
-    {@const l = LAND[place]}
     <div
-      class="tc"
+      class="tc {place}"
       class:win={winner === tc.seat}
-      style="left:{l.x}%; top:{l.y}%; --tilt:{l.rot}deg; z-index:{i + 1}"
+      style="--tilt:{TILT[place]}deg; z-index:{i + 1}"
       in:flyIn={{ from: FROM[place] }}
     >
       <div class="face"><PlayingCard card={tc.card} /></div>
@@ -72,11 +66,30 @@
   .trick {
     position: absolute;
     inset: 0;
+    --tw: 28%;
+    --tg: 3%;
   }
   .tc,
   .slot {
     position: absolute;
-    width: 26.4%;
+    top: calc(50% - var(--tw) * 0.77);
+    width: var(--tw);
+  }
+  .left {
+    left: calc(50% - var(--tw) * 1.5 - var(--tg));
+  }
+  .bottom {
+    left: calc(50% - var(--tw) / 2);
+  }
+  .right {
+    left: calc(50% + var(--tw) / 2 + var(--tg));
+  }
+  /* desktop: the seats sit on the circle's edge, so the row stays clear of their labels */
+  @media (min-width: 1024px) {
+    .trick {
+      --tw: 21%;
+      --tg: 2.5%;
+    }
   }
   .tc {
     transform: rotate(var(--tilt));

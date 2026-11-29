@@ -30,9 +30,13 @@
   const h = $derived(m?.h ?? null);
 
   let discard = $state<Card[]>([]);
+  let pressed = $state(false);
   let selected = $state<Card | null>(null);
   $effect(() => {
-    if (h?.phase !== 'declaring') discard = [];
+    if (h?.phase !== 'declaring') {
+      discard = [];
+      pressed = false;
+    }
   });
 
   let now = $state(Date.now());
@@ -57,9 +61,15 @@
       ? (['bidding', 'playing', 'done'] as const)
       : (['bidding', 'skat', 'declaring', 'playing', 'done'] as const),
   );
+  const pressing = $derived(!!m && h?.phase === 'declaring' && h.skatTaken === true && h.declarer === m.you && !pressed);
+  // your own Ansage: the side column and the phone sheet need the room
+  const announcing = $derived(!!m && h?.phase === 'declaring' && m.myTurn && !pressing);
+  const stepNow = $derived(pressing ? 'skat' : h?.phase);
   const phaseText = (p: (typeof phases)[number]) => (p === 'playing' && h?.phase === 'playing' && m ? `Stich ${m.trickNo} von 10` : PHASE_LABEL[p]);
   const subtitle = $derived(
-    h && t && m ? `Spiel ${m.gameNo} · ${h.phase === 'playing' ? `Stich ${m.trickNo} von 10` : PHASE_LABEL[h.phase]}${t.currentBock ? ' · Bock' : ''}` : '',
+    h && t && m
+      ? `Spiel ${m.gameNo} · ${h.phase === 'playing' ? `Stich ${m.trickNo} von 10` : pressing ? 'Drücken' : PHASE_LABEL[h.phase]}${t.currentBock ? ' · Bock' : ''}`
+      : '',
   );
 </script>
 
@@ -87,7 +97,7 @@
 {:else if !h}
   <WaitingRoom {m} oninvite={invite} {copied} />
 {:else}
-  <div class="screen on-cobalt" class:playing={h.phase === 'playing'}>
+  <div class="screen on-cobalt" class:playing={h.phase === 'playing'} class:announcing>
     <header class="bar">
       <span class="brand"><Brand /></span>
       <div class="titles">
@@ -96,7 +106,7 @@
       </div>
       <ol class="phases" aria-label="Spielphase">
         {#each phases as p (p)}
-          <li class:now={h.phase === p} aria-current={h.phase === p ? 'step' : undefined}>{phaseText(p)}</li>
+          <li class:now={stepNow === p} aria-current={stepNow === p ? 'step' : undefined}>{phaseText(p)}</li>
         {/each}
       </ol>
       <a class="liste-btn" href="#/table/{t.id}/liste">Liste</a>
@@ -144,7 +154,7 @@
       </div>
     </section>
 
-    <aside class="side">
+    <aside class="side" class:merge={h.phase === 'playing' && !!m.contractLine && !!h.game}>
       {#if m.contractLine && h.game}
         <div class="panel game-card">
           <span class="kicker">DAS SPIEL</span>
@@ -157,7 +167,7 @@
         </div>
       {/if}
       <div class="sheet">
-        <ActionPanel {m} bind:discard {selected} onLastTrick={() => (lastOpen = true)} />
+        <ActionPanel {m} bind:discard bind:pressed {selected} onLastTrick={() => (lastOpen = true)} />
       </div>
       {#if h.phase === 'playing' && h.lastTrick}
         <div class="panel last-card">
@@ -405,6 +415,11 @@
   .playing:has(.hand-bar) .sheet {
     padding-top: 4px;
   }
+  /* phone Ansage: the table steps aside so the whole choice fits above the fold, as in the design */
+  .announcing .stage {
+    visibility: hidden;
+    max-height: 0;
+  }
 
   .last {
     display: flex;
@@ -441,7 +456,8 @@
     .screen {
       height: 100dvh;
       min-height: 0;
-      grid-template-columns: minmax(0, 1fr) 400px;
+      /* 400px panels plus the 28px page margin, which .side keeps as its right padding */
+      grid-template-columns: minmax(0, 1fr) 428px;
       grid-template-rows: 72px auto minmax(0, 1fr) auto;
       grid-template-areas:
         'head head'
@@ -465,7 +481,7 @@
     }
     .titles {
       flex-direction: row;
-      gap: 6px;
+      gap: 0.25em;
     }
     .titles strong {
       font-size: var(--fs-md);
@@ -513,13 +529,13 @@
     .stage {
       display: grid;
       place-items: center;
-      padding: 0 0 0 28px;
+      padding: 0 0 32px 28px;
     }
     .ring {
       position: relative;
       flex: none;
       display: block;
-      width: min(440px, 52vh);
+      width: min(430px, 54vh);
       aspect-ratio: 1;
       padding: 0;
     }
@@ -537,17 +553,18 @@
     .seat-r {
       position: absolute;
       top: 28%;
-      z-index: 2;
-      --seat-disc: 88px;
+      /* above the played cards, so a tilted card never hides a seat's label */
+      z-index: 5;
+      --seat-disc: 94px;
       --seat-name: 1rem;
       --seat-label-bg: var(--c-cream);
       --seat-line: var(--c-ink);
     }
     .seat-l {
-      left: -56px;
+      left: -62px;
     }
     .seat-r {
-      right: -56px;
+      right: -62px;
     }
     .sitout {
       position: absolute;
@@ -594,7 +611,44 @@
       gap: 14px;
       min-height: 0;
       overflow: auto;
-      padding: 10px 28px 16px 0;
+      padding: 14px 28px 16px 0;
+    }
+    /* panels keep their height; a shrunken panel let its content spill over the border */
+    .side > * {
+      flex: none;
+    }
+    /* while playing, the game and the turn share one panel so the column fits beside the table */
+    .side.merge {
+      gap: 12px;
+      padding-bottom: 12px;
+    }
+    .side.merge .game-card {
+      padding-bottom: 0;
+      border-bottom: 0;
+      border-radius: var(--r-card) var(--r-card) 0 0;
+    }
+    .side.merge .last-card {
+      gap: 10px;
+      padding: 12px 20px 14px;
+    }
+    .side.merge .mini {
+      gap: 6px;
+      padding: 14px 20px;
+    }
+    .announcing .stage {
+      visibility: visible;
+      max-height: none;
+    }
+    .announcing .mini {
+      display: none;
+    }
+    .side.merge .sheet {
+      margin-top: -12px;
+      padding-top: 12px;
+      padding-bottom: 18px;
+      --panel-gap: 10px;
+      border-top: 0;
+      border-radius: 0 0 var(--r-card) var(--r-card);
     }
     .game-card {
       display: flex;
@@ -688,7 +742,7 @@
     .hand-bar,
     .playing .hand-bar {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 24px;
       min-height: 180px;
       padding: 0 28px 18px;
@@ -697,6 +751,7 @@
       background: var(--c-white);
     }
     .hand-label {
+      align-self: center;
       display: flex;
       flex: none;
       flex-direction: column;

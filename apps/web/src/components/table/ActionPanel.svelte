@@ -11,6 +11,7 @@
     SUITS,
   } from '@skat/engine';
   import { cardName, gameName } from '../../lib/deck';
+  import { tap } from '../../lib/pointer';
   import { settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
   import Button from '../Button.svelte';
@@ -20,9 +21,10 @@
   let {
     m,
     discard = $bindable(),
+    pressed = $bindable(false),
     selected,
     onLastTrick,
-  }: { m: TableModel; discard: Card[]; selected: Card | null; onLastTrick: () => void } = $props();
+  }: { m: TableModel; discard: Card[]; pressed?: boolean; selected: Card | null; onLastTrick: () => void } = $props();
 
   const h = $derived(m.h!);
   const b = $derived(h.bidding);
@@ -34,11 +36,8 @@
     if (!h.canRe) reDismissed = false;
   });
 
-  // Drücken comes first, then the Ansage; the engine takes both in one declare action
-  let pressed = $state(false);
-  $effect(() => {
-    if (h.phase !== 'declaring') pressed = false;
-  });
+  // Drücken comes first, then the Ansage; the engine takes both in one declare action.
+  // TableScreen owns `pressed` and resets it when the hand leaves the declaring phase.
 
   let game = $state<GameType>({ kind: 'suit', trump: 'C' });
   let schneider = $state(false);
@@ -112,7 +111,7 @@
   {:else if h.canRe && !reDismissed}
     <div class="msg"><span class="dot" aria-hidden="true"></span><strong>{m.seatName(h.kontra ?? 0)} sagt Kontra. Das Spiel zählt doppelt.</strong></div>
     <p class="note">Mit Re verdoppelst du noch einmal. Das geht, bis du deine erste Karte spielst.</p>
-    <div class="row">
+    <div class="row re">
       <Button size="lg" onclick={() => (reDismissed = true)}>Ohne Re weiter</Button>
       <Button size="lg" variant="you" onclick={() => socket.act({ type: 're' })}>Re!</Button>
     </div>
@@ -161,10 +160,11 @@
     {#if !m.myTurn}
       {@render head(`${m.seatName(h.declarer ?? 0)} sagt an`, false, `gereizt ${h.bid}`)}
     {:else if needsDiscard && !pressed}
+      <strong class="title desk">Zwei Karten drücken</strong>
       {#if h.skat}
         <p class="info">Im Skat waren <b>{cardName(h.skat[0]!, settings.deck)}</b> und <b>{cardName(h.skat[1]!, settings.deck)}</b>. Wähle zwei Karten zum Drücken.</p>
       {/if}
-      {@render head(`${discard.length} von 2 gewählt`, true, discard.length === 2 ? 'tippen zum Tauschen' : 'tippe zwei Karten an')}
+      {@render head(`${discard.length} von 2 gewählt`, true, discard.length === 2 ? `${tap.verb} zum Tauschen` : `${tap.imperative} zwei Karten an`)}
       <div class="row">
         <Button size="lg" disabled={!discard.length} onclick={() => (discard = [])}>Zurücklegen</Button>
         <Button size="lg" variant="primary" disabled={discard.length !== 2} onclick={() => (pressed = true)}>Drücken & weiter</Button>
@@ -172,8 +172,9 @@
     {:else}
       <div class="title-row">
         <strong class="title big">Was spielst du?</strong>
-        {#if needsDiscard}<button class="link" onclick={() => (pressed = false)}>‹ Drücken ändern</button>{/if}
-        <span class="side">gereizt {h.bid}</span>
+        <!-- the bid also shows in the value line below, so the link can take its place -->
+        {#if needsDiscard}<button class="link" onclick={() => (pressed = false)}>‹ Drücken ändern</button>
+        {:else}<span class="side">gereizt {h.bid}</span>{/if}
       </div>
       <div class="games" role="radiogroup" aria-label="Spielart">
         {#each options as o (JSON.stringify(o.game))}
@@ -188,7 +189,6 @@
         {/each}
       </div>
       <div class="anns">
-        <span class="ann static" class:on={isHand}>{isHand ? 'Hand' : 'Hand · nur ohne Skat'}</span>
         {#if game.kind !== 'null'}
           <label class="ann" class:on={schneider} class:off={!isHand}>
             <input type="checkbox" class="sr-only" bind:checked={schneider} disabled={!isHand} />Schneider
@@ -197,6 +197,7 @@
             <input type="checkbox" class="sr-only" bind:checked={schwarz} disabled={!isHand} />Schwarz
           </label>
         {/if}
+        <span class="ann static" class:on={isHand}>{isHand ? 'Hand' : 'Hand · nur ohne Skat'}</span>
         <label class="ann" class:on={ouvert} class:off={game.kind !== 'null' && !isHand}>
           <input type="checkbox" class="sr-only" bind:checked={ouvert} disabled={game.kind !== 'null' && !isHand} />Ouvert
         </label>
@@ -215,7 +216,8 @@
       {#if h.canKontra}
         <Button size="lg" onclick={() => socket.act({ type: 'kontra' })}>Kontra</Button>
       {:else}
-        <Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>Letzter Stich</Button>
+        <!-- desktop shows the last trick in its own panel -->
+        <span class="last-btn"><Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>Letzter Stich</Button></span>
       {/if}
       {#if m.myTurn}
         <Button size="lg" variant="primary" disabled={!selected} onclick={() => selected && socket.act({ type: 'play', card: selected })}>
@@ -262,8 +264,21 @@
   .row.narrow {
     grid-template-columns: 1fr 1.4fr;
   }
+  .row.re {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
   .row.single {
     grid-template-columns: 1fr;
+  }
+  /* stretched by the grid, so the label gets the width instead of the padding */
+  .row :global(.btn) {
+    padding-inline: 8px;
+  }
+  .last-btn {
+    display: contents;
+  }
+  .title.desk {
+    display: none;
   }
   .jump {
     display: flex;
@@ -435,5 +450,60 @@
   }
   .value small.bad {
     color: var(--c-error);
+  }
+
+  /* desktop side panel: display heading, then full-width actions with the main one on top */
+  @media (min-width: 1024px) {
+    .panel-body {
+      gap: var(--panel-gap, 14px);
+    }
+    .row,
+    .row.narrow,
+    .row.re {
+      grid-template-columns: 1fr;
+    }
+    .row > :global(:last-child) {
+      order: -1;
+    }
+    .last-btn {
+      display: none;
+    }
+    .title,
+    .msg strong {
+      font-size: 1.375rem;
+      font-weight: 900;
+      font-stretch: var(--wdth-title);
+      line-height: 1.15;
+    }
+    .title.desk {
+      display: block;
+    }
+    .msg {
+      align-items: flex-start;
+    }
+    .dot {
+      margin-top: 0.45em;
+    }
+    .note {
+      font-size: var(--fs-md);
+    }
+    .info {
+      padding: 0;
+      font-size: var(--fs-md);
+      font-weight: 500;
+      line-height: 1.5;
+    }
+    .info b {
+      font-weight: 900;
+    }
+    .jump button {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+    }
+    .jump span {
+      flex: 1;
+    }
   }
 </style>

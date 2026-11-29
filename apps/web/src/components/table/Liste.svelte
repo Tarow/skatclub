@@ -239,7 +239,7 @@
     display: grid;
     place-items: center;
     height: var(--tap);
-    padding: 0 16px;
+    padding: 0 22px;
     border: var(--bw) solid var(--c-ink);
     border-radius: 22px;
     background: var(--c-white);

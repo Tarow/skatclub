@@ -78,7 +78,8 @@
   {:else}
     <span class="pips">
       {#each pips[rank!] ?? [] as [x, y], i (i)}
-        <span class="pip" style="left:{x}%; top:{y}%">
+        <!-- pip centres stay inside 25–75 % × 12–88 % of the area, clear of the corner indices -->
+        <span class="pip" style="left:{25 + x / 2}%; top:{12 + y * 0.76}%">
           <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} cut="var(--c-white)" />
         </span>
       {/each}

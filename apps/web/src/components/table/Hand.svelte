@@ -20,9 +20,10 @@
   const playing = $derived(m.myTurn && h.phase === 'playing');
 
   let width = $state(0);
-  // phone: 64px cards on a 32px step (tighter with 12 cards); desktop: 86px cards side by side
-  const cw = $derived(width >= 760 ? 86 : 64);
-  const maxStep = $derived(width >= 760 ? cw + 10 : cw / 2);
+  // phone: 64px cards on a 32px step (tighter with 12 cards); desktop: 86px cards side by side, 72px while holding the skat
+  const wide = $derived(width >= 760);
+  const cw = $derived(wide ? (cards.length > 10 ? 72 : 86) : 64);
+  const maxStep = $derived(wide ? cw + (cards.length > 10 ? 8 : 10) : cw / 2);
   const step = $derived(cards.length > 1 ? Math.max(18, Math.min(maxStep, (width - cw) / (cards.length - 1))) : 0);
   const cols = $derived(cards.length > 1 ? `repeat(${cards.length - 1}, ${step}px) ${cw}px` : `${cw}px`);
 

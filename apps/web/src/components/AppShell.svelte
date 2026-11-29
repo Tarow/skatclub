@@ -32,7 +32,7 @@
     width: 100%;
     max-width: 80rem;
     margin: 0 auto;
-    padding: var(--sp-2) var(--sp-7) var(--sp-10);
+    padding: var(--sp-1) var(--sp-7) var(--sp-10);
   }
   .tabs {
     display: none;
@@ -41,6 +41,8 @@
   @media (max-width: 760px) {
     .shell {
       grid-template-rows: 1fr auto;
+      /* height of the sticky tab bar below; bottom-pinned actions sit on top of it */
+      --tabbar-h: calc(var(--sp-2) + var(--tap) + var(--sp-4) + env(safe-area-inset-bottom));
     }
     main {
       display: flex;

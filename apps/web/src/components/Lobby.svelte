@@ -137,7 +137,6 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
-    padding-top: var(--sp-1);
   }
   h1 {
     font-size: var(--fs-4xl);
@@ -233,12 +232,25 @@
     }
     .phone-actions {
       position: sticky;
-      bottom: var(--sp-2);
+      bottom: var(--tabbar-h, 0px);
+      z-index: 1;
       display: grid;
       grid-template-columns: 1fr 1.6fr;
       gap: 10px;
-      margin-top: auto;
-      padding-top: var(--sp-2);
+      margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
+      padding: var(--sp-2) var(--sp-4) var(--sp-2);
+      background: var(--c-cream);
+    }
+    /* cards scrolling under the bar fade out, as in the design */
+    .phone-actions::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      height: 28px;
+      background: linear-gradient(transparent, var(--c-cream));
+      pointer-events: none;
     }
   }
 </style>

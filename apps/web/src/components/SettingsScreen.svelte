@@ -2,6 +2,7 @@
   import type { Card } from '@skat/engine';
   import type { Me } from '../lib/api';
   import { DECKS, type DeckId } from '../lib/deck';
+  import { tap } from '../lib/pointer';
   import { settings } from '../lib/settings.svelte';
   import Button from './Button.svelte';
   import Disc from './Disc.svelte';
@@ -56,8 +57,8 @@
           </label>
           <label class="opt">
             <span>
-              <strong>Karte mit Doppeltipp spielen</strong>
-              <small>Aus: einmal tippen wählt, Knopf spielt.</small>
+              <strong>Karte mit {tap.double} spielen</strong>
+              <small>Aus: {tap.once} wählt, Knopf spielt.</small>
             </span>
             <input class="switch" type="checkbox" role="switch" checked={settings.doubleTap} onchange={(e) => settings.set({ doubleTap: e.currentTarget.checked })} />
           </label>
@@ -87,11 +88,10 @@
   }
   h1 {
     font-size: var(--fs-4xl);
-    padding-top: var(--sp-1);
   }
   .cols {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: var(--sp-10);
     align-items: start;
   }

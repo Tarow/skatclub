@@ -325,11 +325,11 @@
     }
     /* Disc sets its size inline, so the larger desktop disc needs !important */
     .members :global(.disc) {
-      --size: 56px !important;
+      --size: 60px !important;
     }
     .ph {
-      width: 56px;
-      height: 56px;
+      width: 60px;
+      height: 60px;
     }
     .who strong {
       font-size: 1.125rem;

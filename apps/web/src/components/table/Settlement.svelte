@@ -74,6 +74,7 @@
       {/if}
 
       <ul class="totals" aria-label="Stand auf der Liste">
+        <li class="totals-head" aria-hidden="true"><strong>Stand auf der Liste</strong><span>nach Spiel {t.handNo}</span></li>
         {#each totals as { x, v, d } (x.userId)}
           <li>
             <span class="disc" class:hit={d !== undefined}>
@@ -198,6 +199,9 @@
     align-items: center;
     gap: 4px;
   }
+  .totals .totals-head {
+    display: none;
+  }
   .disc {
     position: relative;
     display: grid;
@@ -266,7 +270,21 @@
       border-radius: var(--r-card);
     }
     h2 {
-      font-size: 5rem;
+      font-size: 4.5rem;
+    }
+    .sheet :global(.score strong) {
+      font-size: 4.5rem;
+    }
+    .sheet :global(.score .value) {
+      width: 124px;
+      height: 124px;
+    }
+    .sheet :global(.score .value strong) {
+      font-size: 2.75rem;
+    }
+    .sheet :global(.bar) {
+      height: 28px;
+      margin-top: 18px;
     }
     .body {
       display: contents;
@@ -291,11 +309,29 @@
     .totals {
       grid-area: totals;
       align-self: start;
+      flex-wrap: wrap;
+      row-gap: 12px;
       margin: 0;
       padding: 16px 20px;
       border: var(--bw) solid var(--c-ink);
       border-radius: var(--r-card);
       background: var(--c-white);
+    }
+    .totals .totals-head {
+      display: flex;
+      flex: 0 0 100%;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .totals-head strong {
+      font-size: var(--fs-lg);
+      font-weight: 900;
+    }
+    .totals-head span {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--c-muted);
     }
     footer {
       grid-area: foot;
@@ -310,6 +346,7 @@
     .sheet {
       width: 100%;
       max-height: none;
+      overflow: visible;
       border: 0;
       border-radius: 0;
       box-shadow: none;
@@ -317,9 +354,13 @@
     header {
       padding-top: calc(env(safe-area-inset-top) + 20px);
     }
+    /* the next-hand button stays on screen while the breakdown scrolls */
     footer {
+      position: sticky;
+      bottom: 0;
       margin-top: auto;
       padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+      background: var(--c-cream);
     }
   }
 </style>

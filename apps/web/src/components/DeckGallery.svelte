@@ -45,14 +45,14 @@
   .gallery {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
+    gap: 12px;
   }
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
-    padding: var(--sp-4) 2px var(--sp-2);
+    padding: 0 2px;
   }
   h1 {
     font-size: 2.25rem;
@@ -60,9 +60,10 @@
   .switch {
     width: 300px;
   }
+  /* fixed card width, so all 32 cards fit one desktop screen as in the design */
   .row {
     display: grid;
-    grid-template-columns: 110px repeat(8, 1fr);
+    grid-template-columns: 124px repeat(8, 100px);
     align-items: center;
     gap: 14px;
   }
@@ -79,6 +80,11 @@
     font-size: var(--fs-sm);
     line-height: 1.45;
     color: var(--c-text-2);
+  }
+  @media (max-width: 1100px) {
+    .row {
+      grid-template-columns: 110px repeat(8, minmax(0, 1fr));
+    }
   }
   @media (max-width: 760px) {
     header {

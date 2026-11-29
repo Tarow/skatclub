@@ -1,5 +1,6 @@
 <script lang="ts">
   import { type Card, sumPoints } from '@skat/engine';
+  import { tap } from '../../lib/pointer';
   import { socket } from '../../lib/socket.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import type { TableModel } from './model';
@@ -39,7 +40,7 @@
         <span class="ring"><PlayingCard size="sm" /></span>
         <span class="ring"><PlayingCard size="sm" /></span>
       </span>
-      <span class="label">Skat · tippen zum Aufnehmen</span>
+      <span class="label">Skat · {tap.verb} zum Aufnehmen</span>
     </button>
   {:else}
     <div class="stack skat">
@@ -87,7 +88,7 @@
     font-size: 0.875rem;
     font-weight: 800;
     text-align: center;
-    max-width: 80%;
+    white-space: nowrap;
   }
   .skat .cards {
     gap: 6px;
@@ -134,6 +135,16 @@
   @media (min-width: 1024px) {
     .skat:has(+ .bid) {
       display: none;
+    }
+    .take :global(.card),
+    .stack:not(.skat) :global(.card) {
+      --w: 86px;
+    }
+    .empty {
+      width: 86px;
+    }
+    .label {
+      font-size: var(--fs-md);
     }
     .bid {
       display: flex;

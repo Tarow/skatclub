@@ -79,9 +79,11 @@
       {#if error}<span class="field-error" id="login-error" role="alert">{error}</span>{/if}
     </label>
     <label class="field">
-      <span class="field-label">Passwort</span>
+      <span class="field-label" id="pw-label">Passwort</span>
       <span class="pw">
+        <!-- named by its label text only; the label also wraps the show/hide button -->
         <input
+          aria-labelledby="pw-label"
           type={show ? 'text' : 'password'}
           bind:value={password}
           autocomplete={mode === 'login' ? 'current-password' : 'new-password'}

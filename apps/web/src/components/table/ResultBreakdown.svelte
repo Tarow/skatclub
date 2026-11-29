@@ -97,7 +97,7 @@
     align-items: flex-end;
   }
   .score strong {
-    font-size: 3.25rem;
+    font-size: 3.5rem;
     font-weight: 900;
     line-height: 1;
   }
@@ -113,8 +113,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 88px;
-    height: 88px;
+    width: 92px;
+    height: 92px;
     border: var(--bw) solid var(--c-ink);
     border-radius: 50%;
     background: var(--c-white);
@@ -133,7 +133,7 @@
   .bar {
     position: relative;
     display: flex;
-    height: 20px;
+    height: 24px;
     margin-top: 14px;
     overflow: hidden;
     border: var(--bw) solid var(--c-ink);
@@ -149,7 +149,7 @@
     top: -2px;
     bottom: -2px;
     width: 4px;
-    background: var(--c-white);
+    background: var(--c-you);
   }
   .win {
     margin-top: 4px;
