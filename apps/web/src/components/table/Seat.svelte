@@ -31,7 +31,7 @@
   <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} offline={m.offline(seat)} />
   <span class="name">{name}</span>
   {#if kontra}
-    <span class="chip tomato kontra">{kontra}</span>
+    <span class="chip seat2 kontra">{kontra}</span>
   {:else if say && !passed}
     {#key say}<span class="say">{say}</span>{/key}
   {:else}
@@ -60,32 +60,32 @@
   }
   .name {
     padding: 2px 8px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--radius-scale));
     background: var(--seat-label-bg, transparent);
     font-size: var(--seat-name, 0.875rem);
     font-weight: 800;
   }
   .say {
     padding: 2px 8px;
-    border-radius: 10px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border-radius: calc(10px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-xs);
     font-weight: 800;
     animation: pop var(--dur-ring) var(--ease-out);
   }
   .kontra {
     padding: 2px 8px;
-    border: 2px solid var(--c-ink);
-    border-radius: 10px;
+    border: var(--bw-thin) solid var(--line);
+    border-radius: calc(10px * var(--radius-scale));
     font-size: var(--fs-xs);
     font-weight: 800;
   }
   .line {
     padding: 2px 8px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--radius-scale));
     background: var(--seat-label-bg, transparent);
-    color: var(--seat-line, var(--c-on-cobalt-2));
+    color: var(--seat-line, var(--tableMuted));
     font-size: var(--fs-xs);
     text-align: center;
   }

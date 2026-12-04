@@ -203,6 +203,7 @@
   h2 {
     font-size: var(--fs-xl);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .profile {
     display: flex;
@@ -226,12 +227,13 @@
   .who strong {
     font-size: var(--fs-2xl);
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: 110%;
   }
   .who span,
   .way span {
     font-size: var(--fs-sm);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .name {
     display: flex;
@@ -252,7 +254,7 @@
     padding: 14px 0;
   }
   .way + .way {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .way strong {
     font-size: var(--fs-lg);
@@ -264,13 +266,13 @@
     gap: 10px;
   }
   .way .why {
-    color: var(--c-text-2);
+    color: var(--muted2);
     font-weight: 600;
   }
   .confirm {
     font-size: var(--fs-sm);
     line-height: 1.45;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .confirm {
     font-size: var(--fs-md);

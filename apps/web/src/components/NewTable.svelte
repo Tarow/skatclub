@@ -139,15 +139,18 @@
     place-items: center;
     height: var(--tap);
     padding: 0 22px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
     font-size: var(--fs-md);
     font-weight: 800;
     text-decoration: none;
   }
   h1 {
     font-size: var(--fs-3xl);
+
+    font-family: var(--font-display);
     padding: 4px 2px 2px;
   }
   fieldset {
@@ -167,7 +170,7 @@
   }
   .opt + .opt,
   .triggers + .opt {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .opt span {
     display: flex;
@@ -180,7 +183,7 @@
   }
   .opt small {
     font-size: var(--fs-xs);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .triggers {
     display: flex;
@@ -206,19 +209,20 @@
     align-items: center;
     height: var(--tap);
     padding: 0 16px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
     font-size: 0.875rem;
     font-weight: 800;
     cursor: pointer;
   }
   .pick.on {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
   .pick:has(:focus-visible) {
-    outline: 3px solid var(--c-cobalt);
+    outline: 3px solid var(--focus);
     outline-offset: 4px;
   }
   .submit {
@@ -253,6 +257,7 @@
     .head h1 {
       padding: 0;
       font-size: 2.5rem;
+      font-family: var(--font-display);
     }
     .name {
       grid-area: name;
@@ -292,7 +297,7 @@
       bottom: 0;
       margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
       padding: var(--sp-2) var(--sp-4);
-      background: var(--c-cream);
+      background: var(--paper);
     }
   }
 </style>

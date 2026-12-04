@@ -28,7 +28,7 @@
   <div class="listed">
     <dt>{msg.rb_listed()}</dt>
     <dd>
-      {#each listed as l (l.name)}<span class="chip tomato">{l.name} {lossEntry(l.delta)}</span>{:else}<span
+      {#each listed as l (l.name)}<span class="chip seat2">{l.name} {lossEntry(l.delta)}</span>{:else}<span
           class="none">
           {msg.rb_nothing()}
         </span>{/each}
@@ -139,15 +139,16 @@
   .score strong {
     font-size: 3.5rem;
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
   }
   .score span {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .score .def {
-    color: var(--c-cobalt);
+    color: var(--mark);
   }
   .score .value {
     flex: none;
@@ -155,20 +156,27 @@
     justify-content: center;
     width: 92px;
     height: 92px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: 50%;
-    background: var(--c-white);
+    background: var(--surface);
   }
   .score .value.mine {
-    background: var(--c-you);
+    background: var(--you);
+    color: var(--onAccent);
+  }
+  .score .value.mine span {
+    color: var(--onAccent);
   }
   .score .value strong {
     font-size: 2rem;
+
+    font-family: var(--font-display);
   }
   .score .value span {
     font-size: var(--fs-label);
     font-weight: 700;
-    color: var(--c-ink);
+    color: var(--ink);
   }
   .bar {
     position: relative;
@@ -176,12 +184,13 @@
     height: 24px;
     margin-top: 14px;
     overflow: hidden;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 10px;
-    background: var(--c-cobalt);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(10px * var(--radius-scale));
+    background: var(--table);
   }
   .decl {
-    background: var(--c-ink);
+    background: var(--fill);
   }
   .mark {
     position: absolute;
@@ -189,7 +198,7 @@
     top: -2px;
     bottom: -2px;
     width: 4px;
-    background: var(--c-you);
+    background: var(--you);
   }
   .win {
     margin-top: 4px;
@@ -210,7 +219,7 @@
     font-weight: 600;
   }
   .lines div + div {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .lines dd {
     font-weight: 800;
@@ -223,6 +232,7 @@
   .listed dt {
     font-size: var(--fs-lg);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .listed dd {
     display: flex;
@@ -231,15 +241,16 @@
     gap: 6px;
   }
   .listed .chip {
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     font-size: var(--fs-md);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .none {
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .lines .lost dt {
     font-weight: 800;
-    color: var(--c-error);
+    color: var(--alert);
   }
 </style>

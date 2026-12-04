@@ -29,10 +29,10 @@
     align-items: center;
     gap: 5px;
     padding: var(--out-pad, 0);
-    border-radius: 22px;
+    border-radius: calc(22px * var(--radius-scale));
     background: var(--out-bg, transparent);
-    --disc-out-edge: var(--out-edge, var(--c-on-cobalt-line));
-    --disc-out-text: var(--out-text, var(--c-on-cobalt-2));
+    --disc-out-edge: var(--out-edge, var(--tableDash));
+    --disc-out-text: var(--out-text, var(--tableMuted));
   }
   .sep {
     display: var(--out-sep, none);
@@ -40,6 +40,6 @@
   span {
     font-size: var(--fs-xs);
     text-align: center;
-    color: var(--out-text, var(--c-on-cobalt-2));
+    color: var(--out-text, var(--tableMuted));
   }
 </style>

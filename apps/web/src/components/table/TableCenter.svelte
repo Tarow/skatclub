@@ -77,8 +77,8 @@
     width: var(--circle, 230px);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--circle-bg, var(--c-table));
-    color: var(--c-on-cobalt);
+    background: var(--circle-bg, var(--felt));
+    color: var(--onTable);
   }
   .stack {
     display: flex;
@@ -113,25 +113,25 @@
     background: none;
     color: inherit;
     cursor: pointer;
-    --card-focus: var(--c-white);
+    --card-focus: var(--onTable);
   }
   .take :global(.card) {
     --w: 62px;
   }
   .ring {
-    border-radius: 8px;
-    box-shadow: 0 0 0 4px var(--c-you);
+    border-radius: calc(8px * var(--radius-scale));
+    box-shadow: 0 0 0 4px var(--you);
   }
   .take:focus-visible {
-    outline-color: var(--c-white);
-    border-radius: 16px;
+    outline-color: var(--onTable);
+    border-radius: calc(16px * var(--radius-scale));
   }
   .empty {
     display: block;
     width: var(--card-w-sm);
     aspect-ratio: var(--card-ratio);
-    border: 3px dashed var(--c-on-cobalt-line);
-    border-radius: 6px;
+    border: 3px dashed var(--tableDash);
+    border-radius: calc(6px * var(--radius-scale));
   }
   .bid {
     display: none;
@@ -159,19 +159,21 @@
       justify-content: center;
       width: 51%;
       aspect-ratio: 1;
-      border: 3px solid var(--c-ink);
+      border: 3px solid var(--line);
       border-radius: 50%;
-      background: var(--c-white);
-      color: var(--c-ink);
+      background: var(--surface);
+      color: var(--ink);
       font-size: var(--fs-md);
       font-weight: 700;
     }
     .bid.mine {
-      background: var(--c-you);
+      background: var(--you);
+      color: var(--onAccent);
     }
     .bid strong {
       font-size: 6.875rem;
       font-weight: 900;
+      font-family: var(--font-display);
       font-stretch: var(--wdth-bid);
       line-height: 0.9;
     }

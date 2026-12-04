@@ -27,7 +27,7 @@
     display: grid;
     place-items: center;
     padding: var(--sp-5);
-    background: var(--c-cobalt);
+    background: var(--table);
   }
   .card {
     width: min(28rem, 100%);
@@ -38,9 +38,11 @@
   }
   h1 {
     font-size: var(--fs-3xl);
+
+    font-family: var(--font-display);
   }
   p {
-    color: var(--c-muted);
+    color: var(--muted);
     line-height: 1.45;
   }
   .out {
@@ -48,7 +50,7 @@
     border: 0;
     background: none;
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
     text-decoration: underline;
     cursor: pointer;
   }

@@ -3,7 +3,7 @@
   import { dateFmt } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
   import { lossEntry, lossPoints, scoringName } from '../../lib/scoring';
-  import { TONE_VAR, initial } from '../../lib/seats';
+  import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
@@ -132,7 +132,7 @@
   {#if id === null}
     <span class="ini ramsch" style="--s:{size}px">R</span>
   {:else}
-    <span class="ini" class:ink={m.toneOf(id) === 'ink'} style="--s:{size}px; background:{TONE_VAR[m.toneOf(id)]}">
+    <span class="ini" style="--s:{size}px; background:{TONE_VAR[m.toneOf(id)]}; color:{TONE_TEXT[m.toneOf(id)]}">
       {initial(m.nameOf(id))}
     </span>
   {/if}
@@ -154,7 +154,7 @@
       {#if archivedNote}<p class="archived" role="status">{archivedNote}</p>{/if}
     </div>
 
-    <ul class="totals on-cobalt" aria-label={msg.li_standings()}>
+    <ul class="totals on-table" aria-label={msg.li_standings()}>
       {#each columns as id (id)}
         <li>
           <a class="tot" href="#/table/{t.id}/liste/spieler/{id}" aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
@@ -325,31 +325,34 @@
   .nav span {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .pill {
     display: grid;
     place-items: center;
     height: var(--tap);
     padding: 0 22px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
     font-size: var(--fs-md);
     font-weight: 800;
     text-decoration: none;
   }
   h1 {
     font-size: 2.625rem;
+
+    font-family: var(--font-display);
   }
   .title p {
     margin-top: 4px;
     font-size: 0.875rem;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .title .archived {
     font-weight: 700;
-    color: var(--c-ink);
+    color: var(--ink);
   }
   .totals {
     display: grid;
@@ -359,11 +362,11 @@
     margin: 0;
     padding: 14px 8px;
     border-radius: var(--r-card);
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    background: var(--table);
+    color: var(--onTable);
     text-align: center;
     list-style: none;
-    --disc-ink-edge: var(--c-white);
+    --disc-fill-edge: var(--surface);
   }
   .totals li {
     position: relative;
@@ -376,6 +379,7 @@
   .totals strong {
     font-size: 1.375rem;
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
   }
   .totals span {
@@ -385,13 +389,13 @@
     white-space: nowrap;
     font-size: var(--fs-label);
     font-weight: 600;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   /* the whole standing is the link to the player card */
   .tot {
     position: absolute;
     inset: 0;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--radius-scale));
   }
   .aw {
     display: flex;
@@ -400,10 +404,11 @@
     gap: 12px;
     height: var(--tap);
     padding: 0 14px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-sm);
     font-weight: 600;
     text-decoration: none;
@@ -431,16 +436,16 @@
   .filters button {
     height: 36px;
     padding: 0 14px;
-    border: 2px solid var(--c-ink);
-    border-radius: 18px;
+    border: var(--bw-thin) solid var(--line);
+    border-radius: calc(18px * var(--radius-scale));
     background: transparent;
     font-size: var(--fs-sm);
     font-weight: 800;
     cursor: pointer;
   }
   .filters button.on {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
   .ini {
     flex: none;
@@ -449,17 +454,15 @@
     place-items: center;
     width: var(--s);
     height: var(--s);
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     border-radius: 50%;
     font-size: calc(var(--s) * 0.43);
     font-weight: 900;
-    color: var(--c-ink);
-  }
-  .ini.ink {
-    color: var(--c-white);
+    font-family: var(--font-display);
+    color: var(--ink);
   }
   .ini.ramsch {
-    background: var(--c-chip);
+    background: var(--selected);
   }
   .rows {
     display: none;
@@ -475,15 +478,16 @@
     gap: 10px;
     align-items: center;
     padding: 10px 12px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-tile);
-    background: var(--c-white);
+    background: var(--surface);
     text-decoration: none;
   }
   .row .n {
     font-size: 0.875rem;
     font-weight: 800;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .txt {
     display: flex;
@@ -499,7 +503,7 @@
   .txt small {
     font-size: var(--fs-xs);
     line-height: 1.3;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .val {
     display: flex;
@@ -509,23 +513,24 @@
   .val strong {
     font-size: 1.1875rem;
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
   }
   .val small {
     margin-top: 3px;
     font-size: var(--fs-label);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .val small.lost,
   .res.lost {
-    color: var(--c-error);
+    color: var(--alert);
   }
   .empty {
     padding: var(--sp-6) var(--sp-4);
     text-align: center;
     font-size: var(--fs-sm);
-    color: var(--c-muted);
+    color: var(--muted);
   }
 
   .sheet {
@@ -542,7 +547,7 @@
     text-align: left;
     font-size: var(--fs-xs);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   td {
     padding: 4px 8px;
@@ -553,13 +558,21 @@
     cursor: pointer;
   }
   tbody tr td:first-child {
-    border-radius: 14px 0 0 14px;
+    border-radius: calc(14px * var(--radius-scale)) 0 0 calc(14px * var(--radius-scale));
   }
   tbody tr td:last-child {
-    border-radius: 0 14px 14px 0;
+    border-radius: 0 calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) 0;
   }
-  tbody tr.sel td {
-    background: var(--c-you);
+  tbody tr.sel td,
+  tbody tr.sel td.c.hit {
+    background: var(--you);
+    color: var(--onAccent);
+  }
+  tbody tr.sel :is(.c, .res) {
+    color: var(--onAccentMuted);
+  }
+  tbody tr.sel .game small {
+    color: var(--onAccentMuted2);
   }
   .r {
     text-align: right;
@@ -567,11 +580,11 @@
   .c {
     width: 52px;
     text-align: center;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   td.c.hit {
     font-weight: 800;
-    color: var(--c-ink);
+    color: var(--ink);
   }
   .n {
     font-weight: 800;
@@ -591,7 +604,7 @@
   }
   .game small {
     font-size: var(--fs-xs);
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .ann {
     font-size: var(--fs-xs);
@@ -599,19 +612,21 @@
   }
   .v {
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .res {
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   tfoot td {
-    border-top: var(--bw) solid var(--c-ink);
+    border-top: var(--bw) solid var(--line);
     font-weight: 900;
-    color: var(--c-ink);
+    font-family: var(--font-display);
+    color: var(--ink);
   }
   tbody tr.sel .res.lost {
-    color: var(--c-ink);
+    color: var(--onAccent);
   }
 
   .people {
@@ -656,7 +671,7 @@
   .lost-n {
     display: none;
   }
-  /* desktop: one white tile per player instead of the cobalt bar */
+  /* desktop: one surface tile per player instead of the table-coloured bar */
   @media (min-width: 1024px) {
     .desk-only {
       display: inline;
@@ -665,16 +680,16 @@
       height: auto;
       padding: 10px 12px 10px 18px;
       border: 0;
-      border-radius: 18px;
-      background: var(--c-cobalt);
-      color: var(--c-white);
+      border-radius: calc(18px * var(--radius-scale));
+      background: var(--table);
+      color: var(--onTable);
     }
     .aw .k {
       font-size: var(--fs-sm);
       font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: var(--c-on-cobalt-2);
+      color: var(--tableMuted);
     }
     .aw .line {
       font-size: 0.875rem;
@@ -685,9 +700,9 @@
       align-items: center;
       height: 32px;
       padding: 0 14px;
-      border-radius: 16px;
-      background: var(--c-white);
-      color: var(--c-ink);
+      border-radius: calc(16px * var(--radius-scale));
+      background: var(--surface);
+      color: var(--ink);
       font-size: var(--fs-sm);
     }
     .totals {
@@ -696,9 +711,9 @@
       gap: var(--sp-4);
       padding: 0;
       background: none;
-      color: var(--c-ink);
+      color: var(--ink);
       text-align: left;
-      --disc-ink-edge: var(--c-ink);
+      --disc-fill-edge: var(--line);
     }
     .totals li {
       display: grid;
@@ -708,9 +723,10 @@
       column-gap: var(--sp-3);
       row-gap: 0;
       padding: 14px 16px;
-      border: var(--bw) solid var(--c-ink);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
       border-radius: var(--r-card);
-      background: var(--c-white);
+      background: var(--surface);
     }
     /* Disc sets its size inline, so the larger tile disc needs !important */
     .totals li > :global(.disc) {
@@ -720,11 +736,12 @@
     .totals strong {
       grid-area: num;
       font-size: var(--fs-2xl);
+      font-family: var(--font-display);
     }
     .totals span {
       grid-area: name;
       font-size: var(--fs-xs);
-      color: var(--c-text-2);
+      color: var(--muted2);
     }
     .totals .lost-n {
       display: inline;

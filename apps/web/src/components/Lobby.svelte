@@ -119,7 +119,7 @@
       <div class="skeleton"></div>
     </div>
   {:else if tables.length === 0}
-    <div class="empty on-cobalt">
+    <div class="empty on-table">
       <h2>{m.lobby_empty_title()}</h2>
       <p>{m.lobby_empty_text()}</p>
     </div>
@@ -202,6 +202,8 @@
   }
   h1 {
     font-size: var(--fs-4xl);
+
+    font-family: var(--font-display);
   }
   .me {
     display: none;
@@ -224,6 +226,7 @@
     padding: 0 4px;
     font-size: 1rem;
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .archive {
     display: block;
@@ -251,7 +254,7 @@
     margin-left: 4px;
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .grid {
     display: grid;
@@ -261,22 +264,24 @@
   .empty {
     padding: 18px;
     border-radius: var(--r-card);
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt);
+    background: var(--table);
+    color: var(--onTable);
   }
   .empty h2 {
     font-size: var(--fs-2xl);
+
+    font-family: var(--font-display);
     font-stretch: var(--wdth-title);
   }
   .empty p {
     margin-top: var(--sp-2);
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
     line-height: 1.45;
   }
   .skeleton {
     height: 8.5rem;
     border-radius: var(--r-card);
-    background: linear-gradient(90deg, var(--c-line), var(--c-white), var(--c-line));
+    background: linear-gradient(90deg, var(--divider), var(--surface), var(--divider));
     background-size: 200% 100%;
     animation: shimmer 1.4s linear infinite;
   }
@@ -321,7 +326,7 @@
       gap: 10px;
       margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
       padding: var(--sp-2) var(--sp-4) var(--sp-2);
-      background: var(--c-cream);
+      background: var(--paper);
     }
     /* cards scrolling under the bar fade out, as in the design */
     .phone-actions::before {
@@ -331,7 +336,7 @@
       right: 0;
       bottom: 100%;
       height: 28px;
-      background: linear-gradient(transparent, var(--c-cream));
+      background: linear-gradient(transparent, var(--paper));
       pointer-events: none;
     }
   }

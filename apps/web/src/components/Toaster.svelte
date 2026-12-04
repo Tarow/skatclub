@@ -41,10 +41,10 @@
     align-items: center;
     gap: var(--sp-3);
     padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
     border-radius: var(--r-tile);
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-md);
     font-weight: 700;
     box-shadow: var(--sh-pop);
@@ -57,14 +57,14 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--c-cobalt);
-    box-shadow: 0 0 0 2px var(--c-ink);
+    background: var(--table);
+    box-shadow: 0 0 0 var(--bw-thin) var(--line);
   }
   .error .dot {
-    background: var(--c-tomato);
+    background: var(--seat2);
   }
   .success .dot {
-    background: var(--c-white);
+    background: var(--surface);
   }
   button {
     display: grid;
@@ -73,8 +73,8 @@
     height: 36px;
     border: 0;
     border-radius: 50%;
-    background: var(--c-chip);
-    color: var(--c-ink);
+    background: var(--selected);
+    color: var(--ink);
     cursor: pointer;
   }
 </style>

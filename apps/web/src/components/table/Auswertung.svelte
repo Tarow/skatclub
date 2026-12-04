@@ -41,7 +41,7 @@
     <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
   </header>
 
-  <section class="summary on-cobalt" aria-labelledby="aw-sum">
+  <section class="summary on-table" aria-labelledby="aw-sum">
     <h2 id="aw-sum" class="kicker">{msg.aw_at_table()}</h2>
     <dl>
       <div>
@@ -107,7 +107,7 @@
                   suit={g.key as 'C'}
                   deck={settings.deckId}
                   size="0.95em"
-                  cut="var(--c-white)" />{/if}
+                  cut="var(--surface)" />{/if}
               {label(g.key)}
             </dt>
             <span class="track" aria-hidden="true"><span style="width:{(g.count / maxGames) * 100}%"></span></span>
@@ -126,11 +126,11 @@
     flex-direction: column;
     gap: 20px;
     padding: 0 28px 28px;
-    background: var(--c-cream);
-    color: var(--c-ink);
+    background: var(--paper);
+    color: var(--ink);
   }
   .auswertung :global(:focus-visible) {
-    outline-color: var(--c-cobalt);
+    outline-color: var(--focus);
   }
   header {
     display: flex;
@@ -151,10 +151,11 @@
     place-items: center;
     height: var(--tap);
     padding: 0 16px 0 12px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: 0.875rem;
     font-weight: 800;
     white-space: nowrap;
@@ -168,6 +169,8 @@
   }
   h1 {
     font-size: 2.5rem;
+
+    font-family: var(--font-display);
     line-height: 1;
   }
   .titles span {
@@ -176,14 +179,14 @@
     white-space: nowrap;
     font-size: var(--fs-md);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .kicker {
     font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .phone-only {
     display: none;
@@ -194,11 +197,11 @@
     gap: 14px;
     padding: 18px 22px;
     border-radius: var(--r-card);
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    background: var(--table);
+    color: var(--onTable);
   }
   .summary .kicker {
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .summary dl {
     display: grid;
@@ -214,6 +217,7 @@
   .summary dd {
     font-size: 2.5rem;
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: var(--wdth-bid);
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -221,7 +225,7 @@
   .summary dt {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .cards {
     display: grid;
@@ -245,8 +249,8 @@
     gap: 12px;
     align-items: center;
     min-height: 60px;
-    border-top: 1.5px solid var(--c-line);
-    color: var(--c-ink);
+    border-top: var(--bw-hair) solid var(--divider);
+    color: var(--ink);
     text-decoration: none;
   }
   .th {
@@ -255,7 +259,7 @@
     border-top: 0;
     font-size: var(--fs-xs);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .r {
     text-align: right;
@@ -269,6 +273,7 @@
   .loss {
     font-size: 1.375rem;
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .who {
     display: flex;
@@ -303,14 +308,14 @@
   }
   .track {
     height: 14px;
-    border-radius: 7px;
-    background: var(--c-chip);
+    border-radius: calc(7px * var(--radius-scale));
+    background: var(--selected);
   }
   .track span {
     display: block;
     height: 100%;
-    border-radius: 7px;
-    background: var(--c-ink);
+    border-radius: calc(7px * var(--radius-scale));
+    background: var(--fill);
   }
   .bars dd {
     text-align: right;
@@ -359,6 +364,8 @@
     }
     .summary dd {
       font-size: 1.5rem;
+
+      font-family: var(--font-display);
       font-stretch: 100%;
     }
     .summary div {
@@ -374,7 +381,7 @@
       align-items: center;
       gap: 10px;
       padding-top: 12px;
-      border-top: 1.5px solid rgb(255 255 255 / 0.2);
+      border-top: var(--bw-hair) solid color-mix(in srgb, var(--onTable) 20%, transparent);
     }
     .summary .top dd {
       display: none;

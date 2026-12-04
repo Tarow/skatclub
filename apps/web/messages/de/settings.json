@@ -15,5 +15,14 @@
   "set_double_click": "Karte mit Doppelklick spielen",
   "set_double_tap": "Karte mit Doppeltipp spielen",
   "set_language_failed": "Die Sprache gilt auf diesem Gerät, konnte aber nicht im Konto gespeichert werden.",
-  "set_turn_sound": "Ton bei „Du bist dran“"
+  "set_turn_sound": "Ton bei „Du bist dran“",
+  "set_theme": "Darstellung",
+  "set_theme_standard": "Standard",
+  "set_theme_klassik": "Klassik",
+  "set_theme_nacht": "Nacht",
+  "set_theme_riso": "Riso",
+  "set_theme_kneipe": "Kneipe",
+  "set_theme_swiss": "Swiss",
+  "set_theme_neon": "Neon",
+  "set_theme_sorbet": "Sorbet"
 }

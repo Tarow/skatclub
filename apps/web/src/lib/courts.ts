@@ -22,7 +22,7 @@ export interface CourtFigure {
 
 const BLUE = 'var(--court-blue)';
 const GOLD = 'var(--court-gold)';
-const INK = 'var(--c-ink)';
+const INK = 'var(--card-ink)';
 const BROWN = 'var(--suit-eichel)';
 const SILVER = 'var(--court-silver)';
 

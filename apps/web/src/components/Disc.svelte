@@ -3,7 +3,7 @@
 
   let {
     name,
-    tone = 'white',
+    tone = 'surface',
     size = 44,
     turn = false,
     winner = false,
@@ -35,39 +35,42 @@
     width: var(--size);
     height: var(--size);
     border-radius: 50%;
-    border: max(2px, calc(var(--size) * 0.05)) solid var(--c-ink);
+    border: max(1px, max(2px, calc(var(--size) * 0.05)) + var(--bw) - 2.5px) solid var(--line);
     font-size: calc(var(--size) * 0.42);
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
-    color: var(--c-ink);
+    color: var(--ink);
     transition: box-shadow var(--dur-ring) var(--ease-out);
   }
   .you {
-    background: var(--c-you);
+    background: var(--you);
+    color: var(--onAccent);
   }
-  .tomato {
-    background: var(--c-tomato);
+  .seat2 {
+    background: var(--seat2);
+    color: var(--onAccent);
   }
-  .white {
-    background: var(--c-white);
+  .surface {
+    background: var(--surface);
   }
-  .ink {
-    background: var(--c-ink);
-    color: var(--c-white);
-    border-color: var(--disc-ink-edge, var(--c-ink));
+  .fill {
+    background: var(--fill);
+    color: var(--onFill);
+    border-color: var(--disc-fill-edge, var(--line));
   }
   .turn {
-    box-shadow: 0 0 0 5px var(--c-you);
+    box-shadow: 0 0 0 5px var(--you);
   }
   .winner {
     box-shadow:
-      0 0 0 5px var(--c-white),
-      0 0 0 7.5px var(--c-ink);
+      0 0 0 5px var(--onTable),
+      0 0 0 calc(5px + var(--bw)) var(--line);
   }
   .out {
     background: transparent;
-    border: var(--bw) dashed var(--disc-out-edge, var(--c-muted));
-    color: var(--disc-out-text, var(--c-muted));
+    border: var(--bw) dashed var(--disc-out-edge, var(--muted));
+    color: var(--disc-out-text, var(--muted));
     font-size: calc(var(--size) * 0.4);
     font-weight: 800;
   }

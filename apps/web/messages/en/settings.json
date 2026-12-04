@@ -15,5 +15,14 @@
   "set_double_click": "Play a card with a double-click",
   "set_double_tap": "Play a card with a double-tap",
   "set_language_failed": "The language applies on this device but couldn't be saved to your account.",
-  "set_turn_sound": "Sound on “Your turn”"
+  "set_turn_sound": "Sound on “Your turn”",
+  "set_theme": "Appearance",
+  "set_theme_standard": "Standard",
+  "set_theme_klassik": "Classic",
+  "set_theme_nacht": "Night",
+  "set_theme_riso": "Riso",
+  "set_theme_kneipe": "Pub",
+  "set_theme_swiss": "Swiss",
+  "set_theme_neon": "Neon",
+  "set_theme_sorbet": "Sorbet"
 }

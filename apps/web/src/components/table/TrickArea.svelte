@@ -108,20 +108,23 @@
     width: 45%;
     height: 6px;
     margin: 9px auto 0;
-    border-radius: 3px;
-    box-shadow: 0 0 0 1.5px var(--c-ink);
+    border-radius: calc(3px * var(--radius-scale));
+    box-shadow: 0 0 0 var(--bw-hair) var(--line);
   }
   .slot span {
     display: block;
     aspect-ratio: var(--card-ratio);
-    border: 3px dashed var(--c-you);
-    border-radius: 7px;
+    border: 3px dashed var(--you);
+    border-radius: calc(7px * var(--radius-scale));
   }
   .slot b {
     display: block;
     margin-top: 6px;
     text-align: center;
-    color: var(--c-you);
+    color: var(--youOnTable);
+    background: var(--youOnTableBg);
+    box-shadow: 0 0 0 3px var(--youOnTableBg);
+    border-radius: calc(4px * var(--radius-scale));
     font-size: var(--fs-xs);
     font-weight: 800;
   }
@@ -145,7 +148,7 @@
   @keyframes ring {
     to {
       box-shadow:
-        0 0 0 4px var(--c-white),
+        0 0 0 4px var(--onTable),
         var(--sh-lift);
     }
   }
@@ -173,12 +176,14 @@
     z-index: 9;
     transform: translateX(-50%);
     padding: 6px 12px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 18px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(18px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: 0.875rem;
     font-weight: 900;
+    font-family: var(--font-display);
     white-space: nowrap;
     opacity: 0;
     animation: appear 200ms var(--ease-out) var(--lift-at) forwards;

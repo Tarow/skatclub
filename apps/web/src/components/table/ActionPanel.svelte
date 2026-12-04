@@ -228,7 +228,7 @@
                     suit={o.game.trump}
                     deck={settings.deckId}
                     size="100%"
-                    cut={on ? 'var(--c-you)' : 'var(--c-white)'} />
+                    cut={on ? 'var(--you)' : 'var(--surface)'} />
                 </span>{/if}
               {gameName(o.game, settings.deck)}
             </span>
@@ -310,16 +310,18 @@
   }
   .chip.wait {
     padding: 7px 14px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-tile);
-    background: var(--c-white);
+    background: var(--surface);
     font-size: var(--fs-md);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .side {
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
     text-align: right;
   }
   .row {
@@ -358,14 +360,14 @@
     width: 58px;
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .jump button {
     flex: 1;
     height: var(--tap);
-    border: 2px solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
+    border: var(--bw-thin) solid var(--line);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
     font-size: 1rem;
     font-weight: 800;
     cursor: pointer;
@@ -377,6 +379,7 @@
   .title.big {
     font-size: 1.375rem;
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: var(--wdth-title);
   }
   .title-row .side {
@@ -393,7 +396,7 @@
   .note {
     font-size: var(--fs-sm);
     line-height: 1.45;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .msg {
     display: flex;
@@ -406,8 +409,8 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: var(--c-tomato);
-    box-shadow: 0 0 0 2px var(--c-ink);
+    background: var(--seat2);
+    box-shadow: 0 0 0 var(--bw-thin) var(--line);
   }
   .games {
     display: grid;
@@ -421,13 +424,15 @@
     justify-content: center;
     gap: 2px;
     height: 60px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-tile);
-    background: var(--c-white);
+    background: var(--surface);
     cursor: pointer;
   }
   .game.on {
-    background: var(--c-you);
+    background: var(--you);
+    color: var(--onAccent);
     box-shadow: var(--sh-pop);
   }
   .gname {
@@ -436,6 +441,7 @@
     gap: 4px;
     font-size: var(--fs-lg);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .g {
     display: inline-block;
@@ -445,10 +451,10 @@
   .base {
     font-size: var(--fs-label);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .game.on .base {
-    color: var(--c-ink);
+    color: var(--onAccent);
   }
   .anns {
     display: flex;
@@ -460,23 +466,23 @@
     align-items: center;
     height: var(--tap);
     padding: 0 16px;
-    border: 2px solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
+    border: var(--bw-thin) solid var(--line);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
     font-size: var(--fs-sm);
     font-weight: 800;
     cursor: pointer;
   }
   .ann.on {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
   .ann.off,
   .ann.static:not(.on) {
     border-style: dashed;
-    border-color: var(--c-disabled);
+    border-color: var(--disabled);
     background: transparent;
-    color: var(--c-muted);
+    color: var(--muted);
     font-weight: 700;
     cursor: default;
   }
@@ -484,7 +490,7 @@
     cursor: default;
   }
   .ann:has(:focus-visible) {
-    outline: 3px solid var(--c-cobalt);
+    outline: 3px solid var(--focus);
     outline-offset: 4px;
   }
   .value {
@@ -493,24 +499,25 @@
     align-items: center;
     gap: var(--sp-3);
     padding: 10px 14px;
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     border-radius: var(--r-field);
-    background: var(--c-white);
+    background: var(--surface);
     font-size: 0.875rem;
     font-weight: 600;
   }
   .value strong {
     font-size: 1.125rem;
     font-weight: 900;
+    font-family: var(--font-display);
     white-space: nowrap;
   }
   .value small {
     font-size: var(--fs-xs);
     font-weight: 700;
-    color: var(--suit-pik);
+    color: var(--pik);
   }
   .value small.bad {
-    color: var(--c-error);
+    color: var(--alert);
   }
 
   /* desktop side panel: display heading, then full-width actions with the main one on top */
@@ -533,6 +540,7 @@
     .msg strong {
       font-size: 1.375rem;
       font-weight: 900;
+      font-family: var(--font-display);
       font-stretch: var(--wdth-title);
       line-height: 1.15;
     }
@@ -544,7 +552,7 @@
       margin-top: 6px;
       font-size: var(--fs-md);
       font-weight: 700;
-      color: var(--c-text-2);
+      color: var(--muted2);
     }
     .re-note::before {
       content: none;

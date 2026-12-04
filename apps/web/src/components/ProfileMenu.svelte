@@ -127,17 +127,18 @@
     gap: 6px;
     height: var(--tap);
     padding: 0 10px 0 4px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     cursor: pointer;
   }
   .trigger :global(.disc) {
     border-width: var(--bw-thin);
   }
   .trigger.light {
-    border-color: var(--c-white);
+    border-color: var(--onTable);
   }
   .trigger.phone {
     padding: 0;
@@ -166,11 +167,11 @@
     flex-direction: column;
     gap: 14px;
     padding: 18px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
     border-radius: var(--r-card);
-    background: var(--c-white);
-    color: var(--c-ink);
-    box-shadow: 0 20px 50px rgb(20 22 31 / 0.25);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--sh-float);
   }
   .grip {
     display: none;
@@ -194,11 +195,12 @@
   .who strong {
     font-size: 1.125rem;
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .who span {
     font-size: var(--fs-sm);
     font-weight: 500;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .quick {
     display: flex;
@@ -210,7 +212,7 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   nav {
     display: flex;
@@ -222,13 +224,13 @@
     justify-content: space-between;
     gap: 10px;
     min-height: 48px;
-    color: var(--c-ink);
+    color: var(--ink);
     font-size: 1rem;
     font-weight: 800;
     text-decoration: none;
   }
   nav a + a {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   nav a > span:first-child {
     display: flex;
@@ -237,23 +239,25 @@
   }
   .badge {
     padding: 2px 8px;
-    border-radius: 12px;
-    background: var(--c-ink);
-    color: var(--c-white);
+    border-radius: calc(12px * var(--radius-scale));
+    background: var(--fill);
+    color: var(--onFill);
     font-size: var(--fs-label);
     font-weight: 800;
   }
   .chev {
     font-size: 1.125rem;
     font-weight: 900;
-    color: var(--c-muted);
+    font-family: var(--font-display);
+    color: var(--muted);
   }
   .out {
     height: var(--tap);
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
@@ -266,7 +270,7 @@
       inset: 0;
       z-index: var(--z-modal);
       border: 0;
-      background: var(--c-scrim);
+      background: var(--scrim);
     }
     .menu {
       position: fixed;
@@ -278,7 +282,7 @@
       padding: 12px 18px calc(env(safe-area-inset-bottom) + 14px);
       border: 0;
       border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-      background: var(--c-cream);
+      background: var(--paper);
       box-shadow: none;
     }
     .grip {
@@ -286,8 +290,8 @@
       width: 44px;
       height: 5px;
       margin: 0 auto;
-      border-radius: 3px;
-      background: var(--c-line-soft);
+      border-radius: calc(3px * var(--radius-scale));
+      background: var(--line-soft);
     }
   }
 </style>

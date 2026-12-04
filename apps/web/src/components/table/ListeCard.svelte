@@ -8,7 +8,7 @@
   const t = $derived(m.t);
 </script>
 
-<a class="liste-card on-cobalt" class:compact href="#/table/{t.id}/liste" aria-label={msg.lc_open()}>
+<a class="liste-card on-table" class:compact href="#/table/{t.id}/liste" aria-label={msg.lc_open()}>
   {#if compact}
     <strong>{msg.table_liste()}</strong>
     <span class="nums">
@@ -40,12 +40,12 @@
     gap: 10px;
     padding: 16px 20px;
     border-radius: var(--r-card);
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    background: var(--table);
+    color: var(--onTable);
     text-decoration: none;
   }
   .liste-card:focus-visible {
-    outline: 3px solid var(--c-cobalt);
+    outline: 3px solid var(--focus);
     outline-offset: 4px;
   }
   .head {
@@ -57,6 +57,7 @@
   strong {
     font-size: var(--fs-lg);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .head > span {
     display: flex;
@@ -64,7 +65,7 @@
     gap: 8px;
     font-size: var(--fs-xs);
     font-weight: 500;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .go {
     display: grid;
@@ -72,10 +73,11 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.18);
-    color: var(--c-white);
+    background: color-mix(in srgb, var(--onTable) 18%, transparent);
+    color: var(--onTable);
     font-size: 1rem;
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
   }
   .totals {
@@ -99,10 +101,14 @@
   .totals b {
     font-size: 1.375rem;
     font-weight: 900;
+    font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
   }
   .you {
-    color: var(--c-you);
+    color: var(--youOnTable);
+    background: var(--youOnTableBg);
+    box-shadow: 0 0 0 3px var(--youOnTableBg);
+    border-radius: calc(4px * var(--radius-scale));
   }
   .compact {
     flex-direction: row;

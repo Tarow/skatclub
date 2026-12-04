@@ -5,6 +5,7 @@
   import { DECKS, type DeckId } from '../lib/deck';
   import { finePointer } from '../lib/pointer';
   import { settings } from '../lib/settings.svelte';
+  import { THEMES, type ThemeId } from '../lib/theme';
   import { toasts } from '../lib/toast.svelte';
   import { m } from '../paraglide/messages.js';
   import LanguageSwitch from './LanguageSwitch.svelte';
@@ -13,6 +14,16 @@
 
   const preview: Card[] = ['CJ', 'HA', 'D10'];
   const blurb: Record<DeckId, () => string> = { french: m.set_blurb_french, german: m.set_blurb_german };
+  const themeName: Record<ThemeId, () => string> = {
+    standard: m.set_theme_standard,
+    klassik: m.set_theme_klassik,
+    nacht: m.set_theme_nacht,
+    riso: m.set_theme_riso,
+    kneipe: m.set_theme_kneipe,
+    swiss: m.set_theme_swiss,
+    neon: m.set_theme_neon,
+    sorbet: m.set_theme_sorbet,
+  };
 
   function saveLocale(locale: Locale) {
     api('PATCH /api/account', { locale }).catch(() => toasts.push('error', m.set_language_failed(), 7000));
@@ -29,10 +40,33 @@
   </div>
 {/snippet}
 
+{#snippet themes(where: string)}
+  <div class="group {where}">
+    <div class="legend-row">
+      <strong class="legend">{m.set_theme()}</strong>
+      <span>{m.set_device_only()}</span>
+    </div>
+    <div class="themes" role="group" aria-label={m.set_theme()}>
+      {#each THEMES as id (id)}
+        {@const on = settings.theme === id}
+        <button type="button" class="theme" class:on aria-pressed={on} onclick={() => settings.set({ theme: id })}>
+          <!-- drawn in the previewed theme's own colours: data-theme scopes its tokens to this element -->
+          <span class="preview" data-theme={id} aria-hidden="true">
+            <span class="felt"></span><span class="strip"></span><span class="me"></span><span class="bar"></span>
+          </span>
+          <span class="name">{themeName[id]()}</span>
+          {#if on}<span class="check" aria-hidden="true">✓</span>{/if}
+        </button>
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
 <section class="settings">
   <PageHead title={m.set_title()} />
 
   {@render language('phone-only')}
+  {@render themes('phone-only')}
 
   <div class="cols">
     <fieldset class="group">
@@ -68,6 +102,7 @@
     </fieldset>
 
     <div class="col">
+      {@render themes('desk-only')}
       <section class="group" aria-labelledby="s-play">
         <h2 id="s-play">{m.set_play()}</h2>
         <div class="panel list">
@@ -151,11 +186,12 @@
   .lang-head strong {
     font-size: var(--fs-xl);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .lang-head span {
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .phone-only {
     display: none;
@@ -166,16 +202,18 @@
     align-items: baseline;
   }
   legend,
+  .legend,
   h2 {
     float: left;
     padding: 0;
     font-size: var(--fs-xl);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .legend-row span {
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .decks {
     display: grid;
@@ -188,17 +226,17 @@
     flex-direction: column;
     gap: var(--sp-4);
     padding: var(--sp-4) 20px 18px;
-    border: 2px solid var(--c-line-soft);
+    border: var(--bw-thin) solid var(--line-soft);
     border-radius: var(--r-card);
-    background: var(--c-white);
+    background: var(--surface);
     cursor: pointer;
   }
   .deck.on {
-    border: 3px solid var(--c-ink);
+    border: 3px solid var(--ink);
     box-shadow: var(--sh-pop);
   }
   .deck:has(:focus-visible) {
-    outline: 3px solid var(--c-cobalt);
+    outline: 3px solid var(--focus);
     outline-offset: 4px;
   }
   .fan {
@@ -226,10 +264,11 @@
   .meta strong {
     font-size: var(--fs-xl);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .meta span {
     font-size: var(--fs-sm);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .check {
     position: absolute;
@@ -239,11 +278,98 @@
     place-items: center;
     width: 32px;
     height: 32px;
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     border-radius: 50%;
-    background: var(--c-you);
+    background: var(--you);
+    color: var(--onAccent);
     font-size: var(--fs-sm);
     font-weight: 900;
+    font-family: var(--font-display);
+  }
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .theme {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 6px 6px 8px;
+    border: var(--bw-thin) solid var(--line-soft);
+    border-radius: calc(16px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
+    text-align: center;
+    cursor: pointer;
+    /* resolved here, in the active theme, before the preview swaps the tokens */
+    --preview-r: calc(12px * var(--radius-scale));
+  }
+  .theme.on {
+    border: 3px solid var(--ink);
+    box-shadow: var(--sh-pop);
+  }
+  .theme .check {
+    right: -6px;
+    top: -6px;
+    width: 24px;
+    height: 24px;
+    font-size: var(--fs-xs);
+  }
+  .preview {
+    --h: 70px;
+    position: relative;
+    display: block;
+    height: var(--h);
+    overflow: hidden;
+    border-radius: var(--preview-r);
+    background: var(--table);
+  }
+  .preview > span {
+    position: absolute;
+  }
+  .felt {
+    left: 50%;
+    top: calc(var(--h) * 0.11);
+    width: calc(var(--h) * 0.61);
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--felt);
+  }
+  .strip {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--h) * 0.31);
+    border-radius: calc(8px * var(--radius-scale)) calc(8px * var(--radius-scale)) 0 0;
+    background: var(--paper);
+  }
+  .me {
+    left: 10%;
+    bottom: calc(var(--h) * 0.086);
+    width: calc(var(--h) * 0.157);
+    aspect-ratio: 1;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    background: var(--you);
+  }
+  .bar {
+    right: 10%;
+    bottom: calc(var(--h) * 0.1);
+    width: 42%;
+    height: calc(var(--h) * 0.13);
+    border-radius: calc(8px * var(--radius-scale));
+    background: var(--fill);
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 800;
   }
   .all {
     align-self: flex-start;
@@ -251,9 +377,10 @@
     place-items: center;
     height: 48px;
     padding: 0 22px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 24px;
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(24px * var(--radius-scale));
+    background: var(--surface);
     font-size: var(--fs-md);
     font-weight: 800;
     text-decoration: none;
@@ -270,7 +397,7 @@
     cursor: pointer;
   }
   .opt + .opt {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .opt span {
     display: flex;
@@ -290,6 +417,9 @@
     .desk-only {
       display: none;
     }
+    .group.phone-only {
+      display: flex;
+    }
     /* phone: its own card at the top, the title with the other language's name below it */
     .lang.phone-only {
       display: flex;
@@ -299,9 +429,10 @@
       gap: 12px;
       margin: 0;
       padding: 10px 10px 10px 16px;
-      border: var(--bw) solid var(--c-ink);
-      border-radius: 24px;
-      background: var(--c-white);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(24px * var(--radius-scale));
+      background: var(--surface);
     }
     .lang.phone-only .lang-head {
       flex-direction: column;
@@ -332,10 +463,19 @@
     .decks {
       gap: 10px;
     }
+    .themes {
+      gap: 8px;
+    }
+    .preview {
+      --h: 58px;
+    }
+    .name {
+      font-size: var(--fs-xs);
+    }
     .deck {
       gap: 10px;
       padding: 12px;
-      border-radius: 22px;
+      border-radius: calc(22px * var(--radius-scale));
     }
     .slot :global(.card) {
       --w: 46px;

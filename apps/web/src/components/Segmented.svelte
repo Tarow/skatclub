@@ -25,16 +25,17 @@
     display: grid;
     grid-template-columns: repeat(var(--n), 1fr);
     padding: 3px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-pill);
-    background: var(--c-white);
+    background: var(--surface);
   }
   button {
     height: var(--h);
     border: 0;
     border-radius: var(--r-pill);
     background: transparent;
-    color: var(--c-ink);
+    color: var(--ink);
     font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
@@ -43,7 +44,7 @@
       color var(--dur-ring);
   }
   button.on {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
 </style>

@@ -79,7 +79,7 @@
   .note {
     font-size: var(--fs-sm);
     line-height: 1.45;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   @media (max-width: 1100px) {
     .row {

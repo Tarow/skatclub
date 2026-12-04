@@ -47,7 +47,7 @@
 
 {#snippet suit(game: string)}
   {#if isSuit(game)}<span class="glyph">
-      <SuitIcon suit={game} deck={settings.deckId} size="1em" cut="var(--c-white)" />
+      <SuitIcon suit={game} deck={settings.deckId} size="1em" cut="var(--surface)" />
     </span>{/if}
 {/snippet}
 
@@ -217,15 +217,29 @@
     flex-direction: column;
     gap: 20px;
   }
+  .filter {
+    position: relative;
+  }
+  /* the chevron is a mask, so it takes the theme ink */
+  .filter::after {
+    content: '';
+    position: absolute;
+    right: calc(14px + var(--bw));
+    top: calc(50% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--ink);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
   .filter select {
     height: var(--tap);
     padding: 0 36px 0 16px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white)
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%2314161f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
-      no-repeat right 14px center;
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 800;
@@ -236,7 +250,7 @@
   .loading {
     height: 12rem;
     border-radius: var(--r-card);
-    background: var(--c-line);
+    background: var(--divider);
   }
   .none {
     padding: 18px;
@@ -274,11 +288,12 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   h2 {
     font-size: 1rem;
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .head {
     display: flex;
@@ -290,7 +305,7 @@
   .muted {
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .kpis {
     display: grid;
@@ -306,6 +321,7 @@
   .kpis dd {
     font-size: 2.5rem;
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: var(--wdth-bid);
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -313,7 +329,7 @@
   .kpis dt {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .bars {
     display: grid;
@@ -339,14 +355,14 @@
   }
   .track {
     height: 14px;
-    border-radius: 7px;
-    background: var(--c-chip);
+    border-radius: calc(7px * var(--radius-scale));
+    background: var(--selected);
   }
   .fill {
     display: block;
     height: 100%;
-    border-radius: 7px;
-    background: var(--c-ink);
+    border-radius: calc(7px * var(--radius-scale));
+    background: var(--fill);
   }
   .num {
     text-align: right;
@@ -367,13 +383,15 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--c-ink);
+    background: var(--fill);
   }
   .streak li.lost {
-    border: 2px solid var(--c-ink);
-    background: var(--c-tomato);
+    border: var(--bw-thin) solid var(--line);
+    background: var(--seat2);
+    color: var(--onAccent);
     font-size: var(--fs-xs);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .chart {
     display: grid;
@@ -405,25 +423,25 @@
     width: 100%;
     max-width: 72px;
     min-height: 2px;
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     border-bottom: 0;
-    border-radius: 6px 6px 0 0;
-    background: var(--c-white);
+    border-radius: calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)) 0 0;
+    background: var(--surface);
   }
   .bar.you {
-    background: var(--c-you);
+    background: var(--you);
   }
   .chart .d {
     margin: 0 -8px;
     padding-top: 8px;
-    border-top: var(--bw) solid var(--c-ink);
+    border-top: var(--bw) solid var(--line);
     text-align: center;
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .chart li.sel .d {
-    color: var(--c-ink);
+    color: var(--ink);
     font-weight: 800;
   }
   .versus {
@@ -446,6 +464,7 @@
     text-align: right;
     font-size: var(--fs-md);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .facts {
     display: flex;
@@ -458,7 +477,7 @@
     padding: 8px 0;
   }
   .facts div + div {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .facts dt {
     order: -1;
@@ -493,6 +512,8 @@
     }
     .kpis dd {
       font-size: 1.75rem;
+
+      font-family: var(--font-display);
     }
     .chart {
       gap: 8px;

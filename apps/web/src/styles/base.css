@@ -1,11 +1,11 @@
 :root {
-  font-family: var(--font);
+  font-family: var(--font-body);
   font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--c-text);
-  background: var(--c-cream);
-  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: var(--scheme);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -34,6 +34,7 @@ h1,
 h2,
 h3 {
   font-weight: 900;
+  font-family: var(--font-display);
   line-height: 1.05;
 }
 
@@ -47,15 +48,16 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--c-cobalt);
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
-.on-cobalt :focus-visible {
-  outline-color: var(--c-white);
+.on-table :focus-visible {
+  outline-color: var(--onTable);
 }
 
 .display {
   font-weight: 900;
+  font-family: var(--font-display);
   font-stretch: var(--wdth-display);
   line-height: 1;
 }
@@ -73,15 +75,16 @@ input:not([type]) {
   height: var(--field-h);
   padding: 0 var(--sp-4);
   border-radius: var(--r-field);
-  border: var(--bw) solid var(--c-ink);
-  background: var(--c-white);
-  color: var(--c-ink);
+  border: var(--bw) solid var(--line);
+  box-shadow: var(--shadow);
+  background: var(--surface);
+  color: var(--ink);
 }
 input[aria-invalid='true'] {
-  border-color: var(--c-error);
+  border-color: var(--alert);
 }
 input::placeholder {
-  color: var(--c-disabled);
+  color: var(--disabled);
 }
 input:focus-visible {
   outline-offset: 3px;
@@ -107,12 +110,12 @@ input:focus-visible {
 }
 .field-hint {
   font-size: var(--fs-sm);
-  color: var(--c-muted);
+  color: var(--muted);
 }
 .field-error {
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--c-error);
+  color: var(--alert);
 }
 
 .chip {
@@ -120,8 +123,8 @@ input:focus-visible {
   align-items: center;
   padding: 5px 10px;
   border-radius: var(--r-chip);
-  background: var(--c-chip);
-  color: var(--c-ink);
+  background: var(--selected);
+  color: var(--ink);
   font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
@@ -133,21 +136,26 @@ input:focus-visible {
   padding: 3px 10px;
 }
 .chip.you {
-  background: var(--c-you);
-  border: var(--bw) solid var(--c-ink);
+  background: var(--you);
+  color: var(--onAccent);
+  border: var(--bw) solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: var(--r-tile);
   padding: 7px 14px;
   font-size: var(--fs-md);
   font-weight: 900;
+  font-family: var(--font-display);
 }
-.chip.tomato {
-  background: var(--c-tomato);
+.chip.seat2 {
+  background: var(--seat2);
+  color: var(--onAccent);
 }
 
 /* white cards with an ink outline, the basic container */
 .panel {
-  background: var(--c-white);
-  border: var(--bw) solid var(--c-ink);
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: var(--r-card);
 }
 
@@ -174,9 +182,10 @@ input.switch {
   width: 52px;
   height: 32px;
   margin: 0;
-  border-radius: 16px;
-  background: var(--c-white);
-  border: var(--bw) solid var(--c-ink);
+  border-radius: calc(16px * var(--radius-scale));
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  box-shadow: var(--shadow);
   cursor: pointer;
   transition: background var(--dur-ring) var(--ease-out);
 }
@@ -188,15 +197,15 @@ input.switch::after {
   width: 21px;
   height: 21px;
   border-radius: 50%;
-  background: var(--c-ink);
+  background: var(--fill);
   transition:
     transform var(--dur-ring) var(--ease-out),
     background var(--dur-ring);
 }
 input.switch:checked {
-  background: var(--c-ink);
+  background: var(--fill);
 }
 input.switch:checked::after {
   transform: translateX(20px);
-  background: var(--c-white);
+  background: var(--surface);
 }

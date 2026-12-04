@@ -46,7 +46,7 @@
     font-weight: 800;
   }
   .qs + .qs {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .qs :global(.seg) {
     flex: none;

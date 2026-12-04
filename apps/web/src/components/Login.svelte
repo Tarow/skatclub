@@ -63,7 +63,7 @@
   }
 </script>
 
-<main class="on-cobalt">
+<main class="on-table">
   <div class="lang"><LanguageSwitch /></div>
   <section class="hero">
     <div class="brand"><Brand /></div>
@@ -184,7 +184,7 @@
     min-height: 100dvh;
     display: grid;
     grid-template-columns: 1fr 520px;
-    background: var(--c-cream);
+    background: var(--paper);
   }
   .hero {
     position: relative;
@@ -193,9 +193,9 @@
     flex-direction: column;
     justify-content: space-between;
     padding: var(--sp-14);
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt);
-    --brand-disc: var(--c-table);
+    background: var(--table);
+    color: var(--onTable);
+    --brand-disc: var(--felt);
   }
   .brand,
   .copy {
@@ -212,7 +212,7 @@
     border-radius: 50%;
     width: 96px;
     height: 96px;
-    border: 3px solid var(--c-ink);
+    border: 3px solid var(--line);
   }
   .art .big {
     right: -120px;
@@ -220,22 +220,22 @@
     width: 520px;
     height: 520px;
     border: 0;
-    background: var(--c-table);
+    background: var(--felt);
   }
   .art .r {
     right: 300px;
     top: 330px;
-    background: var(--c-tomato);
+    background: var(--seat2);
   }
   .art .w {
     right: 20px;
     top: 190px;
-    background: var(--c-white);
+    background: var(--surface);
   }
   .art .y {
     right: 120px;
     top: 560px;
-    background: var(--c-you);
+    background: var(--you);
   }
   .discs {
     display: none;
@@ -248,12 +248,14 @@
   }
   h1 {
     font-size: 4rem;
+
+    font-family: var(--font-display);
     line-height: 0.95;
   }
   .copy p {
     font-size: 1.125rem;
     line-height: 1.5;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .phone {
     display: none;
@@ -264,10 +266,10 @@
     justify-content: center;
     gap: var(--sp-4);
     padding: var(--sp-14);
-    color: var(--c-ink);
+    color: var(--ink);
   }
   .sheet :global(:focus-visible) {
-    outline-color: var(--c-cobalt);
+    outline-color: var(--focus);
   }
   .form {
     display: flex;
@@ -277,6 +279,7 @@
   .title {
     font-size: 2rem;
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: 110%;
   }
   .oidc {
@@ -285,10 +288,11 @@
     justify-content: center;
     gap: 10px;
     height: var(--btn-h-lg);
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-pill);
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-lg);
     font-family: inherit;
     font-weight: 800;
@@ -304,12 +308,12 @@
     gap: 10px;
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .or span {
     flex: 1;
     height: 1.5px;
-    background: var(--c-switch-off);
+    background: var(--switch-off);
   }
   .pw {
     position: relative;
@@ -326,8 +330,8 @@
     height: 40px;
     padding: 0 12px;
     border: 0;
-    border-radius: 20px;
-    background: var(--c-chip);
+    border-radius: calc(20px * var(--radius-scale));
+    background: var(--selected);
     font-size: var(--fs-sm);
     font-weight: 700;
     cursor: pointer;
@@ -335,14 +339,14 @@
   .foot {
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
 
   @media (max-width: 900px) {
     main {
       grid-template-columns: 1fr;
       grid-template-rows: 1fr auto;
-      background: var(--c-cobalt);
+      background: var(--table);
     }
     .hero {
       justify-content: center;
@@ -354,15 +358,15 @@
     .desk {
       display: none;
     }
-    /* on the cobalt hero the pill is outlined in white */
+    /* on the table-coloured hero the pill is outlined in --onTable */
     .lang {
       top: calc(env(safe-area-inset-top) + 8px);
       right: 20px;
-      --ls-frame: var(--c-white);
+      --ls-frame: var(--onTable);
       --ls-bg: transparent;
-      --ls-fg: var(--c-white);
-      --ls-on-bg: var(--c-white);
-      --ls-on-fg: var(--c-ink);
+      --ls-fg: var(--onTable);
+      --ls-on-bg: var(--surface);
+      --ls-on-fg: var(--ink);
     }
     .phone {
       display: inline;
@@ -374,25 +378,29 @@
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      border: 3px solid var(--c-ink);
+      border: 3px solid var(--line);
     }
     .discs span:nth-child(1) {
-      background: var(--c-table);
-      border-color: var(--c-white);
+      background: var(--felt);
+      border-color: var(--onTable);
     }
     .discs span:nth-child(2) {
       margin-left: -20px;
-      background: var(--c-you);
+      background: var(--you);
     }
     .discs span:nth-child(3) {
       margin-left: -20px;
-      background: var(--c-tomato);
+      background: var(--seat2);
     }
     h1 {
       font-size: var(--fs-hero);
+
+      font-family: var(--font-display);
     }
     h1.reg {
       font-size: 2.5rem;
+
+      font-family: var(--font-display);
     }
     .copy p {
       font-size: var(--fs-lg);
@@ -404,8 +412,8 @@
     .sheet {
       gap: 14px;
       padding: var(--sp-5) var(--sp-5) calc(env(safe-area-inset-bottom) + var(--sp-4));
-      border-radius: 32px 32px 0 0;
-      background: var(--c-cream);
+      border-radius: calc(32px * var(--radius-scale)) calc(32px * var(--radius-scale)) 0 0;
+      background: var(--paper);
     }
   }
 </style>

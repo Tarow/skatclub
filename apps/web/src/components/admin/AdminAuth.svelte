@@ -247,6 +247,8 @@
   }
   h1 {
     font-size: 2.5rem;
+
+    font-family: var(--font-display);
     line-height: 1;
   }
   .envnote,
@@ -256,7 +258,7 @@
     gap: 8px;
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .split {
     display: grid;
@@ -290,25 +292,26 @@
   .otitle strong {
     font-size: var(--fs-lg);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .chip.ok {
     padding: 3px 10px;
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    background: var(--table);
+    color: var(--onTable);
     font-size: var(--fs-xs);
     font-weight: 800;
   }
   .chip.bad {
     padding: 3px 10px;
-    background: var(--c-lost-tint);
-    color: var(--c-error);
+    background: var(--alert-tint);
+    color: var(--alert);
     font-size: var(--fs-xs);
     font-weight: 800;
   }
   .tested,
   small {
     font-size: var(--fs-xs);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .grid {
     display: grid;
@@ -320,7 +323,7 @@
   }
   .field.small input {
     height: 46px;
-    border-radius: 15px;
+    border-radius: calc(15px * var(--radius-scale));
     font-size: 0.875rem;
   }
   .mono {
@@ -333,11 +336,11 @@
     justify-content: space-between;
     gap: 8px;
     padding: 0 14px;
-    border-radius: 15px;
-    background: var(--c-chip);
+    border-radius: calc(15px * var(--radius-scale));
+    background: var(--selected);
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--c-text-2);
+    color: var(--muted2);
     overflow: hidden;
     white-space: nowrap;
   }
@@ -347,15 +350,16 @@
   }
   .ro.copy {
     padding-right: 6px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
   }
   .ro.copy button {
     flex: none;
     height: 32px;
     padding: 0 12px;
     border: 0;
-    border-radius: 16px;
-    background: var(--c-white);
+    border-radius: calc(16px * var(--radius-scale));
+    background: var(--surface);
     font: inherit;
     font-family: Archivo, sans-serif;
     font-size: var(--fs-xs);
@@ -367,17 +371,17 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .pill {
     flex: none;
     height: 32px;
     padding: 0 12px;
-    border-radius: 16px;
-    background: var(--c-chip);
+    border-radius: calc(16px * var(--radius-scale));
+    background: var(--selected);
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .opt {
     display: flex;
@@ -390,7 +394,7 @@
     padding: 4px 0;
   }
   .opt + .opt {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .opt > span:first-child {
     display: flex;

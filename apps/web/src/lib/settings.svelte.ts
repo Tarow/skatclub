@@ -1,9 +1,11 @@
 import { DECKS, type DeckDef, type DeckId } from './deck';
+import { applyTheme, isTheme, type ThemeId } from './theme';
 
 const KEY = 'skatclub.settings';
 
 interface Stored {
   deck: DeckId;
+  theme: ThemeId;
   reducedMotion: boolean;
   /** on: double-tap plays a card; off: a tap selects and the button plays */
   doubleTap: boolean;
@@ -15,17 +17,19 @@ function load(): Stored {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     return {
       deck: s.deck === 'german' ? 'german' : 'french',
+      theme: isTheme(s.theme) ? s.theme : 'standard',
       reducedMotion: !!s.reducedMotion,
       doubleTap: !!s.doubleTap,
       turnSound: s.turnSound !== false,
     };
   } catch {
-    return { deck: 'french', reducedMotion: false, doubleTap: false, turnSound: true };
+    return { deck: 'french', theme: 'standard', reducedMotion: false, doubleTap: false, turnSound: true };
   }
 }
 
 class Settings {
   deckId = $state<DeckId>('french');
+  theme = $state<ThemeId>('standard');
   reducedMotion = $state(false);
   doubleTap = $state(false);
   turnSound = $state(true);
@@ -33,6 +37,7 @@ class Settings {
   constructor() {
     const s = load();
     this.deckId = s.deck;
+    this.theme = s.theme;
     this.reducedMotion = s.reducedMotion;
     this.doubleTap = s.doubleTap;
     this.turnSound = s.turnSound;
@@ -50,6 +55,7 @@ class Settings {
 
   set(patch: Partial<Stored>) {
     if (patch.deck) this.deckId = patch.deck;
+    if (patch.theme) this.theme = patch.theme;
     if (patch.reducedMotion !== undefined) this.reducedMotion = patch.reducedMotion;
     if (patch.doubleTap !== undefined) this.doubleTap = patch.doubleTap;
     if (patch.turnSound !== undefined) this.turnSound = patch.turnSound;
@@ -57,6 +63,7 @@ class Settings {
       KEY,
       JSON.stringify({
         deck: this.deckId,
+        theme: this.theme,
         reducedMotion: this.reducedMotion,
         doubleTap: this.doubleTap,
         turnSound: this.turnSound,
@@ -67,6 +74,7 @@ class Settings {
 
   private apply() {
     document.documentElement.dataset.motion = this.reducedMotion ? 'reduced' : 'full';
+    applyTheme(this.theme);
   }
 }
 

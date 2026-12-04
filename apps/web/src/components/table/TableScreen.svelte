@@ -7,7 +7,7 @@
   import { logout } from '../../lib/session';
   import { settings } from '../../lib/settings.svelte';
   import { turnChime } from '../../lib/sound';
-  import { initial, TONE_VAR } from '../../lib/seats';
+  import { initial, TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
   import { listNames } from '../../lib/i18n.svelte';
   import { copyText } from '../../lib/toast.svelte';
@@ -124,7 +124,7 @@
         {@const tone = m!.seatToneOf(c.seat)}
         <span>
           <PlayingCard card={c.card} size="sm" />
-          <b style="background:{TONE_VAR[tone]}" class:ink={tone === 'ink'}>
+          <b style="background:{TONE_VAR[tone]}; color:{TONE_TEXT[tone]}">
             {initial(m!.nameOf(m!.seatUser(c.seat)))}
           </b>
         </span>
@@ -134,7 +134,7 @@
 {/snippet}
 
 {#if !m || !t}
-  <div class="connecting on-cobalt">
+  <div class="connecting on-table">
     <span class="spinner" aria-hidden="true"></span>
     <p>{msg.table_connecting()}</p>
   </div>
@@ -145,7 +145,7 @@
 {:else if !h}
   <WaitingRoom {m} oninvite={invite} {copied} />
 {:else}
-  <div class="screen on-cobalt" class:playing={h.phase === 'playing'} class:announcing>
+  <div class="screen on-table" class:playing={h.phase === 'playing'} class:announcing>
     <header class="bar">
       <div class="lead">
         <a class="back" href="#/" aria-label={msg.tm_back()}>
@@ -188,7 +188,7 @@
       <div class="contract">
         <strong>{m.contractLine}</strong>
         {#if h.kontra !== null}
-          <span class="chip tomato">{h.re ? 'Kontra · Re' : 'Kontra'}</span>
+          <span class="chip seat2">{h.re ? 'Kontra · Re' : 'Kontra'}</span>
         {:else}
           <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
         {/if}
@@ -228,7 +228,7 @@
           <div class="chips">
             <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
             {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
-            <span class="chip" class:tomato={h.kontra !== null}>
+            <span class="chip" class:seat2={h.kontra !== null}>
               {h.kontra === null ? msg.table_no_kontra() : h.re ? 'Kontra · Re' : 'Kontra'}
             </span>
           </div>
@@ -288,16 +288,16 @@
     place-content: center;
     justify-items: center;
     gap: var(--sp-4);
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt-2);
+    background: var(--table);
+    color: var(--tableMuted);
     font-weight: 600;
   }
   .spinner {
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
-    border: 3px solid var(--c-table);
-    border-top-color: var(--c-you);
+    border: 3px solid var(--felt);
+    border-top-color: var(--you);
     animation: spin 0.9s linear infinite;
   }
   @keyframes spin {
@@ -319,9 +319,9 @@
       'stage'
       'hand'
       'sheet';
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt);
-    --card-focus: var(--c-white);
+    background: var(--table);
+    color: var(--onTable);
+    --card-focus: var(--onTable);
   }
   .bar {
     grid-area: head;
@@ -343,10 +343,11 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
     font-size: 1.375rem;
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
     text-decoration: none;
     cursor: pointer;
@@ -379,16 +380,17 @@
   .titles span {
     font-size: var(--fs-sm);
     font-weight: 500;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .banner {
     grid-area: banner;
     margin: 0 16px 6px;
     padding: 8px 14px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-tile);
-    background: var(--c-tomato);
-    color: var(--c-ink);
+    background: var(--seat2);
+    color: var(--onAccent);
     font-size: var(--fs-sm);
     font-weight: 700;
   }
@@ -401,8 +403,8 @@
     margin: 6px 16px 0;
     padding: 8px 8px 8px 16px;
     border-radius: var(--r-tile);
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
   }
   .contract strong {
     font-size: 1rem;
@@ -410,8 +412,10 @@
   }
   .contract.you {
     padding: 10px 16px;
-    border: var(--bw) solid var(--c-ink);
-    background: var(--c-you);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--you);
+    color: var(--onAccent);
   }
   .contract.you span {
     font-size: var(--fs-sm);
@@ -472,13 +476,13 @@
     grid-area: sheet;
     padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px);
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    background: var(--c-cream);
-    color: var(--c-ink);
+    background: var(--paper);
+    color: var(--ink);
     z-index: var(--z-sheet);
-    --card-focus: var(--c-ink);
+    --card-focus: var(--ink);
   }
   .sheet :global(:focus-visible) {
-    outline-color: var(--c-cobalt);
+    outline-color: var(--focus);
   }
   .hand-bar {
     grid-area: hand;
@@ -492,8 +496,8 @@
   .playing .hand-bar {
     padding-top: 6px;
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    background: var(--c-cream);
-    --card-focus: var(--c-ink);
+    background: var(--paper);
+    --card-focus: var(--ink);
   }
   .playing .sheet {
     border-radius: 0;
@@ -522,14 +526,12 @@
     place-items: center;
     width: 22px;
     height: 22px;
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     border-radius: 50%;
     font-size: var(--fs-label);
     font-weight: 900;
-    color: var(--c-ink);
-  }
-  .last b.ink {
-    color: var(--c-white);
+    font-family: var(--font-display);
+    color: var(--ink);
   }
   .last-note {
     margin-bottom: var(--sp-4);
@@ -551,12 +553,12 @@
         'stage side'
         'hand hand';
       column-gap: 28px;
-      background: var(--c-cream);
-      color: var(--c-ink);
-      --card-focus: var(--c-ink);
+      background: var(--paper);
+      color: var(--ink);
+      --card-focus: var(--ink);
     }
     .screen :global(:focus-visible) {
-      outline-color: var(--c-cobalt);
+      outline-color: var(--focus);
     }
     .bar {
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -573,8 +575,9 @@
       flex: none;
       width: auto;
       padding: 0 16px 0 12px;
-      border: var(--bw) solid var(--c-ink);
-      border-radius: 22px;
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(22px * var(--radius-scale));
       font-size: 0.875rem;
       font-weight: 800;
       white-space: nowrap;
@@ -600,7 +603,7 @@
       font-size: var(--fs-md);
     }
     .titles span {
-      color: var(--c-muted);
+      color: var(--muted);
     }
     .banner {
       margin: 0 0 0 28px;
@@ -626,7 +629,7 @@
       inset: 0;
       padding: 0;
       --circle: 100%;
-      --circle-bg: var(--c-cobalt);
+      --circle-bg: var(--table);
     }
     .playing .center {
       --circle: 100%;
@@ -639,8 +642,8 @@
       z-index: 5;
       --seat-disc: 94px;
       --seat-name: 1rem;
-      --seat-label-bg: var(--c-cream);
-      --seat-line: var(--c-ink);
+      --seat-label-bg: var(--paper);
+      --seat-line: var(--ink);
     }
     .seat-l {
       left: -62px;
@@ -658,9 +661,9 @@
       --out-dir: row;
       --out-sep: inline;
       --out-pad: 4px 12px 4px 4px;
-      --out-bg: var(--c-cream);
-      --out-edge: var(--c-muted);
-      --out-text: var(--c-muted);
+      --out-bg: var(--paper);
+      --out-edge: var(--muted);
+      --out-text: var(--muted);
     }
     .sitout :global(br) {
       display: none;
@@ -675,17 +678,20 @@
       align-items: center;
       gap: 8px;
       padding: 5px 14px 5px 5px;
-      border: var(--bw) solid var(--c-ink);
-      border-radius: 24px;
-      background: var(--c-white);
-      color: var(--c-ink);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(24px * var(--radius-scale));
+      background: var(--surface);
+      color: var(--ink);
       font-size: 0.875rem;
       font-weight: 800;
       white-space: nowrap;
     }
     .me-chip.turn {
-      background: var(--c-you);
+      background: var(--you);
+      color: var(--onAccent);
       font-weight: 900;
+      font-family: var(--font-display);
     }
     .side {
       grid-area: side;
@@ -736,11 +742,12 @@
       font-size: var(--fs-xs);
       font-weight: 700;
       letter-spacing: 0.04em;
-      color: var(--c-muted);
+      color: var(--muted);
     }
     .game-card strong {
       font-size: var(--fs-2xl);
       font-weight: 900;
+      font-family: var(--font-display);
       font-stretch: var(--wdth-title);
       line-height: 1.1;
     }
@@ -752,9 +759,10 @@
     .sheet,
     .playing .sheet {
       padding: 20px;
-      border: var(--bw) solid var(--c-ink);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
       border-radius: var(--r-card);
-      background: var(--c-white);
+      background: var(--surface);
     }
     .last-card {
       display: flex;
@@ -770,11 +778,12 @@
     .row strong {
       font-size: var(--fs-lg);
       font-weight: 900;
+      font-family: var(--font-display);
     }
     .row span {
       font-size: var(--fs-sm);
       font-weight: 600;
-      color: var(--c-muted);
+      color: var(--muted);
     }
     .mini {
       display: block;
@@ -786,9 +795,9 @@
       gap: 24px;
       min-height: 180px;
       padding: 0 28px 18px;
-      border-top: var(--bw) solid var(--c-ink);
+      border-top: var(--bw) solid var(--line);
       border-radius: 0;
-      background: var(--c-white);
+      background: var(--surface);
     }
     .hand-label {
       align-self: center;
@@ -801,10 +810,11 @@
     .hand-label strong {
       font-size: var(--fs-lg);
       font-weight: 900;
+      font-family: var(--font-display);
     }
     .hand-label span {
       font-size: var(--fs-sm);
-      color: var(--c-muted);
+      color: var(--muted);
     }
   }
 </style>

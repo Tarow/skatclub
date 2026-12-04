@@ -50,14 +50,14 @@
     width: min(var(--w), calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
     border-radius: var(--r-sheet);
-    background: var(--c-cream);
-    color: var(--c-ink);
+    background: var(--paper);
+    color: var(--ink);
     box-shadow: var(--sh-pop);
   }
   dialog::backdrop {
-    background: var(--c-scrim);
+    background: var(--scrim);
   }
   dialog[open] {
     animation: dlg-in var(--dur-fade) var(--ease-out);
@@ -82,6 +82,8 @@
   }
   h2 {
     font-size: var(--fs-2xl);
+
+    font-family: var(--font-display);
     font-stretch: var(--wdth-title);
   }
   .x {
@@ -89,9 +91,10 @@
     place-items: center;
     width: var(--tap);
     height: var(--tap);
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: 50%;
-    background: var(--c-white);
+    background: var(--surface);
     cursor: pointer;
   }
   .body {

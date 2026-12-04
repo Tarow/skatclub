@@ -59,11 +59,11 @@
   }
   ol::before {
     width: calc(var(--w) * (var(--n) - 1));
-    background: repeating-linear-gradient(90deg, var(--c-disabled) 0 4px, transparent 4px 8px);
+    background: repeating-linear-gradient(90deg, var(--disabled) 0 4px, transparent 4px 8px);
   }
   ol::after {
     width: calc(var(--w) * var(--at));
-    background: var(--c-ink);
+    background: var(--fill);
   }
   li {
     position: relative;
@@ -80,33 +80,33 @@
     width: 12px;
     height: 12px;
     margin: 3px 0;
-    border: 2px solid var(--c-disabled);
+    border: var(--bw-thin) solid var(--disabled);
     border-radius: 50%;
-    background: var(--c-cream);
-    color: var(--c-white);
+    background: var(--paper);
+    color: var(--onFill);
   }
   .done .dot {
     border: 0;
-    background: var(--c-ink);
+    background: var(--fill);
   }
   .now .dot {
     width: 18px;
     height: 18px;
     margin: 0;
     border: 0;
-    background: var(--c-cobalt);
-    box-shadow: 0 0 0 4px rgb(31 63 158 / 0.18);
+    background: var(--mark);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 18%, transparent);
   }
   .name {
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
     white-space: nowrap;
   }
   .now .name {
     font-size: var(--fs-sm);
     font-weight: 800;
-    color: var(--c-ink);
+    color: var(--ink);
   }
 
   .mini {
@@ -117,7 +117,11 @@
     top: 50%;
   }
   .mini ol::before {
-    background: repeating-linear-gradient(90deg, rgb(20 22 31 / 0.45) 0 2px, transparent 2px 4px);
+    background: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink) 45%, transparent) 0 2px,
+      transparent 2px 4px
+    );
   }
   .mini li {
     gap: 0;
@@ -126,17 +130,17 @@
     width: 8px;
     height: 8px;
     margin: 2px 0;
-    border: 1.5px solid var(--c-ink);
+    border: var(--bw-hair) solid var(--line);
   }
   .mini .done .dot {
-    background: var(--c-ink);
+    background: var(--fill);
   }
   .mini .now .dot {
     width: 12px;
     height: 12px;
     margin: 0;
-    background: var(--c-ink);
-    box-shadow: 0 0 0 3px rgb(20 22 31 / 0.22);
+    background: var(--fill);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent);
   }
   .current {
     font-size: var(--fs-sm);

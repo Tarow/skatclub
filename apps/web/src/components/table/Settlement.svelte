@@ -134,7 +134,7 @@
     display: grid;
     place-items: center;
     padding: var(--sp-4);
-    background: var(--c-scrim);
+    background: var(--scrim);
     overflow: auto;
   }
   .sheet {
@@ -143,10 +143,10 @@
     display: flex;
     flex-direction: column;
     overflow: auto;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 28px;
-    background: var(--c-cream);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    border-radius: calc(28px * var(--radius-scale));
+    background: var(--paper);
+    color: var(--ink);
     box-shadow: var(--sh-pop);
   }
   header {
@@ -154,18 +154,18 @@
     flex-direction: column;
     gap: 4px;
     padding: 20px 20px 26px;
-    border-bottom: var(--bw) solid var(--c-ink);
-    border-radius: 0 0 36px 36px;
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    border-bottom: var(--bw) solid var(--line);
+    border-radius: 0 0 calc(36px * var(--radius-scale)) calc(36px * var(--radius-scale));
+    background: var(--table);
+    color: var(--onTable);
   }
   header.lost {
-    background: var(--c-tomato);
-    color: var(--c-ink);
+    background: var(--seat2);
+    color: var(--onAccent);
   }
   header.mine {
-    background: var(--c-you);
-    color: var(--c-ink);
+    background: var(--you);
+    color: var(--onAccent);
   }
   .kicker {
     font-size: 0.875rem;
@@ -173,6 +173,8 @@
   }
   h2 {
     font-size: var(--fs-hero);
+
+    font-family: var(--font-display);
     font-stretch: 115%;
     line-height: 0.95;
   }
@@ -184,10 +186,10 @@
   }
   .tag {
     padding: 5px 12px;
-    border: 2px solid var(--c-ink);
-    border-radius: 16px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
+    border-radius: calc(16px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: 0.875rem;
     font-weight: 800;
   }
@@ -243,13 +245,14 @@
     position: absolute;
     font-size: var(--fs-md);
     font-weight: 900;
-    color: var(--c-ink);
+    font-family: var(--font-display);
+    color: var(--ink);
   }
-  .disc :global(.disc.ink + b) {
-    color: var(--c-white);
+  .disc :global(.disc.fill + b) {
+    color: var(--onFill);
   }
   .disc.hit :global(.disc) {
-    box-shadow: 0 0 0 4px var(--c-tomato);
+    box-shadow: 0 0 0 4px var(--seat2);
   }
   .who {
     font-size: var(--fs-sm);
@@ -268,7 +271,7 @@
     background: none;
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
     text-decoration: underline;
     cursor: pointer;
   }
@@ -278,7 +281,7 @@
       top: 72px;
       place-items: start center;
       padding: 4px 28px 28px;
-      background: var(--c-cream);
+      background: var(--paper);
     }
     .sheet {
       width: 100%;
@@ -305,14 +308,19 @@
       grid-area: head;
       align-self: start;
       padding: 32px 32px 28px;
-      border: var(--bw) solid var(--c-ink);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
       border-radius: var(--r-card);
     }
     h2 {
       font-size: 4.5rem;
+
+      font-family: var(--font-display);
     }
     .sheet :global(.score strong) {
       font-size: 4.5rem;
+
+      font-family: var(--font-display);
     }
     .sheet :global(.score .value) {
       width: 124px;
@@ -320,6 +328,8 @@
     }
     .sheet :global(.score .value strong) {
       font-size: 2.75rem;
+
+      font-family: var(--font-display);
     }
     .sheet :global(.bar) {
       height: 28px;
@@ -332,9 +342,10 @@
       grid-area: points;
       align-self: start;
       padding: 26px 32px 28px;
-      border: var(--bw) solid var(--c-ink);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
       border-radius: var(--r-card);
-      background: var(--c-white);
+      background: var(--surface);
     }
     .sheet :global(.lines) {
       grid-area: lines;
@@ -352,9 +363,10 @@
       row-gap: 12px;
       margin: 0;
       padding: 16px 20px;
-      border: var(--bw) solid var(--c-ink);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
       border-radius: var(--r-card);
-      background: var(--c-white);
+      background: var(--surface);
     }
     .totals .totals-head {
       display: flex;
@@ -366,11 +378,12 @@
     .totals-head strong {
       font-size: var(--fs-lg);
       font-weight: 900;
+      font-family: var(--font-display);
     }
     .totals-head span {
       font-size: var(--fs-sm);
       font-weight: 600;
-      color: var(--c-muted);
+      color: var(--muted);
     }
     footer {
       grid-area: foot;
@@ -399,7 +412,7 @@
       bottom: 0;
       margin-top: auto;
       padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
-      background: var(--c-cream);
+      background: var(--paper);
     }
   }
 </style>

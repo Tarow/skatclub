@@ -27,6 +27,6 @@
   .note {
     font-size: var(--fs-sm);
     line-height: 1.45;
-    color: var(--c-muted);
+    color: var(--muted);
   }
 </style>

@@ -4,12 +4,12 @@
   import Brand from './Brand.svelte';
   import ProfileMenu from './ProfileMenu.svelte';
 
-  let { me, tone = 'cream' }: { me: Me; tone?: 'cream' | 'cobalt' } = $props();
+  let { me, tone = 'paper' }: { me: Me; tone?: 'paper' | 'table' } = $props();
 </script>
 
 <header class="top {tone}">
   <Brand />
-  <ProfileMenu {me} variant={tone === 'cobalt' ? 'light' : 'desk'} onLogout={logout} />
+  <ProfileMenu {me} variant={tone === 'table' ? 'light' : 'desk'} onLogout={logout} />
 </header>
 
 <style>
@@ -21,9 +21,9 @@
     height: 72px;
     padding: 0 var(--sp-7);
   }
-  .cobalt {
-    --brand-disc: var(--c-table);
-    color: var(--c-on-cobalt);
+  .table {
+    --brand-disc: var(--felt);
+    color: var(--onTable);
   }
   @media (max-width: 760px) {
     .top {

@@ -176,7 +176,7 @@
           aria-current={u.id === selectedId ? 'true' : undefined}
           onclick={() => select(u)}>
           <span class="who">
-            <Disc name={u.displayName} tone={u.id === me.id ? 'you' : 'white'} size={38} />
+            <Disc name={u.displayName} tone={u.id === me.id ? 'you' : 'surface'} size={38} />
             <span>
               <strong>{u.id === me.id ? m.name_you({ name: u.displayName }) : u.displayName}</strong>
               <small>@{u.username} · {ago(u.lastLoginAt)}</small>
@@ -203,7 +203,7 @@
       <section class="panel detail" aria-label={m.adm_account_label({ name: selected.displayName })}>
         <button type="button" class="back" onclick={() => (selectedId = null)}>{m.adm_back()}</button>
         <div class="dhead">
-          <Disc name={selected.displayName} tone={selected.id === me.id ? 'you' : 'white'} size={64} />
+          <Disc name={selected.displayName} tone={selected.id === me.id ? 'you' : 'surface'} size={64} />
           <div>
             <strong>{selected.displayName}</strong>
             <small>
@@ -390,6 +390,8 @@
   }
   h1 {
     font-size: 2.5rem;
+
+    font-family: var(--font-display);
     line-height: 1;
   }
   .tools {
@@ -400,7 +402,7 @@
   .search input {
     width: 240px;
     height: 46px;
-    border-radius: 23px;
+    border-radius: calc(23px * var(--radius-scale));
     font-size: var(--fs-md);
   }
   .banner {
@@ -408,8 +410,8 @@
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
-    border-radius: 18px;
-    background: var(--c-chip);
+    border-radius: calc(18px * var(--radius-scale));
+    background: var(--selected);
     font-size: var(--fs-sm);
     font-weight: 600;
     line-height: 1.4;
@@ -419,15 +421,15 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: var(--c-ink);
+    background: var(--fill);
   }
   .counts {
     display: none;
     gap: 8px;
   }
   .chip.ink {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
     padding: 2px 9px;
     font-size: var(--fs-xs);
     font-weight: 800;
@@ -457,7 +459,7 @@
     min-height: 60px;
     padding: 0 14px;
     border: 0;
-    border-bottom: 1.5px solid var(--c-line);
+    border-bottom: var(--bw-hair) solid var(--divider);
     border-radius: 0;
     background: none;
     color: inherit;
@@ -466,10 +468,10 @@
     cursor: pointer;
   }
   .row.sel {
-    border-radius: 16px;
+    border-radius: calc(16px * var(--radius-scale));
     border-bottom-color: transparent;
-    background: var(--c-chip);
-    box-shadow: inset 0 0 0 var(--bw) var(--c-ink);
+    background: var(--selected);
+    box-shadow: inset 0 0 0 var(--bw) var(--line);
   }
   .headrow {
     min-height: 0;
@@ -477,7 +479,7 @@
     border: 0;
     font-size: var(--fs-xs);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
     cursor: default;
   }
   .who {
@@ -501,7 +503,7 @@
   small {
     font-size: var(--fs-xs);
     font-weight: 500;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .role {
     display: flex;
@@ -528,7 +530,7 @@
   }
   .empty {
     padding: 20px 14px;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .detail {
     display: flex;
@@ -544,6 +546,7 @@
   .dhead strong {
     font-size: var(--fs-2xl);
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: 110%;
     line-height: 1.1;
   }
@@ -552,17 +555,18 @@
     display: flex;
     align-items: center;
     padding: 0 14px;
-    border-radius: 15px;
-    background: var(--c-chip);
+    border-radius: calc(15px * var(--radius-scale));
+    background: var(--selected);
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-text-2);
+    color: var(--muted2);
   }
   .wbox {
     padding: 2px 16px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
   }
   .way {
     display: flex;
@@ -572,7 +576,7 @@
     padding: 10px 0;
   }
   .way + .way {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .way strong {
     font-size: var(--fs-md);
@@ -590,15 +594,16 @@
     width: 100%;
     margin: 0;
     border: 0;
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .danger {
     height: 50px;
     padding: 0 18px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 25px;
-    background: var(--c-tomato);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(25px * var(--radius-scale));
+    background: var(--seat2);
+    color: var(--onAccent);
     font: inherit;
     font-size: var(--fs-md);
     font-weight: 800;
@@ -608,8 +613,8 @@
   .danger:disabled {
     background: transparent;
     border-style: dashed;
-    border-color: var(--c-disabled);
-    color: var(--c-muted);
+    border-color: var(--disabled);
+    color: var(--muted);
     cursor: default;
   }
   .form {
@@ -620,7 +625,7 @@
   .note {
     font-size: var(--fs-sm);
     line-height: 1.45;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .otp {
     display: grid;
@@ -628,9 +633,10 @@
     gap: 8px 16px;
     margin: var(--sp-4) 0 0;
     padding: 14px 16px;
-    border-radius: 18px;
-    background: var(--c-white);
-    border: var(--bw) solid var(--c-ink);
+    border-radius: calc(18px * var(--radius-scale));
+    background: var(--surface);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
   }
   .otp dt {
     font-size: var(--fs-sm);
@@ -702,7 +708,7 @@
       padding: 0;
       font: inherit;
       font-weight: 700;
-      color: var(--c-muted);
+      color: var(--muted);
       cursor: pointer;
     }
   }

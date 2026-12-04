@@ -52,7 +52,7 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .side a {
     display: flex;
@@ -60,15 +60,15 @@
     justify-content: space-between;
     height: var(--tap);
     padding: 0 16px;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--radius-scale));
     font-size: var(--fs-md);
     font-weight: 800;
-    color: var(--c-ink);
+    color: var(--ink);
     text-decoration: none;
   }
   .side a.on {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
   .side a span {
     font-size: var(--fs-sm);
@@ -95,9 +95,10 @@
       grid-template-columns: 1fr 1fr;
       gap: 0;
       padding: 3px;
-      border: var(--bw) solid var(--c-ink);
-      border-radius: 26px;
-      background: var(--c-white);
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(26px * var(--radius-scale));
+      background: var(--surface);
     }
     .kicker,
     .side a {

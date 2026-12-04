@@ -71,7 +71,7 @@
     <button class="x" aria-label={msg.close()} onclick={close}>✕</button>
   </div>
 
-  <section class="here on-cobalt">
+  <section class="here on-table">
     <h2 class="kicker">{msg.pc_here()}</h2>
     <dl>
       <div>
@@ -127,7 +127,7 @@
     inset: 0;
     z-index: var(--z-modal);
     border: 0;
-    background: var(--c-scrim);
+    background: var(--scrim);
   }
   .card {
     position: fixed;
@@ -142,14 +142,14 @@
     flex-direction: column;
     gap: 14px;
     padding: 20px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 28px;
-    background: var(--c-cream);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    border-radius: calc(28px * var(--radius-scale));
+    background: var(--paper);
+    color: var(--ink);
     box-shadow: var(--sh-pop);
   }
   .card :global(:focus-visible) {
-    outline-color: var(--c-cobalt);
+    outline-color: var(--focus);
   }
   .grip {
     display: none;
@@ -179,22 +179,24 @@
   .who strong {
     font-size: 1.5rem;
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: var(--wdth-title);
     line-height: 1.1;
   }
   .who span {
     font-size: var(--fs-sm);
     font-weight: 500;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .x {
     flex: none;
     width: var(--tap);
     height: var(--tap);
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: 50%;
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
     font-size: 1rem;
     font-weight: 800;
     cursor: pointer;
@@ -204,22 +206,22 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   section {
     display: flex;
     flex-direction: column;
     gap: 10px;
     padding: 14px 16px;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--radius-scale));
   }
   .here {
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    background: var(--table);
+    color: var(--onTable);
   }
   .here .kicker,
   .here dt {
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   dl {
     display: grid;
@@ -238,6 +240,7 @@
   dd {
     font-size: 1.5rem;
     font-weight: 900;
+    font-family: var(--font-display);
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
@@ -247,7 +250,7 @@
   dt {
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .vs {
     display: flex;
@@ -266,6 +269,7 @@
   .vs strong {
     font-size: var(--fs-md);
     font-weight: 900;
+    font-family: var(--font-display);
   }
 
   @media (max-width: 760px) {
@@ -286,8 +290,8 @@
       width: 44px;
       height: 5px;
       margin: 0 auto;
-      border-radius: 3px;
-      background: var(--c-line-soft);
+      border-radius: calc(3px * var(--radius-scale));
+      background: var(--line-soft);
     }
   }
 </style>

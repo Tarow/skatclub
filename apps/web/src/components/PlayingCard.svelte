@@ -105,7 +105,7 @@
 {#snippet index(flip: boolean)}
   <span class="index" class:flip>
     <span class="tab" class:ink={tabInk} class:ten={rank === '10'}>{label}</span>
-    <span class="idx-suit"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" /></span>
+    <span class="idx-suit"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" /></span>
   </span>
 {/snippet}
 
@@ -116,17 +116,17 @@
     {:else if rank === 'A' && deck.id === 'german'}
       <!-- the Daus (from "deuce") carries two signs -->
       <span class="daus">
-        <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
-        <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" />
+        <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" />
+        <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" />
       </span>
     {:else if rank === 'A'}
-      <span class="ace"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--c-white)" /></span>
+      <span class="ace"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" /></span>
     {:else}
       <span class="pips">
         {#each pips[rank!] ?? [] as [x, y], i (i)}
           <!-- pip centres stay inside 25–75 % × 12–88 % of the area, clear of the corner indices -->
           <span class="pip" style="left:{25 + x / 2}%; top:{12 + y * 0.76}%">
-            <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} cut="var(--c-white)" />
+            <SuitIcon suit={suit!} deck={deck.id} size="100%" rotate={y > 50} cut="var(--card-face)" />
           </span>
         {/each}
       </span>
@@ -177,7 +177,9 @@
     padding: 0;
     border: 0;
     background: none;
-    font-family: var(--font);
+    font-family: var(--font-card);
+    --suit-kreuz: var(--card-ink);
+    --suit-pik: var(--card-pik);
     line-height: 1;
     text-align: left;
     user-select: none;
@@ -191,10 +193,10 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border: max(1px, 1cqw) solid var(--c-ink);
+    border: max(1px, 1cqw) solid var(--card-ink);
     border-radius: 10cqw;
-    background: var(--c-white);
-    box-shadow: 0 max(2px, 3.5cqw) 0 var(--c-ink);
+    background: var(--card-face);
+    box-shadow: 0 max(2px, 3.5cqw) 0 var(--card-ink);
     transition: box-shadow var(--dur-lift) var(--ease-out);
   }
   .xs {
@@ -230,7 +232,7 @@
     padding: 2.5cqw 0 1.5cqw;
     border-radius: 4cqw;
     background: var(--suit);
-    color: var(--c-white);
+    color: var(--card-face);
     font-size: 27cqw;
     font-weight: 800;
     font-stretch: 85%;
@@ -242,7 +244,7 @@
     letter-spacing: -0.07em;
   }
   .tab.ink {
-    color: var(--c-ink);
+    color: var(--card-ink);
   }
   .idx-suit {
     display: block;
@@ -293,7 +295,7 @@
     position: absolute;
     inset: 4cqw;
     border-radius: 4cqw;
-    background: radial-gradient(circle, var(--c-you) 0 16cqw, transparent 16.5cqw), var(--c-cobalt);
+    background: radial-gradient(circle, var(--card-back-disc) 0 16cqw, transparent 16.5cqw), var(--card-back);
   }
 
   button.face {
@@ -302,8 +304,8 @@
   .playable .surface,
   .selected .surface {
     box-shadow:
-      0 max(2px, 3.5cqw) 0 var(--c-ink),
-      0 0 0 max(2px, 3.5cqw) var(--c-you);
+      0 max(2px, 3.5cqw) 0 var(--card-ink),
+      0 0 0 max(2px, 3.5cqw) var(--you);
   }
   .playable {
     transform: translateY(-7%);
@@ -325,12 +327,12 @@
     position: absolute;
     inset: 0 0 -25% 0;
   }
-  /* ink on light surfaces; cobalt containers set --card-focus to white */
+  /* --ink on light surfaces; table-coloured containers set --card-focus to --onTable */
   button.face:focus-visible {
     outline: none;
   }
   button.face:focus-visible .surface {
-    outline: 3px solid var(--card-focus, var(--c-ink));
+    outline: 3px solid var(--card-focus, var(--ink));
     outline-offset: 4px;
   }
 </style>

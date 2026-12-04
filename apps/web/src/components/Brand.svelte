@@ -20,12 +20,13 @@
     width: var(--s);
     height: var(--s);
     border-radius: 50%;
-    background: var(--brand-disc, var(--c-cobalt));
-    box-shadow: calc(var(--s) * 0.4) 0 0 calc(var(--s) * -0.07) var(--c-you);
+    background: var(--brand-disc, var(--brand-blue));
+    box-shadow: calc(var(--s) * 0.4) 0 0 calc(var(--s) * -0.07) var(--brand-yellow);
   }
   .word {
     font-size: calc(var(--s) * 0.73);
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: var(--wdth-display);
   }
 </style>

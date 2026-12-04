@@ -47,10 +47,11 @@
     place-items: center;
     height: var(--tap);
     padding: 0 16px;
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-md);
     font-weight: 800;
     text-decoration: none;
@@ -58,6 +59,7 @@
   h1 {
     min-width: 0;
     font-size: 2.5rem;
+    font-family: var(--font-display);
     line-height: 1;
   }
   .extra {
@@ -73,6 +75,7 @@
       order: 1;
       padding: 0 2px;
       font-size: var(--fs-3xl);
+      font-family: var(--font-display);
     }
   }
 </style>

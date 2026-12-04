@@ -35,7 +35,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-2);
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
     border-radius: var(--r-pill);
     font-weight: 800;
     line-height: 1;
@@ -48,9 +48,9 @@
   }
   .btn.btn:disabled {
     background: transparent;
-    color: var(--c-muted);
+    color: var(--muted);
     border-style: dashed;
-    border-color: var(--c-disabled);
+    border-color: var(--disabled);
     box-shadow: none;
     cursor: default;
   }
@@ -59,6 +59,7 @@
   }
   .sm {
     height: var(--tap);
+    border-radius: calc(var(--tap) / 2 * var(--radius-scale));
     padding: 0 22px;
     font-size: var(--fs-md);
   }
@@ -74,17 +75,18 @@
   }
 
   .primary {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
   .secondary {
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
   }
   .you {
-    background: var(--c-you);
-    color: var(--c-ink);
+    background: var(--you);
+    color: var(--onAccent);
     font-weight: 900;
+    font-family: var(--font-display);
     box-shadow: var(--sh-pop);
   }
   .lg.you {
@@ -92,19 +94,19 @@
   }
   .you:active:not(:disabled) {
     transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--c-ink);
+    box-shadow: 0 1px 0 var(--ink);
   }
-  /* white pill without outline, for cobalt surfaces */
+  /* surface pill without outline, for table-coloured backgrounds */
   .light {
-    background: var(--c-white);
-    color: var(--c-ink);
+    background: var(--surface);
+    color: var(--ink);
     border-color: transparent;
   }
   .dashed {
     background: transparent;
-    color: var(--c-muted);
+    color: var(--muted);
     border-style: dashed;
-    border-color: var(--c-disabled);
+    border-color: var(--disabled);
   }
   .primary:active:not(:disabled),
   .secondary:active:not(:disabled),

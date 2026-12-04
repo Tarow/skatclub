@@ -2,7 +2,7 @@
   import type { HandRecord } from '@skat/api';
   import type { ScoreRow, Seat } from '@skat/engine';
   import { api } from '../../lib/api';
-  import { TONE_VAR, initial } from '../../lib/seats';
+  import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
   import { toasts } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -62,7 +62,7 @@
     </span>
   </div>
 
-  <header class="on-cobalt">
+  <header class="on-table">
     <div class="chips">
       {#if row.bock}<span class="chip outline">{msg.table_bock_round()}</span>{/if}
       {#if r.kind === 'game'}<span class="chip outline">{msg.table_bid_at({ bid: r.bid })}</span>{/if}
@@ -121,7 +121,7 @@
                 {@const id = record.players[c.seat as Seat]!}
                 <span class="played">
                   <PlayingCard card={c.card} size="xs" />
-                  <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}" class:ink={m.toneOf(id) === 'ink'}>
+                  <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}; color:{TONE_TEXT[m.toneOf(id)]}">
                     {initial(m.nameOf(id))}
                   </span>
                 </span>
@@ -149,20 +149,22 @@
   .nav strong {
     font-size: var(--fs-lg);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .pill,
   .round {
     display: grid;
     place-items: center;
     height: var(--tap);
-    border: var(--bw) solid var(--c-ink);
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--surface);
     font-weight: 800;
     text-decoration: none;
   }
   .pill {
     padding: 0 22px;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--radius-scale));
     font-size: var(--fs-md);
   }
   .arrows {
@@ -176,8 +178,8 @@
   }
   .round[aria-disabled='true'] {
     border-style: dashed;
-    border-color: var(--c-disabled);
-    color: var(--c-disabled);
+    border-color: var(--disabled);
+    color: var(--disabled);
     background: transparent;
   }
   header {
@@ -185,9 +187,9 @@
     flex-direction: column;
     gap: 12px;
     padding: 18px;
-    border-radius: 28px;
-    background: var(--c-cobalt);
-    color: var(--c-white);
+    border-radius: calc(28px * var(--radius-scale));
+    background: var(--table);
+    color: var(--onTable);
   }
   .chips {
     display: flex;
@@ -199,6 +201,8 @@
   }
   h2 {
     font-size: 2.375rem;
+
+    font-family: var(--font-display);
     font-stretch: 115%;
     line-height: 0.95;
   }
@@ -213,7 +217,7 @@
   }
   .defenders {
     padding-top: 2px;
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .pl {
     display: flex;
@@ -233,7 +237,7 @@
   .pl small {
     flex: none;
     font-size: var(--fs-xs);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .skat {
     display: grid;
@@ -263,7 +267,7 @@
   .tricks-head span {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .tricks {
     display: grid;
@@ -278,12 +282,12 @@
     flex-direction: column;
     gap: 6px;
     padding: 8px 10px 10px;
-    border: 2px solid var(--c-ink);
+    border: var(--bw-thin) solid var(--line);
     border-radius: var(--r-field);
-    background: var(--c-white);
+    background: var(--surface);
   }
   .tricks li.decl {
-    background: var(--c-lost-tint);
+    background: var(--alert-tint);
   }
   .th {
     display: flex;
@@ -309,12 +313,10 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    box-shadow: 0 0 0 1.5px var(--c-ink);
+    box-shadow: 0 0 0 var(--bw-hair) var(--line);
     font-size: 9px;
     font-weight: 900;
-    color: var(--c-ink);
-  }
-  .ini.ink {
-    color: var(--c-white);
+    font-family: var(--font-display);
+    color: var(--ink);
   }
 </style>

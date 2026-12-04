@@ -44,7 +44,7 @@
   <div class="foot">
     <span class="seats" role="img" aria-label={m.card_seats_label({ taken: seats.length, free })}>
       {#each seats as s, i (i)}
-        <Disc name={s.name} tone={s.you ? 'you' : 'white'} size={30} />
+        <Disc name={s.name} tone={s.you ? 'you' : 'surface'} size={30} />
       {/each}
       {#each Array(free) as _, i (i)}
         <span class="free"></span>
@@ -62,9 +62,10 @@
     gap: var(--sp-3);
     min-width: 0;
     padding: var(--sp-4) 18px;
-    border: var(--bw) solid var(--c-ink);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     border-radius: var(--r-card);
-    background: var(--c-white);
+    background: var(--surface);
   }
   /* the action link covers the whole card, so the card is clickable as one target */
   .card :global(a.btn)::after {
@@ -94,6 +95,7 @@
   h3 {
     font-size: var(--fs-xl);
     font-weight: 900;
+    font-family: var(--font-display);
     font-stretch: 105%;
     line-height: 1.15;
     overflow-wrap: anywhere;
@@ -103,26 +105,27 @@
     font-size: var(--fs-sm);
     font-weight: 500;
     line-height: 1.3;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .chip {
     flex: none;
     padding: 3px 10px;
-    border: var(--bw-thin) solid var(--c-chip);
+    border: var(--bw-thin) solid var(--selected);
     border-radius: var(--r-chip);
-    background: var(--c-chip);
+    background: var(--selected);
     font-size: var(--fs-xs);
     font-weight: 800;
     white-space: nowrap;
   }
   .chip.turn {
-    background: var(--c-you);
-    border-color: var(--c-ink);
+    background: var(--you);
+    color: var(--onAccent);
+    border-color: var(--line);
   }
   .chip.running {
-    background: var(--c-cobalt);
-    border-color: var(--c-cobalt);
-    color: var(--c-on-cobalt);
+    background: var(--table);
+    border-color: var(--table);
+    color: var(--onTable);
   }
   .seats {
     display: flex;
@@ -135,7 +138,7 @@
   .free {
     width: 30px;
     height: 30px;
-    border: var(--bw-thin) dashed var(--c-disabled);
+    border: var(--bw-thin) dashed var(--disabled);
     border-radius: 50%;
   }
 </style>

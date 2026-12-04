@@ -59,38 +59,39 @@
       color var(--dur-ring);
   }
 
-  /* the sign-in pill; a parent can recolour it for the cobalt hero through these properties */
+  /* the sign-in pill; a parent can recolour it for the table-coloured hero through these properties */
   .compact {
     padding: 2px;
-    border: 2px solid var(--ls-frame, var(--c-ink));
-    background: var(--ls-bg, var(--c-white));
+    border: var(--bw-thin) solid var(--ls-frame, var(--line));
+    background: var(--ls-bg, var(--surface));
   }
   .compact button {
     height: 32px;
     min-width: 44px;
     padding: 0 10px;
     font-size: 0.8125rem;
-    color: var(--ls-fg, var(--c-ink));
+    color: var(--ls-fg, var(--ink));
   }
   .compact button.on {
-    background: var(--ls-on-bg, var(--c-ink));
-    color: var(--ls-on-fg, var(--c-white));
+    background: var(--ls-on-bg, var(--fill));
+    color: var(--ls-on-fg, var(--onFill));
   }
 
   .full {
     padding: 3px;
-    border: var(--bw) solid var(--c-ink);
-    background: var(--c-white);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    background: var(--surface);
   }
   .full button {
     height: 42px;
     padding: 0 14px;
     font-size: 0.875rem;
-    color: var(--c-ink);
+    color: var(--ink);
   }
   .full button.on {
-    background: var(--c-ink);
-    color: var(--c-white);
+    background: var(--fill);
+    color: var(--onFill);
   }
   @media (max-width: 760px) {
     .full button {

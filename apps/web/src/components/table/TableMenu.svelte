@@ -127,7 +127,7 @@
     inset: 0;
     z-index: var(--z-modal);
     border: 0;
-    background: var(--c-scrim);
+    background: var(--scrim);
   }
   .sheet {
     position: fixed;
@@ -142,18 +142,18 @@
     gap: 12px;
     padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    background: var(--c-cream);
-    color: var(--c-ink);
+    background: var(--paper);
+    color: var(--ink);
   }
   .sheet :global(:focus-visible) {
-    outline-color: var(--c-cobalt);
+    outline-color: var(--focus);
   }
   .grip {
     width: 44px;
     height: 5px;
     margin: 0 auto;
-    border-radius: 3px;
-    background: var(--c-line-soft);
+    border-radius: calc(3px * var(--radius-scale));
+    background: var(--line-soft);
   }
   .title {
     display: flex;
@@ -175,10 +175,11 @@
   .title strong {
     font-size: var(--fs-xl);
     font-weight: 900;
+    font-family: var(--font-display);
   }
   .title > div > span {
     font-size: var(--fs-sm);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .list {
     display: flex;
@@ -194,7 +195,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--c-ink);
+    color: var(--ink);
     font: inherit;
     font-size: var(--fs-md);
     font-weight: 800;
@@ -203,12 +204,12 @@
     cursor: pointer;
   }
   .list > :global(* + *) {
-    border-top: 1.5px solid var(--c-line);
+    border-top: var(--bw-hair) solid var(--divider);
   }
   .item small {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .me {
     display: flex;
@@ -218,14 +219,15 @@
   .note {
     font-size: var(--fs-sm);
     line-height: 1.45;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .leave {
     height: var(--tap);
-    border: var(--bw) solid var(--c-ink);
-    border-radius: 22px;
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: calc(22px * var(--radius-scale));
     background: transparent;
-    color: var(--c-ink);
+    color: var(--ink);
     font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
@@ -236,6 +238,6 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--c-muted);
+    color: var(--muted);
   }
 </style>

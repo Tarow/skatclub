@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1f3f9e" />
     <title>Skatclub</title>
+    <!-- applies the stored theme before first paint; lib/theme.ts keeps it in sync afterwards -->
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem('skatclub.settings') || '{}').theme;
+        if (/^(klassik|nacht|riso|kneipe|swiss|neon|sorbet)$/.test(t)) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -4 34 34%22%3E%3Ccircle cx=%2222.6%22 cy=%2213%22 r=%2210.3%22 fill=%22%23f5cf3a%22/%3E%3Ccircle cx=%2213%22 cy=%2213%22 r=%2212%22 fill=%22%231f3f9e%22/%3E%3C/svg%3E" />

@@ -50,8 +50,8 @@
           : null;
 </script>
 
-<div class="room on-cobalt">
-  <TopBar me={m.me} tone="cobalt" />
+<div class="room on-table">
+  <TopBar me={m.me} tone="table" />
   <div class="body">
     <div class="top">
       <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>{msg.nav_back_tables()}</Button>
@@ -129,8 +129,8 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt);
+    background: var(--table);
+    color: var(--onTable);
   }
   .body {
     flex: 1;
@@ -148,20 +148,22 @@
   .top > span {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .title {
     padding: 14px 18px 0;
   }
   h1 {
     font-size: 2rem;
+
+    font-family: var(--font-display);
     font-stretch: 115%;
     overflow-wrap: anywhere;
   }
   .title p {
     margin-top: 6px;
     font-size: 0.875rem;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .code {
     display: flex;
@@ -171,17 +173,18 @@
     margin: 16px 16px 0;
     padding: 14px 16px;
     border-radius: var(--r-card);
-    background: var(--c-table);
+    background: var(--felt);
   }
   .code div > span {
     display: block;
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--c-on-cobalt-2);
+    color: var(--tableMuted);
   }
   .code strong {
     font-size: var(--fs-2xl);
     font-weight: 900;
+    font-family: var(--font-display);
     letter-spacing: 0.06em;
   }
   .desk-only {
@@ -193,10 +196,10 @@
   .outline {
     height: var(--tap);
     padding: 0 18px;
-    border: 2px solid var(--c-white);
-    border-radius: 22px;
+    border: var(--bw-thin) solid var(--onTable);
+    border-radius: calc(22px * var(--radius-scale));
     background: transparent;
-    color: var(--c-white);
+    color: var(--onTable);
     font-size: 0.875rem;
     font-weight: 800;
     cursor: pointer;
@@ -214,9 +217,9 @@
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
+    border-radius: calc(22px * var(--radius-scale));
+    background: var(--surface);
+    color: var(--ink);
   }
   .members li.away {
     opacity: 0.7;
@@ -232,7 +235,7 @@
   }
   .who span {
     font-size: var(--fs-xs);
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .ready {
     font-size: var(--fs-sm);
@@ -240,19 +243,19 @@
   }
   .away .ready {
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .members li.free {
     background: transparent;
-    border: var(--bw) dashed var(--c-on-cobalt-line);
-    color: var(--c-on-cobalt-2);
+    border: var(--bw) dashed var(--tableDash);
+    color: var(--tableMuted);
     font-size: var(--fs-md);
     font-weight: 700;
   }
   .ph {
     width: 44px;
     height: 44px;
-    border: var(--bw) dashed var(--c-on-cobalt-line);
+    border: var(--bw) dashed var(--tableDash);
     border-radius: 50%;
   }
   .rules {
@@ -273,7 +276,7 @@
   }
   .rules li {
     padding: 4px 10px;
-    border: 2px solid var(--c-white);
+    border: var(--bw-thin) solid var(--onTable);
     border-radius: var(--r-chip);
     font-size: var(--fs-sm);
     font-weight: 700;
@@ -285,17 +288,17 @@
     margin-top: auto;
     padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px);
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    background: var(--c-cream);
-    color: var(--c-ink);
+    background: var(--paper);
+    color: var(--ink);
   }
   .sheet p {
     text-align: center;
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--c-muted);
+    color: var(--muted);
   }
   .sheet :global(:focus-visible) {
-    outline-color: var(--c-cobalt);
+    outline-color: var(--focus);
   }
   .row {
     display: grid;
@@ -310,7 +313,7 @@
     background: none;
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--c-muted);
+    color: var(--muted);
     text-decoration: underline;
     cursor: pointer;
   }
@@ -347,6 +350,8 @@
     }
     h1 {
       font-size: 3.25rem;
+
+      font-family: var(--font-display);
     }
     .title p {
       margin-top: 8px;
@@ -362,6 +367,8 @@
     }
     .code strong {
       font-size: 2.25rem;
+
+      font-family: var(--font-display);
     }
     .phone-only {
       display: none;

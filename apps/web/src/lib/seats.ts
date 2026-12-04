@@ -1,8 +1,8 @@
-export type Tone = 'you' | 'tomato' | 'white' | 'ink';
+export type Tone = 'you' | 'seat2' | 'surface' | 'fill';
 
-const OTHERS: Tone[] = ['tomato', 'white', 'ink'];
+const OTHERS: Tone[] = ['seat2', 'surface', 'fill'];
 
-/** Seat colours at a table: you are always yellow, the others take tomato, white and ink in seat order. */
+/** Seat colours at a table: you are always --you, the others take --seat2, --surface and --fill in seat order. */
 export function seatTone(memberIds: readonly number[], meId: number, id: number): Tone {
   if (id === meId) return 'you';
   const others = memberIds.filter((m) => m !== meId);
@@ -16,10 +16,18 @@ export function userTone(meId: number, id: number): Tone {
 }
 
 export const TONE_VAR: Record<Tone, string> = {
-  you: 'var(--c-you)',
-  tomato: 'var(--c-tomato)',
-  white: 'var(--c-white)',
-  ink: 'var(--c-ink)',
+  you: 'var(--you)',
+  seat2: 'var(--seat2)',
+  surface: 'var(--surface)',
+  fill: 'var(--fill)',
+};
+
+/** Text colour on each seat colour. */
+export const TONE_TEXT: Record<Tone, string> = {
+  you: 'var(--onAccent)',
+  seat2: 'var(--onAccent)',
+  surface: 'var(--ink)',
+  fill: 'var(--onFill)',
 };
 
 export const initial = (name: string) => name.slice(0, 1).toUpperCase();
