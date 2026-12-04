@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
   type Action,
+  type ArchiveReason,
   type HandResult,
   type HandState,
   type ScoreRow,
@@ -19,7 +20,8 @@ import {
   toAct,
 } from '@skat/engine';
 import { nameSql } from './auth.ts';
-import { type DB, tx } from './db.ts';
+import type { ArchivedTable } from '@skat/api';
+import { type DB, tx, uniqueViolation } from './db.ts';
 
 interface Member {
   userId: number;
@@ -46,11 +48,15 @@ interface TableRow {
   dealer_id: number | null;
   hand_no: number;
   bock_remaining: number;
+  invite_code: string;
+  archived_at: number | null;
+  archive_reason: ArchiveReason | null;
 }
 
 export class Table {
   id: number;
   name: string;
+  inviteCode: string;
   hostId: number;
   settings: TableSettings;
   members: Member[] = [];
@@ -59,10 +65,13 @@ export class Table {
   bockRemaining: number;
   current: CurrentHand | null = null;
   scores: ScoreRow[] = [];
-  closed = false;
+  archivedAt: number | null;
+  archiveReason: ArchiveReason | null;
   /** set by the server; members without a connection are skipped when dealing */
   isOnline: (userId: number) => boolean = () => true;
   redealAt: number | null = null;
+  /** since when no member has been connected; null while one is */
+  idleSince: number | null = null;
 
   constructor(
     private db: DB,
@@ -75,6 +84,9 @@ export class Table {
     this.dealerId = row.dealer_id;
     this.handNo = row.hand_no;
     this.bockRemaining = row.bock_remaining;
+    this.inviteCode = row.invite_code;
+    this.archivedAt = row.archived_at;
+    this.archiveReason = row.archive_reason;
     this.members = (
       db
         .prepare(
@@ -133,12 +145,21 @@ export class Table {
     return this.members.some((m) => m.userId === userId);
   }
 
+  get archived() {
+    return this.archivedAt !== null;
+  }
+
   get handInProgress() {
     return this.current !== null && this.current.state.phase !== 'done';
   }
 
+  /** a full table can still be watched: the viewer just does not become a member */
+  get full() {
+    return this.settings.seats !== undefined && this.members.length >= this.settings.seats;
+  }
+
   join(userId: number, name: string) {
-    if (this.isMember(userId)) return;
+    if (this.isMember(userId) || this.full) return;
     const seatOrder = Math.max(0, ...this.members.map((m) => m.seatOrder)) + 1;
     this.db
       .prepare(
@@ -160,11 +181,34 @@ export class Table {
       this.hostId = this.members[0].userId;
       this.db.prepare('UPDATE tables SET host_id = ? WHERE id = ?').run(this.hostId, this.id);
     }
-    if (!this.members.length) {
-      this.closed = true;
-      this.current = null;
-      this.db.prepare(`UPDATE tables SET status = 'closed' WHERE id = ?`).run(this.id);
-    }
+    if (!this.members.length) this.archive('auto');
+  }
+
+  /** Makes the table read-only. An unfinished hand is dropped: only completed games are on the Liste. */
+  archive(reason: ArchiveReason, now = Date.now()) {
+    if (this.archived) return;
+    this.current = null;
+    this.redealAt = null;
+    this.idleSince = null;
+    this.archivedAt = now;
+    this.archiveReason = reason;
+    this.db
+      .prepare(`UPDATE tables SET status = 'archived', archived_at = ?, archive_reason = ? WHERE id = ?`)
+      .run(now, reason, this.id);
+  }
+
+  /** "Tisch abschließen": only between games */
+  close(userId: number) {
+    if (userId !== this.hostId) throw new TableError('host_only_archive');
+    if (this.handInProgress) throw new TableError('game_running');
+    this.archive('manual');
+  }
+
+  /** Starts the idle clock once no member is connected and stops it when one is; spectators do not count. */
+  updateIdle(now = Date.now()): number | null {
+    if (this.archived || this.members.some((m) => this.isOnline(m.userId))) this.idleSince = null;
+    else this.idleSince ??= now;
+    return this.idleSince;
   }
 
   setActive(userId: number, active: boolean) {
@@ -408,6 +452,8 @@ export class Table {
       lastResult: done ? { result: cur.state.result!, players: cur.players } : null,
       waitingFor: this.offlinePlayers(),
       redealAt: this.redealAt,
+      inviteCode: formatInviteCode(this.inviteCode),
+      archived: this.archivedAt === null ? null : { at: this.archivedAt, reason: this.archiveReason ?? 'auto' },
     };
   }
 
@@ -428,11 +474,34 @@ export class Table {
   }
 }
 
+const CODE_RANKS = ['B', 'D', 'K', 'A'];
+const CODE_SUITS = ['KREUZ', 'PIK', 'HERZ', 'KARO'];
+const pick = <T>(xs: readonly T[]) => xs[randomInt(xs.length)]!;
+
+/** "K7 · PIK · 42": easy to read out at the table; stored without separators */
+export const formatInviteCode = (code: string) => {
+  const m = /^([A-Z]\d)([A-Z]+)(\d+)$/.exec(code);
+  return m ? `${m[1]} · ${m[2]} · ${m[3]}` : code;
+};
+export const normalizeInviteCode = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+function assignInviteCode(db: DB, tableId: number): string {
+  for (let i = 0; ; i++) {
+    const code = `${pick(CODE_RANKS)}${7 + randomInt(3)}${pick(CODE_SUITS)}${10 + randomInt(i < 50 ? 90 : 9990)}`;
+    try {
+      db.prepare('UPDATE tables SET invite_code = ? WHERE id = ?').run(code, tableId);
+      return code;
+    } catch (e) {
+      if (uniqueViolation(e) === null) throw e;
+    }
+  }
+}
+
 export class TableManager {
   tables = new Map<number, Table>();
 
   constructor(private db: DB) {
-    const rows = db.prepare(`SELECT * FROM tables WHERE status = 'open'`).all() as unknown as TableRow[];
+    const rows = db.prepare(`SELECT * FROM tables WHERE status = 'active'`).all() as unknown as TableRow[];
     for (const r of rows) this.tables.set(r.id, new Table(db, r));
   }
 
@@ -441,6 +510,7 @@ export class TableManager {
       const res = this.db
         .prepare('INSERT INTO tables (name, host_id, settings_json, scoring_mode, created_at) VALUES (?, ?, ?, ?, ?)')
         .run(name, hostId, JSON.stringify(settings), settings.scoringMode, Date.now());
+      assignInviteCode(this.db, Number(res.lastInsertRowid));
       const row = this.db.prepare('SELECT * FROM tables WHERE id = ?').get(res.lastInsertRowid) as unknown as TableRow;
       const table = new Table(this.db, row);
       table.join(hostId, hostName);
@@ -454,8 +524,38 @@ export class TableManager {
     return this.tables.get(id);
   }
 
+  /** an active table, or a fresh read-only copy of an archived one */
+  open(id: number): Table | undefined {
+    const t = this.tables.get(id);
+    if (t) return t;
+    const row = this.db.prepare(`SELECT * FROM tables WHERE id = ? AND status = 'archived'`).get(id) as unknown as
+      TableRow | undefined;
+    return row && new Table(this.db, row);
+  }
+
+  /** archived tables the user was ever a member of, newest first */
+  archivedFor(userId: number): ArchivedTable[] {
+    const rows = this.db
+      .prepare(
+        `SELECT t.id, t.name, t.hand_no AS games, t.archived_at AS archivedAt, t.archive_reason AS reason
+         FROM tables t JOIN table_members me ON me.table_id = t.id AND me.user_id = ?
+         WHERE t.status = 'archived' ORDER BY t.archived_at DESC`,
+      )
+      .all(userId) as Omit<ArchivedTable, 'seats'>[];
+    const seats = this.db.prepare(
+      `SELECT m.user_id AS userId, ${nameSql('u')} AS name FROM table_members m JOIN users u ON u.id = m.user_id
+       WHERE m.table_id = ? ORDER BY m.seat_order`,
+    );
+    return rows.map((r) => ({ ...r, seats: seats.all(r.id) as ArchivedTable['seats'] }));
+  }
+
+  byCode(input: string) {
+    const code = normalizeInviteCode(input);
+    return [...this.tables.values()].find((t) => !t.archived && t.inviteCode === code);
+  }
+
   list(): TableSummary[] {
-    return [...this.tables.values()].filter((t) => !t.closed).map((t) => t.summary());
+    return [...this.tables.values()].filter((t) => !t.archived).map((t) => t.summary());
   }
 
   drop(t: Table) {

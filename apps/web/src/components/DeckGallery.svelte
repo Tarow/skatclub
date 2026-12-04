@@ -3,6 +3,7 @@
   import { DECKS, type DeckId } from '../lib/deck';
   import { settings } from '../lib/settings.svelte';
   import { m } from '../paraglide/messages.js';
+  import PageHead from './PageHead.svelte';
   import PlayingCard from './PlayingCard.svelte';
   import Segmented from './Segmented.svelte';
 
@@ -18,7 +19,7 @@
 
 <section class="gallery">
   <header>
-    <h1 class="display">{m.deck_title()}</h1>
+    <PageHead title={m.deck_title()} />
     <div class="switch">
       <Segmented
         bind:value={deck}
@@ -55,9 +56,6 @@
     justify-content: space-between;
     gap: var(--sp-4);
     padding: 0 2px;
-  }
-  h1 {
-    font-size: 2.25rem;
   }
   .switch {
     width: 300px;

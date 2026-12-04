@@ -14,6 +14,7 @@
   import { m } from '../paraglide/messages.js';
   import { reportError, toasts } from '../lib/toast.svelte';
   import Button from './Button.svelte';
+  import PageHead from './PageHead.svelte';
   import Dialog from './Dialog.svelte';
   import Disc from './Disc.svelte';
   import KeyIcon from './KeyIcon.svelte';
@@ -69,8 +70,7 @@
 </script>
 
 <section class="account">
-  <a class="back" href="#/settings">{m.nav_back_settings()}</a>
-  <h1 class="display">{m.acc_title()}</h1>
+  <PageHead title={m.acc_title()} />
 
   <div class="cols">
     <section class="group" aria-labelledby="acc-profile">
@@ -91,12 +91,11 @@
         <form class="name" onsubmit={saveName}>
           <label class="field">
             <span class="field-label">{m.field_display_name()}</span>
-            <input bind:value={name} required maxlength="40" />
+            <input bind:value={name} required maxlength="20" />
           </label>
           <label class="field">
             <span class="field-label">{m.field_email()}</span>
             <input type="email" bind:value={email} required maxlength="254" autocomplete="email" />
-            {#if cfg?.oidc.enabled}<span class="field-hint">{m.acc_email_hint({ provider })}</span>{/if}
           </label>
           {#if profileDirty}
             <Button type="submit" variant="primary" size="sm" disabled={savingName || !name.trim() || !email.trim()}>
@@ -160,11 +159,6 @@
             </div>
           {/if}
         </div>
-        {#if cfg.oidc.enabled}
-          <p class="note">
-            {m.acc_note({ provider })}
-          </p>
-        {/if}
       {/if}
       <Button onclick={onLogout}>{m.sign_out()}</Button>
     </section>
@@ -194,15 +188,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-  }
-  .back {
-    align-self: flex-start;
-    font-weight: 700;
-    color: var(--c-muted);
-    text-decoration: none;
-  }
-  h1 {
-    font-size: var(--fs-4xl);
   }
   .cols {
     display: grid;
@@ -282,7 +267,6 @@
     color: var(--c-text-2);
     font-weight: 600;
   }
-  .note,
   .confirm {
     font-size: var(--fs-sm);
     line-height: 1.45;
@@ -309,11 +293,6 @@
     }
     .group > :global(.btn:last-child) {
       align-self: stretch;
-    }
-  }
-  @media (max-width: 760px) {
-    h1 {
-      font-size: 2.25rem;
     }
   }
 </style>

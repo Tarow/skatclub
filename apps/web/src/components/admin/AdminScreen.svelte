@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Me } from '../../lib/api';
   import { m } from '../../paraglide/messages.js';
+  import PageHead from '../PageHead.svelte';
   import AdminAuth from './AdminAuth.svelte';
   import AdminUsers from './AdminUsers.svelte';
 
@@ -9,7 +10,7 @@
 </script>
 
 <section class="admin">
-  <a class="back" href="#/settings">{m.nav_back_settings()}</a>
+  <div class="phone-head"><PageHead title={m.adm_title()} /></div>
   <nav class="side" aria-label={m.adm_title()}>
     <span class="kicker">{m.adm_title()}</span>
     <a href="#/admin/users" class:on={tab === 'users'} aria-current={tab === 'users' ? 'page' : undefined}>
@@ -18,11 +19,10 @@
     <a href="#/admin/auth" class:on={tab === 'auth'} aria-current={tab === 'auth' ? 'page' : undefined}>
       {m.adm_signin()}
     </a>
-    <p class="hint">{m.adm_only()}</p>
   </nav>
   <div class="main">
     {#if !me.isAdmin}
-      <p class="panel denied">{m.adm_only()}</p>
+      <p class="panel denied">{m.error_admin_only()}</p>
     {:else if tab === 'users'}
       <AdminUsers {me} onCount={(n) => (count = n)} />
     {:else}
@@ -38,7 +38,7 @@
     gap: 28px;
     align-items: start;
   }
-  .back {
+  .phone-head {
     display: none;
   }
   .side {
@@ -74,15 +74,6 @@
     font-size: var(--fs-sm);
     font-weight: 700;
   }
-  .hint {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: var(--c-chip);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    line-height: 1.45;
-  }
   .main {
     min-width: 0;
   }
@@ -96,12 +87,8 @@
       gap: 12px;
       max-width: 36rem;
     }
-    .back {
+    .phone-head {
       display: block;
-      justify-self: start;
-      font-weight: 700;
-      color: var(--c-muted);
-      text-decoration: none;
     }
     .side {
       display: grid;
@@ -113,9 +100,6 @@
       background: var(--c-white);
     }
     .kicker,
-    .hint {
-      display: none;
-    }
     .side a {
       justify-content: center;
       gap: 6px;

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { type Card, sumPoints } from '@skat/engine';
-  import { finePointer } from '../../lib/pointer';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -44,7 +43,7 @@
         <span class="ring"><PlayingCard size="sm" /></span>
         <span class="ring"><PlayingCard size="sm" /></span>
       </span>
-      <span class="label">{finePointer ? msg.center_take_click() : msg.center_take_tap()}</span>
+      <span class="label">{msg.phase_skat()}</span>
     </button>
   {:else}
     <div class="stack skat">

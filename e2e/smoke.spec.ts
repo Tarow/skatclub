@@ -46,7 +46,7 @@ test('the env admin signs in and sees the user list', async ({ page }) => {
   await page.getByRole('button', { name: 'Anmelden' }).click();
   await page.goto('/#/admin');
   await expect(page.getByRole('button', { name: /^anna @anna/ })).toBeVisible();
-  await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Abmelden' }).click();
+  await page.getByRole('button', { name: 'Dein Menü' }).click();
+  await page.getByRole('menuitem', { name: 'Abmelden' }).click();
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
 });

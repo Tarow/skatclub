@@ -183,6 +183,17 @@ describe('server', () => {
     expect(done2.scores[1]!.result.kind).toBe('ramsch');
     expect(stats.body.summary.declarerGames).toBe(1);
     expect(stats.body.byGame).toEqual([{ game: 'grand', games: 1, wins: r.kind === 'game' && r.won ? 1 : 0 }]);
+    expect(stats.body.lastSolo).toEqual([r.kind === 'game' && r.won]);
+    expect(stats.body.perTable).toEqual([
+      expect.objectContaining({ tableId: body.id, delta: done2.totals[users[2]!.id] ?? 0 }),
+    ]);
+    expect(stats.body.tableList).toEqual([{ id: body.id, name: expect.any(String) }]);
+    // the viewer's record as a defender, only against this declarer
+    for (const v of stats.body.versus) expect(v.userId).toBe(users[2]!.id);
+    const atTable = await api(`/api/users/${users[2]!.id}/stats/${body.id}`, users[0]!.cookie);
+    expect(atTable.body.summary.handsPlayed).toBe(2);
+    const elsewhere = await api(`/api/users/${users[2]!.id}/stats/${body.id + 99}`, users[0]!.cookie);
+    expect(elsewhere.body.summary.handsPlayed).toBe(0);
 
     // a player in a running hand cannot leave; a sitting-out member can
     clients[3]!.send({ type: 'nextHand' });
@@ -249,5 +260,159 @@ describe('disconnects', () => {
     expect(clients[0]!.view!.status).toBe('paused');
     expect(clients[0]!.view!.players).toContain(leaver.user.id);
     for (const c of clients) c.ws.close();
+  });
+});
+
+describe('seats and invite codes', () => {
+  it('stops taking members at the seat limit and finds the table by its code', async () => {
+    const users = await Promise.all(['sina', 'tom', 'uwe', 'vera'].map(register));
+    const clients = users.map((u) => new Client(u));
+    await Promise.all(clients.map((c) => c.open()));
+    const settings = {
+      ramsch: true,
+      kontra: true,
+      bock: false,
+      bockTriggers: { sixtySixty: true, kontraLost: false, value100: false },
+      scoringMode: 'lossesOnly',
+      seats: 3,
+    };
+    const { body } = await api('/api/tables', users[0]!.cookie, { name: 'Klein', settings });
+    for (const c of clients.slice(0, 3)) c.send({ type: 'join', tableId: body.id });
+    await clients[0]!.until((v) => v.members.length === 3);
+    clients[3]!.send({ type: 'join', tableId: body.id });
+    // the fourth only watches
+    const watched = await clients[3]!.until((v) => v.id === body.id);
+    expect(watched.members.map((m) => m.userId)).not.toContain(users[3]!.id);
+
+    expect(watched.inviteCode).toMatch(/^[BDKA][7-9] · (KREUZ|PIK|HERZ|KARO) · \d+$/);
+    const typed = watched.inviteCode.toLowerCase().replace(/ · /g, ' ');
+    const found = await api(`/api/tables/code/${encodeURIComponent(typed)}`, users[3]!.cookie);
+    expect(found).toEqual({ status: 200, body: { id: body.id } });
+    expect((await api('/api/tables/code/X9NOPE1', users[3]!.cookie)).status).toBe(404);
+
+    const tooMany = await api('/api/tables', users[0]!.cookie, {
+      name: 'Zu groß',
+      settings: { ...settings, seats: 6 },
+    });
+    expect(tooMany.status).toBe(400);
+    for (const c of clients) c.ws.close();
+  });
+});
+
+describe('archiving', () => {
+  let archiveApp: Awaited<ReturnType<typeof buildApp>>;
+  let mainBase: string;
+  const ARCHIVE_MS = 400;
+  beforeAll(async () => {
+    archiveApp = await buildApp({ dbPath: ':memory:', reconnectGraceMs: 60_000, archiveAfterMs: ARCHIVE_MS });
+    await archiveApp.listen({ port: 0, host: '127.0.0.1' });
+    mainBase = base;
+    base = `127.0.0.1:${(archiveApp.server.address() as { port: number }).port}`;
+  });
+  afterAll(async () => {
+    base = mainBase;
+    await archiveApp.close();
+  });
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const threeSeats = {
+    ramsch: false,
+    kontra: false,
+    bock: false,
+    bockTriggers: { sixtySixty: true, kontraLost: false, value100: false },
+    scoringMode: 'lossesOnly',
+    seats: 3,
+  };
+
+  async function table(names: string[]) {
+    const users = await Promise.all(names.map(register));
+    const clients = users.map((u) => new Client(u));
+    await Promise.all(clients.map((c) => c.open()));
+    const { body } = await api('/api/tables', users[0]!.cookie, { name: 'Archiv', settings: threeSeats });
+    for (const c of clients) c.send({ type: 'join', tableId: body.id });
+    await clients[0]!.until((v) => v.members.length === 3 && v.members.every((m) => m.online));
+    return { users, clients, tableId: body.id as number };
+  }
+
+  it('lets the host close the table between games and keeps it read-only', async () => {
+    const { users, clients, tableId } = await table(['olga', 'paul', 'quirin']);
+    const [host, other] = clients as [Client, Client, Client];
+    host.send({ type: 'start' });
+    await host.until((v) => v.hand?.phase === 'bidding');
+    host.send({ type: 'archive' });
+    await host.until(() => host.errors.includes('game_running'));
+    const done = await playHand(clients);
+    other.send({ type: 'archive' });
+    await other.until(() => other.errors.includes('host_only_archive'));
+
+    host.send({ type: 'archive' });
+    const v = await other.until((nv) => nv.archived !== null);
+    expect(v.archived).toEqual({ at: expect.any(Number), reason: 'manual' });
+    expect(v.hand).toBeNull();
+    expect(v.scores).toEqual(done.scores);
+
+    other.send({ type: 'nextHand' });
+    await other.until(() => other.errors.includes('table_archived'));
+    other.send({ type: 'leave' });
+    await other.until(() => other.errors.filter((e) => e === 'table_archived').length === 2);
+
+    const active = await api('/api/tables', users[0]!.cookie);
+    expect(active.body.map((t: { id: number }) => t.id)).not.toContain(tableId);
+    expect((await api(`/api/tables/code/${encodeURIComponent(v.inviteCode)}`, users[0]!.cookie)).status).toBe(404);
+    const archived = await api('/api/tables/archived', users[1]!.cookie);
+    expect(archived.body).toEqual([
+      {
+        id: tableId,
+        name: 'Archiv',
+        games: 1,
+        archivedAt: v.archived!.at,
+        reason: 'manual',
+        seats: users.map((u, i) => ({ userId: u.id, name: ['olga', 'paul', 'quirin'][i] })),
+      },
+    ]);
+    expect((await api(`/api/tables/${tableId}/hands/1`, users[1]!.cookie)).status).toBe(200);
+
+    // anyone opening it later only views it and does not become a member
+    const visitor = new Client(await register('rita'));
+    await visitor.open();
+    visitor.send({ type: 'join', tableId });
+    const seen = await visitor.until((nv) => nv.id === tableId);
+    expect(seen.archived?.reason).toBe('manual');
+    expect(seen.members.map((m) => m.userId)).not.toContain(visitor.user.id);
+    expect((await api('/api/tables/archived', visitor.user.cookie)).body).toEqual([]);
+    for (const c of [...clients, visitor]) c.ws.close();
+  });
+
+  it('archives once every member was gone for the set time and drops the unfinished hand', async () => {
+    const { users, clients, tableId } = await table(['sven', 'tina', 'ute']);
+    clients[0]!.send({ type: 'start' });
+    await clients[0]!.until((v) => v.hand !== null);
+
+    // a spectator does not keep the table alive
+    const spectator = new Client(await register('viktor'));
+    await spectator.open();
+    spectator.send({ type: 'join', tableId });
+    await spectator.until((v) => v.id === tableId);
+
+    for (const c of clients) c.ws.close();
+    await sleep(ARCHIVE_MS / 2);
+    // a member coming back resets the clock
+    const back = new Client(users[1]!);
+    await back.open();
+    back.send({ type: 'join', tableId });
+    await back.until((v) => v.id === tableId);
+    await sleep(ARCHIVE_MS);
+    expect(back.view!.archived).toBeNull();
+    expect(back.view!.hand).not.toBeNull();
+
+    back.ws.close();
+    const v = await spectator.until((nv) => nv.archived !== null, ARCHIVE_MS * 5);
+    expect(v.archived!.reason).toBe('auto');
+    expect(v.hand).toBeNull();
+    expect(v.scores).toEqual([]);
+    const archived = await api('/api/tables/archived', users[0]!.cookie);
+    expect(archived.body.map((t: { id: number; reason: string; games: number }) => [t.id, t.reason, t.games])).toEqual([
+      [tableId, 'auto', 0],
+    ]);
+    spectator.ws.close();
   });
 });

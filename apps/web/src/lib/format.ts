@@ -36,3 +36,7 @@ export function rich(text: string, values: string[]): { text: string; bold: bool
   if (plain) parts.push({ text: plain, bold: false });
   return parts;
 }
+
+/** "Heinz’" / "Annas" (de), "Heinz’s" / "Anna’s" (en): the name as the owner of what follows */
+export const genitive = (name: string) =>
+  getLocale() === 'de' ? (/(s|ß|x|z|ce)$/i.test(name) ? `${name}’` : `${name}s`) : `${name}’s`;

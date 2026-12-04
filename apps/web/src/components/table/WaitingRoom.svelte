@@ -1,10 +1,12 @@
 <script lang="ts">
   import { scoringName } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
+  import { copyText } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import TopBar from '../TopBar.svelte';
+  import ArchiveDialog from './ArchiveDialog.svelte';
   import type { TableModel } from './model';
 
   let { m, oninvite, copied }: { m: TableModel; oninvite: () => void; copied: boolean } = $props();
@@ -12,6 +14,15 @@
   const t = $derived(m.t);
   const present = $derived(t.members.filter((x) => x.active && x.online));
   const missing = $derived(Math.max(0, 3 - present.length));
+  const capacity = $derived(t.settings.seats ?? Math.max(3, t.members.length));
+  const freeSeats = $derived(Math.max(0, capacity - t.members.length));
+  let codeCopied = $state(false);
+  let archiveOpen = $state(false);
+  async function copyCode() {
+    if (!(await copyText(t.inviteCode))) return;
+    codeCopied = true;
+    setTimeout(() => (codeCopied = false), 1800);
+  }
   const rules = $derived(
     [
       t.settings.ramsch && 'Ramsch',
@@ -20,6 +31,15 @@
       scoringName(t.settings.scoringMode),
     ].filter(Boolean) as string[],
   );
+  const note = $derived(
+    missing
+      ? msg.wr_missing({ n: missing })
+      : !m.isHost
+        ? msg.wr_host_starts({ name: m.nameOf(t.hostId) })
+        : present.length > 3
+          ? msg.wr_dealer_sits_out()
+          : null,
+  );
   const status = (x: (typeof t.members)[number]) =>
     !x.online
       ? msg.status_offline()
@@ -27,11 +47,11 @@
         ? msg.status_on_break()
         : x.userId === t.hostId
           ? msg.role_host()
-          : msg.wr_is_here();
+          : null;
 </script>
 
 <div class="room on-cobalt">
-  <TopBar me={m.me} route="#/table" tone="cobalt" />
+  <TopBar me={m.me} tone="cobalt" />
   <div class="body">
     <div class="top">
       <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>{msg.nav_back_tables()}</Button>
@@ -39,15 +59,23 @@
     </div>
     <div class="title">
       <h1>{t.name}</h1>
-      <p>{msg.wr_present({ n: present.length })}</p>
+      <p>{msg.lobby_present_of({ n: t.members.length, min: capacity })}</p>
     </div>
 
     <div class="code">
       <div>
-        <span>{msg.wr_table_number()}</span>
-        <strong>{t.id}</strong>
+        <span>{msg.lobby_code()}</span>
+        <strong>{t.inviteCode}</strong>
       </div>
-      <Button variant="light" size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share()}</Button>
+      <span class="phone-only">
+        <Button variant="light" size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share()}</Button>
+      </span>
+      <span class="desk-only actions">
+        <Button variant="light" size="sm" onclick={copyCode}>
+          {codeCopied ? msg.wr_code_copied() : msg.wr_copy_code()}
+        </Button>
+        <button class="outline" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share_link()}</button>
+      </span>
     </div>
 
     <ul class="members">
@@ -56,12 +84,12 @@
           <Disc name={x.name} tone={m.toneOf(x.userId)} size={44} />
           <span class="who">
             <strong>{x.userId === m.me.id ? msg.name_you({ name: x.name }) : x.name}</strong>
-            <span>{x.userId === t.hostId && x.online && x.active ? msg.role_host() : status(x)}</span>
+            {#if status(x)}<span>{status(x)}</span>{/if}
           </span>
           <span class="ready">{x.online && x.active ? msg.wr_ready() : msg.wr_not_ready()}</span>
         </li>
       {/each}
-      {#each Array(missing) as _, i (i)}
+      {#each Array(freeSeats) as _, i (i)}
         <li class="free"><span class="ph" aria-hidden="true"></span><span>{msg.wr_free_seat()}</span></li>
       {/each}
     </ul>
@@ -73,15 +101,7 @@
     {/if}
 
     <div class="sheet">
-      <p>
-        {#if missing}
-          {msg.wr_missing({ n: missing })}
-        {:else if m.isHost}
-          {present.length > 3 ? msg.wr_dealer_sits_out() : msg.wr_lot()}
-        {:else}
-          {msg.wr_host_starts({ name: m.nameOf(t.hostId) })}
-        {/if}
-      </p>
+      {#if note}<p>{note}</p>{/if}
       <div class="row" class:single={!m.isHost}>
         {#if m.myMember}
           <Button size="lg" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
@@ -95,9 +115,14 @@
         {/if}
       </div>
       <button class="leave" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</button>
+      {#if m.isHost}
+        <button class="leave" onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>
+      {/if}
     </div>
   </div>
 </div>
+
+<ArchiveDialog bind:open={archiveOpen} />
 
 <style>
   .room {
@@ -148,7 +173,7 @@
     border-radius: var(--r-card);
     background: var(--c-table);
   }
-  .code span {
+  .code div > span {
     display: block;
     font-size: var(--fs-xs);
     font-weight: 600;
@@ -158,6 +183,23 @@
     font-size: var(--fs-2xl);
     font-weight: 900;
     letter-spacing: 0.06em;
+  }
+  .desk-only {
+    display: none;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .outline {
+    height: var(--tap);
+    padding: 0 18px;
+    border: 2px solid var(--c-white);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--c-white);
+    font-size: 0.875rem;
+    font-weight: 800;
+    cursor: pointer;
   }
   .members {
     display: flex;
@@ -319,7 +361,13 @@
       padding: 22px 20px 20px;
     }
     .code strong {
-      font-size: var(--fs-4xl);
+      font-size: 2.25rem;
+    }
+    .phone-only {
+      display: none;
+    }
+    .desk-only {
+      display: flex;
     }
     .members {
       grid-area: members;

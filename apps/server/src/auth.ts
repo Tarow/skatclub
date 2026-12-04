@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { NodeSqliteDialect } from '@better-auth/kysely-adapter/node-sqlite-dialect';
-import { USERNAME_RE, registration } from '@skat/api';
+import { DISPLAY_NAME_MAX, USERNAME_RE, registration } from '@skat/api';
 import { DELETED_MARK } from '@skat/engine';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
@@ -258,7 +258,7 @@ export function createAuth(deps: AuthDeps) {
                   [profile.name, profile.given_name, name]
                     .map((v) => (typeof v === 'string' ? v.replaceAll(DELETED_MARK, '').trim() : ''))
                     .find(Boolean) ?? name;
-                return { username: name, name: displayName.slice(0, 40) };
+                return { username: name, name: displayName.slice(0, DISPLAY_NAME_MAX) };
               },
             },
           ],

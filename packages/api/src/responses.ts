@@ -27,6 +27,7 @@ export const account = z.object({
   passwordChangedAt: timestamp.nullable(),
   oidc: z.object({ linked: z.boolean(), email: z.string().nullable() }),
   lastLoginAt: timestamp.nullable(),
+  handsPlayed: z.number(),
   locale: z.enum(LOCALES).nullable(),
   createdAt: timestamp,
 });
@@ -68,12 +69,26 @@ export const oidcTestResult = z.discriminatedUnion('ok', [
 
 export const tableList = z.array(z.custom<TableSummary>());
 
+export const archivedList = z.array(
+  z.object({
+    id: z.number(),
+    name: z.string(),
+    /** completed games on the Liste */
+    games: z.number(),
+    archivedAt: timestamp,
+    reason: z.enum(['manual', 'auto']),
+    /** everyone who was ever a member, in seat order */
+    seats: z.array(z.object({ userId: z.number(), name: z.string() })),
+  }),
+);
+
 /** the stored, replayable record of a finished hand */
 export type HandRecord = HandState & { players: number[]; sittingOut: number[]; dealerId: number };
 export const hand = z.object({ record: z.custom<HandRecord>(), result: z.custom<HandResult>() });
 
 export const stats = z.object({
-  user: z.object({ id: z.number(), username: z.string(), createdAt: timestamp }),
+  /** username is the display name; handle is the sign-in name */
+  user: z.object({ id: z.number(), username: z.string(), handle: z.string(), createdAt: timestamp }),
   summary: z.object({
     handsPlayed: z.number(),
     declarerGames: z.number(),
@@ -86,6 +101,7 @@ export const stats = z.object({
     totalDelta: z.number(),
     worstHand: z.number(),
     avgDeclarerPoints: z.number().nullable(),
+    avgBid: z.number().nullable(),
     tables: z.number(),
   }),
   byGame: z.array(z.object({ game: z.string(), games: z.number(), wins: z.number() })),
@@ -103,12 +119,20 @@ export const stats = z.object({
       endedAt: timestamp,
     }),
   ),
+  /** newest first */
+  lastSolo: z.array(z.boolean()),
+  versus: z.array(z.object({ userId: z.number(), name: z.string(), games: z.number(), wins: z.number() })),
+  /** oldest of the last eight tables first */
+  perTable: z.array(z.object({ tableId: z.number(), tableName: z.string(), delta: z.number(), lastAt: timestamp })),
+  tableList: z.array(z.object({ id: z.number(), name: z.string() })),
 });
 
 export type Account = z.output<typeof account>;
 export type Ok = z.output<typeof ok>;
 export type Created = z.output<typeof created>;
 export type TableList = z.output<typeof tableList>;
+export type ArchivedList = z.output<typeof archivedList>;
+export type ArchivedTable = ArchivedList[number];
 export type AccountWithPassword = z.output<typeof accountWithPassword>;
 export type AuthConfig = z.output<typeof authConfig>;
 export type AdminAuth = z.output<typeof adminAuth>;

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
   import { accountLocaleSaved, reconcileAccountLocale } from './lib/i18n.svelte';
+  import { logout, onSignedOut } from './lib/session';
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
   import AppShell from './components/AppShell.svelte';
@@ -26,8 +27,10 @@
     return () => window.removeEventListener('hashchange', onHash);
   });
 
-  // #/table/:id, #/table/:id/liste and #/table/:id/liste/:handNo all stay on the same table connection
-  const tableRoute = $derived(route.match(/^#\/table\/(\d+)(?:\/(liste)(?:\/(\d+))?)?/));
+  // #/table/:id, …/liste, …/liste/:handNo, …/auswertung and …/spieler/:userId all stay on the same table connection
+  const tableRoute = $derived(
+    route.match(/^#\/table\/(\d+)(?:\/(liste|auswertung)(?:\/(\d+))?(?:\/spieler\/(\d+))?)?/),
+  );
   const statsId = $derived(route.match(/^#\/stats(?:\/(\d+))?/));
 
   function setMe(u: Me) {
@@ -44,11 +47,7 @@
       .catch(() => (me = null));
   }
 
-  async function logout() {
-    await api('POST /api/auth/sign-out');
-    me = null;
-    location.hash = '#/';
-  }
+  onSignedOut(() => (me = null));
 </script>
 
 {#if ready}
@@ -61,11 +60,12 @@
       <TableScreen
         {me}
         tableId={+tableRoute[1]!}
-        view={tableRoute[2] ? 'liste' : 'table'}
-        handNo={tableRoute[3] ? +tableRoute[3] : null} />
+        view={(tableRoute[2] as 'liste' | 'auswertung' | undefined) ?? 'table'}
+        handNo={tableRoute[3] ? +tableRoute[3] : null}
+        playerId={tableRoute[4] ? +tableRoute[4] : null} />
     {/key}
   {:else}
-    <AppShell {me} {route}>
+    <AppShell {me}>
       {#if statsId}
         {#key statsId[1]}
           <StatsScreen userId={statsId[1] ? +statsId[1] : me.id} {me} />
@@ -75,7 +75,7 @@
       {:else if route.startsWith('#/admin')}
         <AdminScreen {me} tab={route.startsWith('#/admin/auth') ? 'auth' : 'users'} />
       {:else if route.startsWith('#/settings')}
-        <SettingsScreen {me} onLogout={logout} />
+        <SettingsScreen />
       {:else if route.startsWith('#/deck')}
         <DeckGallery />
       {:else if route.startsWith('#/new')}

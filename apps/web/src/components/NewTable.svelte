@@ -4,6 +4,7 @@
   import { scoringName } from '../lib/scoring';
   import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
+  import Segmented from './Segmented.svelte';
 
   let { me }: { me: Me } = $props();
   let name = $state('');
@@ -45,6 +46,19 @@
     <span class="field-label">{m.new_name()}</span>
     <input bind:value={name} placeholder={m.new_default_name({ name: me.displayName })} maxlength="40" />
   </label>
+
+  <div class="field seats">
+    <span class="field-label" id="seats-label">{m.new_seats()}</span>
+    <Segmented
+      bind:value={() => String(settings.seats ?? 4) as '3' | '4' | '5', (v) => (settings.seats = +v)}
+      label={m.new_seats()}
+      options={[
+        { value: '3', label: '3' },
+        { value: '4', label: '4' },
+        { value: '5', label: '5' },
+      ]} />
+    {#if (settings.seats ?? 4) > 3}<span class="field-hint">{m.wr_dealer_sits_out()}</span>{/if}
+  </div>
 
   <div class="rules-col">
     <span class="field-label desk-only" aria-hidden="true">{m.new_rules()}</span>
@@ -223,6 +237,7 @@
       grid-template-areas:
         'head head'
         'name rules'
+        'seats rules'
         'scoring rules'
         '. rules'
         'submit submit';
@@ -241,6 +256,9 @@
     }
     .name {
       grid-area: name;
+    }
+    .seats {
+      grid-area: seats;
     }
     .rules-col {
       grid-area: rules;
@@ -271,7 +289,7 @@
     }
     .submit {
       position: sticky;
-      bottom: var(--tabbar-h, 0px);
+      bottom: 0;
       margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
       padding: var(--sp-2) var(--sp-4);
       background: var(--c-cream);

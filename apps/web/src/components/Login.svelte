@@ -73,26 +73,17 @@
       <span class="c w"></span>
       <span class="c y"></span>
     </div>
-    <div class="discs" aria-hidden="true"><span></span><span></span><span></span></div>
+    {#if mode === 'login'}<div class="discs" aria-hidden="true"><span></span><span></span><span></span></div>{/if}
     <div class="copy">
-      <h1 class="display">
-        <span class="phone">Skatclub</span>
-        <span class="desk">{canRegister ? m.login_hero_register() : m.login_hero_back()}</span>
+      <h1 class="display" class:reg={mode === 'register'}>
+        {#if mode === 'register'}
+          {m.login_hero_register()}
+        {:else}
+          <span class="phone">Skatclub</span>
+          <span class="desk">{m.login_hero_back()}</span>
+        {/if}
       </h1>
-      <p>
-        <span class="phone">{m.login_tagline()}</span>
-        <span class="desk">
-          {#if canRegister}
-            {m.login_copy_register()}
-          {:else if provider && cfg?.passwordLoginEnabled}
-            {m.login_copy_both({ provider })}
-          {:else if provider}
-            {m.login_copy_oidc({ provider })}
-          {:else}
-            {m.login_copy_password()}
-          {/if}
-        </span>
-      </p>
+      {#if mode === 'login'}<p class="phone">{m.login_hero_back()}</p>{/if}
     </div>
   </section>
 
@@ -126,9 +117,7 @@
         {@render form()}
       {/if}
       {#if mode === 'login'}
-        <p class="foot">
-          {canRegister ? m.login_forgot() : m.login_no_account()}
-        </p>
+        <p class="foot">{m.login_forgot()}</p>
       {/if}
     {/if}
   </div>
@@ -143,7 +132,7 @@
         autocomplete="username"
         required
         minlength="2"
-        maxlength="24"
+        maxlength={mode === 'register' ? 20 : 24}
         aria-invalid={!!error}
         aria-describedby={error ? 'login-error' : undefined} />
       {#if error}<span class="field-error" id="login-error" role="alert">{describeError(error)}</span>{/if}
@@ -152,7 +141,6 @@
       <label class="field">
         <span class="field-label">{m.field_email()}</span>
         <input type="email" bind:value={email} autocomplete="email" required maxlength="254" />
-        {#if provider}<span class="field-hint desk-hint">{m.login_email_hint({ provider })}</span>{/if}
       </label>
     {/if}
     <label class="field">
@@ -345,7 +333,6 @@
     cursor: pointer;
   }
   .foot {
-    text-align: center;
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--c-muted);
@@ -380,9 +367,6 @@
     .phone {
       display: inline;
     }
-    .desk-hint {
-      display: none;
-    }
     .discs {
       display: flex;
     }
@@ -407,9 +391,15 @@
     h1 {
       font-size: var(--fs-hero);
     }
+    h1.reg {
+      font-size: 2.5rem;
+    }
     .copy p {
       font-size: var(--fs-lg);
       line-height: 1.4;
+    }
+    .foot {
+      text-align: center;
     }
     .sheet {
       gap: 14px;

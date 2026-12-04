@@ -1,20 +1,33 @@
 <script lang="ts">
   import type { TableSettings, TableSummary } from '@skat/engine';
   import { onMount } from 'svelte';
-  import { api, type Me } from '../lib/api';
+  import type { ArchivedTable } from '@skat/api';
+  import { api, describeError, type Me } from '../lib/api';
+  import { dateFmt } from '../lib/format';
+  import { logout } from '../lib/session';
   import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
-  import Disc from './Disc.svelte';
+  import ProfileMenu from './ProfileMenu.svelte';
   import TableCard, { type Chip } from './TableCard.svelte';
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
+  let archived = $state<ArchivedTable[]>([]);
   let codeOpen = $state(false);
   let code = $state('');
 
   async function load() {
-    tables = await api('GET /api/tables').catch(() => tables ?? []);
+    [tables, archived] = await Promise.all([
+      api('GET /api/tables').catch(() => tables ?? []),
+      api('GET /api/tables/archived').catch(() => archived),
+    ]);
+  }
+
+  function archivedMeta(a: ArchivedTable) {
+    const date = dateFmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(a.archivedAt);
+    const when = a.reason === 'manual' ? m.lobby_archived_manual({ date }) : m.lobby_archived_auto({ date });
+    return `${m.table_games_count({ n: a.games })} · ${when}`;
   }
 
   onMount(() => {
@@ -26,34 +39,31 @@
   const MIN_PLAYERS = 3;
   const seated = (t: TableSummary) => t.seats.some((s) => s.userId === me.id);
   const myTurn = (t: TableSummary) => t.status === 'playing' && t.turnUserId === me.id;
-  const free = (t: TableSummary) => Math.max(0, MIN_PLAYERS - t.members);
+  // tables from before the seat limit only show the seats still missing to start
+  const capacity = (t: TableSummary) => t.settings.seats ?? Math.max(MIN_PLAYERS, t.members);
+  const free = (t: TableSummary) => Math.max(0, capacity(t) - t.members);
 
   const groups = $derived.by(() => {
     const all = tables ?? [];
     const mine = all.filter(seated).sort((a, b) => Number(myTurn(b)) - Number(myTurn(a)));
     const rest = all.filter((t) => !seated(t));
     return [
-      { id: 'mine', title: m.lobby_mine(), hint: m.lobby_mine_hint(), list: mine },
+      { id: 'mine', title: m.lobby_mine(), list: mine },
       {
         id: 'free',
         title: m.lobby_free(),
-        hint: m.lobby_free_hint(),
         list: rest.filter((t) => t.status === 'waiting'),
       },
       {
         id: 'running',
         title: m.lobby_running(),
-        hint: m.lobby_running_hint(),
         list: rest.filter((t) => t.status === 'playing'),
       },
     ].filter((g) => g.list.length);
   });
 
   const rules = (s: TableSettings) => [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean);
-  const presence = (t: TableSummary) =>
-    t.members < MIN_PLAYERS
-      ? m.lobby_present_of({ n: t.members, min: MIN_PLAYERS })
-      : m.lobby_present_ready({ n: t.members });
+  const presence = (t: TableSummary) => m.lobby_present_of({ n: t.members, min: capacity(t) });
 
   function meta(t: TableSummary) {
     if (t.status === 'playing') return [m.table_game_no({ n: t.handNo }), ...rules(t.settings)].join(' · ');
@@ -69,26 +79,33 @@
     if (t.status === 'waiting')
       return mine
         ? { chip: 'waiting', action: m.lobby_waiting_room(), variant: 'secondary' }
-        : { chip: 'waiting', action: m.lobby_join(), variant: 'primary' };
+        : free(t)
+          ? { chip: 'waiting', action: m.lobby_join(), variant: 'primary' }
+          : { chip: 'waiting', action: m.lobby_watch(), variant: 'secondary' };
     if (!mine) return { chip: 'running', action: m.lobby_watch(), variant: 'secondary' };
     return myTurn(t)
       ? { chip: 'turn', action: m.lobby_continue(), variant: 'you' }
       : { chip: 'running', action: m.lobby_continue(), variant: 'secondary' };
   }
 
-  function join(e: SubmitEvent) {
+  let codeError = $state<unknown>(null);
+  async function join(e: SubmitEvent) {
     e.preventDefault();
-    const id = code.replace(/\D/g, '');
-    if (id) location.hash = `#/table/${id}`;
+    codeError = null;
+    // a bare number is the table number, anything else the word code
+    const typed = code.trim();
+    if (/^\d+$/.test(typed)) location.hash = `#/table/${typed}`;
+    else
+      await api('GET /api/tables/code/:code', { code: typed })
+        .then(({ id }) => (location.hash = `#/table/${id}`))
+        .catch((err) => (codeError = err));
   }
 </script>
 
 <section class="lobby">
   <header>
     <h1 class="display">{m.lobby_title()}</h1>
-    <a class="me" href="#/stats" aria-label={m.lobby_stats_label({ name: me.displayName })}>
-      <Disc name={me.displayName} tone="you" size={44} />
-    </a>
+    <div class="me"><ProfileMenu {me} variant="phone" onLogout={logout} /></div>
     <div class="desk-actions">
       <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
       <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
@@ -109,7 +126,7 @@
   {:else}
     {#each groups as g, i (g.id)}
       <section class="group" aria-labelledby="group-{i}">
-        <h2 id="group-{i}">{g.title} <span>{g.list.length} · {g.hint}</span></h2>
+        <h2 id="group-{i}">{g.title} <span>{g.list.length}</span></h2>
         <div class="grid">
           {#each g.list as t (t.id)}
             {@const c = card(t)}
@@ -128,8 +145,27 @@
     {/each}
   {/if}
 
+  {#if archived.length}
+    <details class="group archive">
+      <summary><h2>{m.lobby_archive()} <span>{archived.length}</span></h2></summary>
+      <div class="grid">
+        {#each archived as a (a.id)}
+          <TableCard
+            name={a.name}
+            meta={archivedMeta(a)}
+            chip="archived"
+            seats={a.seats.map((s) => ({ name: s.name, you: s.userId === me.id }))}
+            free={0}
+            action={m.lobby_open_liste()}
+            variant="secondary"
+            href="#/table/{a.id}/liste" />
+        {/each}
+      </div>
+    </details>
+  {/if}
+
   <div class="phone-actions">
-    <Button onclick={() => (codeOpen = true)}>{m.lobby_code()}</Button>
+    <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
     <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
   </div>
 </section>
@@ -137,13 +173,18 @@
 <Dialog bind:open={codeOpen} title={m.lobby_join_code()}>
   <form id="join" class="join" onsubmit={join}>
     <label class="field">
-      <span class="field-label">{m.lobby_table_number()}</span>
-      <input bind:value={code} inputmode="numeric" autocomplete="off" placeholder={m.lobby_code_placeholder()} />
-      <span class="field-hint">{m.lobby_code_hint()}</span>
+      <span class="field-label">{m.lobby_code()}</span>
+      <input
+        bind:value={code}
+        autocomplete="off"
+        autocapitalize="characters"
+        placeholder={m.lobby_code_placeholder()}
+        aria-invalid={!!codeError} />
+      {#if codeError}<span class="field-error" role="alert">{describeError(codeError)}</span>{/if}
     </label>
   </form>
   {#snippet footer()}
-    <Button variant="primary" type="submit" form="join" disabled={!code.replace(/\D/g, '')}>{m.lobby_join()}</Button>
+    <Button variant="primary" type="submit" form="join" disabled={!code.trim()}>{m.lobby_join()}</Button>
   {/snippet}
 </Dialog>
 
@@ -164,15 +205,13 @@
   }
   .me {
     display: none;
-    border-radius: 50%;
-    text-decoration: none;
   }
   .desk-actions {
     display: flex;
     gap: 10px;
   }
   .desk-actions :global(.btn) {
-    height: 48px;
+    height: var(--tap);
     padding: 0 22px;
     font-size: var(--fs-md);
   }
@@ -185,6 +224,28 @@
     padding: 0 4px;
     font-size: 1rem;
     font-weight: 900;
+  }
+  .archive {
+    display: block;
+  }
+  .archive summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .archive summary::-webkit-details-marker {
+    display: none;
+  }
+  .archive summary h2::after {
+    content: ' ›';
+    display: inline-block;
+    margin-left: 4px;
+    transition: transform 0.15s;
+  }
+  .archive[open] summary h2::after {
+    transform: rotate(90deg);
+  }
+  .archive[open] summary {
+    margin-bottom: 10px;
   }
   .group h2 span {
     margin-left: 4px;
@@ -253,10 +314,10 @@
     }
     .phone-actions {
       position: sticky;
-      bottom: var(--tabbar-h, 0px);
+      bottom: 0;
       z-index: 1;
       display: grid;
-      grid-template-columns: 1fr 1.6fr;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
       padding: var(--sp-2) var(--sp-4) var(--sp-2);

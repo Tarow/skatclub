@@ -29,6 +29,8 @@ export const ERROR_CODES = [
   'host_only_abort',
   'no_game_running',
   'need_three_players',
+  'host_only_archive',
+  'table_archived',
   'not_playing_this_round',
   'invalid_message',
   'server_error',

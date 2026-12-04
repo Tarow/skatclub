@@ -14,6 +14,7 @@ import type {
   Account,
   AccountWithPassword,
   AdminAuth,
+  ArchivedList,
   AuthConfig,
   Created,
   Hand,
@@ -38,9 +39,12 @@ export interface Routes {
   'POST /api/account/password': { body: PasswordChange; res: Account };
   'DELETE /api/account/oidc': { res: Account };
   'GET /api/tables': { res: TableList };
+  'GET /api/tables/archived': { res: ArchivedList };
+  'GET /api/tables/code/:code': { res: Created };
   'POST /api/tables': { body: CreateTable; res: Created };
   'GET /api/tables/:id/hands/:no': { res: Hand };
   'GET /api/users/:id/stats': { res: Stats };
+  'GET /api/users/:id/stats/:table': { res: Stats };
   'GET /api/admin/users': { res: Account[] };
   'POST /api/admin/users': { body: CreateUser; res: AccountWithPassword };
   'PATCH /api/admin/users/:id': { body: UserPatch; res: Account };

@@ -31,8 +31,8 @@
   /* suits: French tournament deck (card ink) */
   --suit-kreuz: #14161f;
   --suit-pik: #178046;
-  --suit-herz: #e0392b;
-  --suit-karo: #e88a00;
+  --suit-herz: #d4301f;
+  --suit-karo: #b85a00;
   /* suits: German deck */
   --suit-eichel: #5c3a1c;
   --suit-gruen: #2c6e3a;
@@ -87,7 +87,8 @@
   /* sizes */
   --tap: 44px;
   --btn-h: 56px;
-  --btn-h-lg: 58px;
+  --btn-h-lg: 56px;
+  --btn-h-main: 64px;
   --field-h: 60px;
 
   /* elevation */

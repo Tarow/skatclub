@@ -1,58 +1,22 @@
 <script lang="ts">
   import type { Card } from '@skat/engine';
-  import { onMount } from 'svelte';
-  import { type AuthConfig, type Me, api } from '../lib/api';
+  import { api } from '../lib/api';
   import { type Locale, locale } from '../lib/i18n.svelte';
   import { DECKS, type DeckId } from '../lib/deck';
   import { finePointer } from '../lib/pointer';
   import { settings } from '../lib/settings.svelte';
-  import { reportError, toasts } from '../lib/toast.svelte';
+  import { toasts } from '../lib/toast.svelte';
   import { m } from '../paraglide/messages.js';
-  import Button from './Button.svelte';
-  import Disc from './Disc.svelte';
   import LanguageSwitch from './LanguageSwitch.svelte';
+  import PageHead from './PageHead.svelte';
   import PlayingCard from './PlayingCard.svelte';
-
-  let { me, onLogout }: { me: Me; onLogout: () => void } = $props();
 
   const preview: Card[] = ['CJ', 'HA', 'D10'];
   const blurb: Record<DeckId, () => string> = { french: m.set_blurb_french, german: m.set_blurb_german };
-  let cfg = $state<AuthConfig | null>(null);
-  let accountCount = $state<number | null>(null);
-
-  onMount(async () => {
-    cfg = await api('GET /api/config/auth').catch(reportError);
-    if (!cfg || !me.isAdmin) return;
-    const users = await api('GET /api/admin/users').catch(reportError);
-    if (!users) return;
-    accountCount = users.length;
-  });
-
-  const adminSummary = $derived(
-    cfg && accountCount !== null
-      ? [
-          m.set_accounts({ n: accountCount }),
-          cfg.registrationEnabled ? m.set_registration_open() : m.set_registration_closed(),
-          cfg.oidc.enabled ? m.set_provider_active({ provider: cfg.oidc.providerName }) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : null,
-  );
 
   function saveLocale(locale: Locale) {
     api('PATCH /api/account', { locale }).catch(() => toasts.push('error', m.set_language_failed(), 7000));
   }
-
-  const ways = $derived(
-    [
-      `@${me.username}`,
-      me.hasPassword ? m.field_password() : null,
-      me.oidc.linked ? (cfg?.oidc.providerName ?? 'SSO') : null,
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  );
 </script>
 
 {#snippet language(where: string)}
@@ -66,7 +30,7 @@
 {/snippet}
 
 <section class="settings">
-  <h1 class="display">{m.set_title()}</h1>
+  <PageHead title={m.set_title()} />
 
   {@render language('phone-only')}
 
@@ -110,7 +74,6 @@
           <label class="opt">
             <span>
               <strong>{m.set_reduced()}</strong>
-              <small>{m.set_reduced_hint()}</small>
             </span>
             <input
               class="switch"
@@ -122,7 +85,6 @@
           <label class="opt">
             <span>
               <strong>{finePointer ? m.set_double_click() : m.set_double_tap()}</strong>
-              <small>{finePointer ? m.set_double_click_hint() : m.set_double_tap_hint()}</small>
             </span>
             <input
               class="switch"
@@ -131,34 +93,17 @@
               checked={settings.doubleTap}
               onchange={(e) => settings.set({ doubleTap: e.currentTarget.checked })} />
           </label>
+          <label class="opt">
+            <span><strong>{m.set_turn_sound()}</strong></span>
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              checked={settings.turnSound}
+              onchange={(e) => settings.set({ turnSound: e.currentTarget.checked })} />
+          </label>
         </div>
       </section>
-
-      <section class="group" aria-labelledby="s-account">
-        <h2 id="s-account">{m.set_account()}</h2>
-        <div class="panel account">
-          <span class="avatar"><Disc name={me.displayName} tone="you" size={48} /></span>
-          <div>
-            <strong>{m.acc_title()}</strong>
-            <span>{ways}</span>
-          </div>
-          <Button size="sm" href="#/account">{m.set_manage()}</Button>
-        </div>
-        <Button size="sm" onclick={onLogout}>{m.sign_out()}</Button>
-      </section>
-
-      {#if me.isAdmin}
-        <section class="group" aria-labelledby="s-admin">
-          <h2 id="s-admin">{m.set_admin()}</h2>
-          <div class="panel account">
-            <div>
-              <strong>{m.set_admin_title()} <span class="chip">Admin</span></strong>
-              <span>{adminSummary ?? m.set_admin_default()}</span>
-            </div>
-            <Button size="sm" href="#/admin/users">{m.set_open()}</Button>
-          </div>
-        </section>
-      {/if}
     </div>
   </div>
 </section>
@@ -168,9 +113,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-  }
-  h1 {
-    font-size: var(--fs-4xl);
   }
   .cols {
     display: grid;
@@ -339,36 +281,8 @@
     font-size: var(--fs-lg);
     font-weight: 800;
   }
-  .opt small {
-    font-size: var(--fs-sm);
-    line-height: 1.35;
-    color: var(--c-muted);
-  }
-  .account {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: 16px 20px;
-  }
-  .account div {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .account strong {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--fs-lg);
-    font-weight: 800;
-  }
   .group > :global(.btn:last-child) {
     align-self: flex-start;
-  }
-  .account span {
-    font-size: var(--fs-sm);
-    color: var(--c-muted);
   }
 
   /* below desktop: one column, as in the phone design */
@@ -452,22 +366,8 @@
     .opt {
       padding: 12px 0;
     }
-    .opt strong,
-    .account strong {
+    .opt strong {
       font-size: 1rem;
-    }
-    .opt small,
-    .account span {
-      font-size: var(--fs-xs);
-    }
-    .account {
-      padding: 12px 16px;
-    }
-  }
-  @media (max-width: 760px) {
-    h1 {
-      font-size: 2.25rem;
-      padding-top: 0;
     }
   }
 </style>

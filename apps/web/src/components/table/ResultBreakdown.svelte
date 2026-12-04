@@ -2,6 +2,7 @@
   import type { HandResult } from '@skat/engine';
   import { gameName } from '../../lib/deck';
   import { settings } from '../../lib/settings.svelte';
+  import { lossEntry } from '../../lib/scoring';
   import { m as msg } from '../../paraglide/messages.js';
 
   import { matadorText } from './model';
@@ -27,7 +28,8 @@
   <div class="listed">
     <dt>{msg.rb_listed()}</dt>
     <dd>
-      {#each listed as l (l.name)}<span class="chip tomato">{l.name} {l.delta}</span>{:else}<span class="none">
+      {#each listed as l (l.name)}<span class="chip tomato">{l.name} {lossEntry(l.delta)}</span>{:else}<span
+          class="none">
           {msg.rb_nothing()}
         </span>{/each}
     </dd>
@@ -70,9 +72,9 @@
             ? ', Hand'
             : ''}{r.schneider ? ', Schneider' : ''}{r.schwarz ? ', Schwarz' : ''}{r.announcements.schneider
             ? `, ${msg.rb_announced()}`
-            : ''}){/if}
+            : ''}){/if}{r.bock > 1 ? ` · Bock × ${r.bock}` : ''}
       </dt>
-      <dd>{r.gameValue}</dd>
+      <dd>{r.gameValue * r.bock}</dd>
     </div>
     <div>
       <dt>{msg.rb_bid_overbid({ bid: r.bid })}</dt>
@@ -85,10 +87,6 @@
     {#if r.kontra !== null}<div>
         <dt>{r.re ? msg.rb_kontra_re() : 'Kontra'}</dt>
         <dd>× {r.re ? 4 : 2}</dd>
-      </div>{/if}
-    {#if r.bock > 1}<div>
-        <dt>{msg.table_bock_round()}</dt>
-        <dd>× {r.bock}</dd>
       </div>{/if}
     {@render list()}
   </dl>
@@ -126,6 +124,14 @@
   .score > div {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 50%;
+  }
+  .score > div > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .score .right {
     align-items: flex-end;

@@ -3,13 +3,12 @@
   "adm_title": "Verwaltung",
   "adm_accounts": "Konten",
   "adm_signin": "Anmeldung",
-  "adm_only": "Nur Admins sehen diesen Bereich.",
   "adm_saved": "Änderungen gesichert",
-  "adm_deleted_toast": "{name}s Konto gelöscht",
+  "adm_deleted_toast": "{name} Konto gelöscht",
   "adm_search_label": "Konten suchen",
   "adm_search": "Suchen …",
   "adm_create": "Konto anlegen",
-  "adm_registration_closed": "Registrierung ist geschlossen. Neue Konten legst du hier an.",
+  "adm_registration_closed": "Registrierung geschlossen",
   "adm_admins": [
     {
       "declarations": ["input n", "local nPlural = n: plural"],
@@ -37,22 +36,25 @@
   "adm_pw_set": "gesetzt",
   "adm_reset": "Zurücksetzen",
   "adm_otp": "Einmal-Passwort",
-  "adm_not_linked_hint": "nicht verknüpft · passiert beim ersten {provider}-Login über die E-Mail",
   "adm_delete": "Konto löschen",
   "adm_new": "Neues Konto",
-  "adm_username_hint": "Damit meldet sich {name} an. Buchstaben, Ziffern, _ . -",
-  "adm_username_hint_anon": "Damit meldet sich die Person an. Buchstaben, Ziffern, _ . -",
   "adm_new_otp": "{name} bekommt ein Einmal-Passwort.",
   "adm_new_otp_anon": "Das neue Konto bekommt ein Einmal-Passwort.",
-  "adm_new_oidc": "Meldet sich {name} mit {provider} und derselben E-Mail an, wird das Konto automatisch verknüpft.",
-  "adm_new_oidc_anon": "Meldet sich die Person mit {provider} und derselben E-Mail an, wird das Konto automatisch verknüpft.",
-  "adm_new_replace": "Beim ersten Anmelden wird es durch ein eigenes ersetzt.",
   "adm_otp_note": "Gib {name} diese Zugangsdaten. Das Passwort wird nur jetzt angezeigt und muss beim ersten Anmelden ersetzt werden.",
   "adm_copied": "Kopiert",
   "adm_copy": "Kopieren",
   "adm_done": "Fertig",
-  "adm_delete_title": "{name}s Konto löschen?",
-  "adm_delete_note": "{name} kann sich danach nicht mehr anmelden. Die Spiele bleiben in Liste und Statistik, dort steht dann „{shown}“. Das lässt sich nicht rückgängig machen.",
+  "adm_delete_title": "{name} Konto löschen?",
+  "adm_delete_note": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "Das Spiel bleibt in Liste und Statistik. Das lässt sich nicht rückgängig machen.",
+        "nPlural=*": "Die {n} Spiele bleiben in Liste und Statistik. Das lässt sich nicht rückgängig machen."
+      }
+    }
+  ],
   "adm_delete_confirm": "Zum Bestätigen „{username}“ eingeben",
   "adm_delete_final": "Endgültig löschen",
   "admin_save_changes": "Änderungen sichern",
@@ -71,16 +73,23 @@
   "aa_client_id": "Client-ID",
   "aa_issuer": "Issuer-URL",
   "aa_secret": "Client-Secret",
-  "aa_redirect": "Redirect-URI · beim Anbieter eintragen",
+  "aa_redirect": "Redirect-URI",
   "aa_copy": "kopieren",
   "aa_redirect_copied": "Redirect-URI kopiert",
   "aa_autocreate": "Unbekannte Nutzer automatisch anlegen",
-  "aa_autocreate_hint": "Aus: nur wer schon ein Konto hat, kommt rein. Zugeordnet wird über die E-Mail-Adresse.",
   "aa_claim": "Admin wird, wessen Konto die Angabe {claim} mitbringt.",
   "aa_testing": "Teste …",
   "aa_test": "Verbindung testen",
   "aa_registration": "Offene Registrierung",
-  "aa_registration_hint": "Aus: nur Admins legen Konten an. Der Tab „Registrieren“ verschwindet.",
   "aa_password": "Anmeldung mit Passwort",
-  "aa_password_hint": "Aus: alle melden sich nur noch über {provider} an."
+  "adm_accounts_n": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Konto",
+        "nPlural=*": "{n} Konten"
+      }
+    }
+  ]
 }

@@ -1,27 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "st_title": "Statistik",
-  "st_since": [
-    {
-      "declarations": ["input n", "input date", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "Dabei seit {date} · an {n} Tisch",
-        "nPlural=*": "Dabei seit {date} · an {n} Tischen"
-      }
-    }
-  ],
-  "st_hands": "Spiele mitgespielt",
   "st_decl_won": "als Alleinspieler gewonnen",
   "st_decl_games": "selbst gespielt",
-  "st_avg_points": "Ø Augen als Alleinspieler",
   "st_favorites": "Lieblingsspiele",
   "st_share_won": "Anteil · gewonnen",
   "st_no_decl": "Noch kein Spiel als Alleinspieler.",
-  "st_last10": "Letzte 10 eigene Spiele",
+  "st_last10": "Letzte 10 Alleinspiele",
   "st_legend": "● gewonnen ✕ verloren",
-  "st_game_won": "{game} gewonnen",
-  "st_game_lost": "{game} verloren",
   "st_no_own": "Noch keine eigenen Spiele.",
   "st_more": "Weitere Werte",
   "st_balance": "Bilanz laut Liste",
@@ -29,7 +14,14 @@
   "st_kontra": "Kontra gegeben",
   "st_ramsch": "Ramsch gespielt · verloren",
   "st_worst": "Teuerstes Spiel",
-  "st_recent": "Letzte Spiele",
   "st_none": "Noch keine Spiele. Setz dich an einen {link}.",
-  "st_none_link": "Tisch"
+  "st_none_link": "Tisch",
+  "st_mine": "Meine Statistik",
+  "st_all_tables": "Alle Tische",
+  "st_filter": "Tische",
+  "st_overall": "Insgesamt · {scope}",
+  "st_per_table_own": "Deine Verlustpunkte pro Tisch",
+  "st_per_table": "Verlustpunkte pro Tisch",
+  "st_per_table_hint": "letzte {n} Tische · weniger ist besser",
+  "st_versus": "Du gegen …"
 }

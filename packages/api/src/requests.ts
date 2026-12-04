@@ -16,19 +16,30 @@ export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
 export const username = z.string().trim().min(2).max(24).regex(USERNAME_RE);
 export const newPassword = z.string().min(8).max(200);
 // DELETED_MARK in a name would make it show as a deleted account
-export const nameText = z
-  .string()
-  .trim()
-  .min(1)
-  .max(40)
-  .refine((s) => !s.includes(DELETED_MARK));
+export const DISPLAY_NAME_MAX = 20;
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((s) => !s.includes(DELETED_MARK));
+export const nameText = text(40);
+export const displayName = text(DISPLAY_NAME_MAX);
 export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const locale = z.enum(LOCALES);
 
 export const idParams = z.object({ id: z.coerce.number().int() });
+export const codeParams = z.object({ code: z.string().max(40) });
+export const tableStatsParams = z.object({ id: z.coerce.number().int(), table: z.coerce.number().int() });
 export const handParams = z.object({ id: z.coerce.number().int(), no: z.coerce.number().int() });
 
-export const registration = z.object({ username, email, password: newPassword, locale: locale.optional() });
+export const registration = z.object({
+  username: username.max(DISPLAY_NAME_MAX),
+  email,
+  password: newPassword,
+  locale: locale.optional(),
+});
 export const credentials = z.object({
   username: z.string().trim().min(1).max(24),
   password: z.string().min(1).max(200),
@@ -40,19 +51,20 @@ export const tableSettings: z.ZodType<TableSettings> = z.object({
   bock: z.boolean(),
   bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),
   scoringMode: z.enum(Object.keys(SCORING_MODES) as [ScoringModeId, ...ScoringModeId[]]),
+  seats: z.number().int().min(3).max(5).optional(),
 });
 export const createTable = z.object({ name: nameText, settings: tableSettings.optional() });
 
 export const accountPatch = z.object({
-  displayName: nameText.optional(),
+  displayName: displayName.optional(),
   email: email.optional(),
   locale: locale.optional(),
 });
 export const passwordChange = z.object({ current: z.string().optional(), next: newPassword });
 
-export const createUser = z.object({ displayName: nameText, username, email, isAdmin: z.boolean().default(false) });
+export const createUser = z.object({ displayName, username, email, isAdmin: z.boolean().default(false) });
 export const userPatch = z.object({
-  displayName: nameText.optional(),
+  displayName: displayName.optional(),
   email: email.optional(),
   isAdmin: z.boolean().optional(),
 });
@@ -109,6 +121,7 @@ export const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('typ
   z.object({ type: z.literal('start') }),
   z.object({ type: z.literal('nextHand') }),
   z.object({ type: z.literal('abort') }),
+  z.object({ type: z.literal('archive') }),
   z.object({ type: z.literal('setActive'), active: z.boolean() }),
   z.object({ type: z.literal('action'), action }),
 ]);

@@ -44,6 +44,14 @@
   );
 </script>
 
+{#snippet player(id: number, role: string)}
+  <div class="pl">
+    <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={40} />
+    <strong>{m.nameOf(id)}</strong>
+    <small>{role}</small>
+  </div>
+{/snippet}
+
 <article class="report">
   <div class="nav">
     <a class="pill back" href="#/table/{m.t.id}/liste">{msg.gr_back()}</a>
@@ -66,27 +74,10 @@
 
   {#if r.kind === 'game' && declId !== null}
     <div class="panel vs">
-      <span class="side">
-        <Disc name={m.nameOf(declId)} tone={m.toneOf(declId)} size={40} />
-        <span><strong>{m.nameOf(declId)}</strong><small>{msg.role_declarer()}</small></span>
-      </span>
-      <span class="gegen">{msg.gr_versus()}</span>
-      <span class="side">
-        <span class="stack">
-          {#each row.players.filter((p) => p !== declId) as p (p)}<Disc
-              name={m.nameOf(p)}
-              tone={m.toneOf(p)}
-              size={40} />{/each}
-        </span>
-        <span>
-          <strong>
-            {row.players
-              .filter((p) => p !== declId)
-              .map((p) => m.nameOf(p))
-              .join(' & ')}
-          </strong><small>{msg.role_defender()}</small>
-        </span>
-      </span>
+      {@render player(declId, msg.role_declarer())}
+      <div class="defenders">
+        {#each row.players.filter((p) => p !== declId) as p (p)}{@render player(p, msg.role_defender())}{/each}
+      </div>
     </div>
   {/if}
 
@@ -217,38 +208,31 @@
   }
   .vs {
     display: flex;
+    flex-direction: column;
+    padding: 6px 16px;
+  }
+  .defenders {
+    padding-top: 2px;
+    border-top: 1.5px solid var(--c-line);
+  }
+  .pl {
+    display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    min-height: 52px;
   }
-  .side {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .side > span:last-child {
-    display: flex;
-    flex-direction: column;
-  }
-  .side strong {
+  .pl strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--fs-md);
     font-weight: 800;
   }
-  .side small {
+  .pl small {
+    flex: none;
     font-size: var(--fs-xs);
-    color: var(--c-muted);
-  }
-  .stack {
-    display: flex;
-  }
-  .stack > :global(* + *) {
-    margin-left: -10px;
-  }
-  .gegen {
-    flex: 1;
-    text-align: center;
-    font-size: var(--fs-sm);
-    font-weight: 700;
     color: var(--c-muted);
   }
   .skat {

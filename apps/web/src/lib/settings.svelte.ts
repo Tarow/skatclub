@@ -7,6 +7,7 @@ interface Stored {
   reducedMotion: boolean;
   /** on: double-tap plays a card; off: a tap selects and the button plays */
   doubleTap: boolean;
+  turnSound: boolean;
 }
 
 function load(): Stored {
@@ -16,9 +17,10 @@ function load(): Stored {
       deck: s.deck === 'german' ? 'german' : 'french',
       reducedMotion: !!s.reducedMotion,
       doubleTap: !!s.doubleTap,
+      turnSound: s.turnSound !== false,
     };
   } catch {
-    return { deck: 'french', reducedMotion: false, doubleTap: false };
+    return { deck: 'french', reducedMotion: false, doubleTap: false, turnSound: true };
   }
 }
 
@@ -26,12 +28,14 @@ class Settings {
   deckId = $state<DeckId>('french');
   reducedMotion = $state(false);
   doubleTap = $state(false);
+  turnSound = $state(true);
 
   constructor() {
     const s = load();
     this.deckId = s.deck;
     this.reducedMotion = s.reducedMotion;
     this.doubleTap = s.doubleTap;
+    this.turnSound = s.turnSound;
     this.apply();
   }
 
@@ -48,9 +52,15 @@ class Settings {
     if (patch.deck) this.deckId = patch.deck;
     if (patch.reducedMotion !== undefined) this.reducedMotion = patch.reducedMotion;
     if (patch.doubleTap !== undefined) this.doubleTap = patch.doubleTap;
+    if (patch.turnSound !== undefined) this.turnSound = patch.turnSound;
     localStorage.setItem(
       KEY,
-      JSON.stringify({ deck: this.deckId, reducedMotion: this.reducedMotion, doubleTap: this.doubleTap }),
+      JSON.stringify({
+        deck: this.deckId,
+        reducedMotion: this.reducedMotion,
+        doubleTap: this.doubleTap,
+        turnSound: this.turnSound,
+      }),
     );
     this.apply();
   }

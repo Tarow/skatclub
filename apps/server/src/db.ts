@@ -72,10 +72,13 @@ const MIGRATIONS: string[] = [
     host_id INTEGER NOT NULL REFERENCES users(id),
     settings_json TEXT NOT NULL,
     scoring_mode TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'open',
+    status TEXT NOT NULL DEFAULT 'active', -- active | archived
     dealer_id INTEGER,
     hand_no INTEGER NOT NULL DEFAULT 0,
     bock_remaining INTEGER NOT NULL DEFAULT 0,
+    invite_code TEXT UNIQUE,
+    archived_at INTEGER,
+    archive_reason TEXT,           -- manual | auto
     created_at INTEGER NOT NULL
   );
   CREATE TABLE table_members (

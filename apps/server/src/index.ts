@@ -18,6 +18,7 @@ const app = await buildApp({
   staticDir: existsSync(staticDir) ? staticDir : undefined,
   logger: true,
   reconnectGraceMs: int('SKAT_RECONNECT_GRACE_MS', 30_000),
+  archiveAfterMs: int('SKAT_ARCHIVE_AFTER_MS', 2 * 60 * 60 * 1000),
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   auth: loadAuthEnv(process.env),
 });

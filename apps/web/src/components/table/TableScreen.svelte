@@ -4,18 +4,26 @@
   import { fly } from 'svelte/transition';
   import type { Me } from '../../lib/api';
   import { motion } from '../../lib/cardMotion';
+  import { logout } from '../../lib/session';
+  import { settings } from '../../lib/settings.svelte';
+  import { turnChime } from '../../lib/sound';
   import { initial, TONE_VAR } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
   import { listNames } from '../../lib/i18n.svelte';
   import { copyText } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
-  import Brand from '../Brand.svelte';
+  import ProfileMenu from '../ProfileMenu.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import ActionPanel from './ActionPanel.svelte';
   import Hand from './Hand.svelte';
+  import Auswertung from './Auswertung.svelte';
   import Liste from './Liste.svelte';
+  import ListeCard from './ListeCard.svelte';
+  import PhaseSteps from './PhaseSteps.svelte';
+  import PlayerCard from './PlayerCard.svelte';
+  import TableMenu from './TableMenu.svelte';
   import { phaseLabel, tableModel } from './model';
   import Seat from './Seat.svelte';
   import Settlement from './Settlement.svelte';
@@ -23,8 +31,19 @@
   import TableCenter from './TableCenter.svelte';
   import WaitingRoom from './WaitingRoom.svelte';
 
-  let { me, tableId, view, handNo }: { me: Me; tableId: number; view: 'table' | 'liste'; handNo: number | null } =
-    $props();
+  let {
+    me,
+    tableId,
+    view,
+    handNo,
+    playerId,
+  }: {
+    me: Me;
+    tableId: number;
+    view: 'table' | 'liste' | 'auswertung';
+    handNo: number | null;
+    playerId: number | null;
+  } = $props();
 
   $effect(() => socket.join(tableId));
   onDestroy(() => socket.close());
@@ -41,6 +60,14 @@
       discard = [];
       pressed = false;
     }
+  });
+
+  // chime once each time the turn comes to you
+  let wasMyTurn = false;
+  $effect(() => {
+    const mine = !!m?.myTurn;
+    if (mine && !wasMyTurn && settings.turnSound) turnChime();
+    wasMyTurn = mine;
   });
 
   let now = $state(Date.now());
@@ -72,23 +99,22 @@
   // your own Ansage: the side column and the phone sheet need the room
   const announcing = $derived(!!m && h?.phase === 'declaring' && m.myTurn && !pressing);
   const stepNow = $derived(pressing ? 'skat' : h?.phase);
-  const phaseText = (p: (typeof phases)[number]) =>
-    p === 'playing' && h?.phase === 'playing' && m ? msg.table_trick_of({ n: m.trickNo }) : phaseLabel(p);
   const subtitle = $derived(
-    h && t && m
+    t && m ? [msg.table_game_no({ n: m.gameNo }), t.currentBock && 'Bock'].filter(Boolean).join(' · ') : '',
+  );
+  const rulesMeta = $derived(
+    t && m
       ? [
           msg.table_game_no({ n: m.gameNo }),
-          h.phase === 'playing'
-            ? msg.table_trick_of({ n: m.trickNo })
-            : pressing
-              ? msg.table_pressing()
-              : phaseLabel(h.phase),
-          t.currentBock && 'Bock',
+          t.settings.ramsch && 'Ramsch',
+          t.settings.bock && 'Bock',
+          t.settings.kontra && 'Kontra/Re',
         ]
           .filter(Boolean)
           .join(' · ')
       : '',
   );
+  let menuOpen = $state(false);
 </script>
 
 {#snippet trickCards()}
@@ -112,25 +138,40 @@
     <span class="spinner" aria-hidden="true"></span>
     <p>{msg.table_connecting()}</p>
   </div>
-{:else if view === 'liste'}
+{:else if view === 'liste' || (view === 'table' && t.archived)}
   <Liste {m} {handNo} oninvite={invite} {copied} />
+{:else if view === 'auswertung'}
+  <Auswertung {m} />
 {:else if !h}
   <WaitingRoom {m} oninvite={invite} {copied} />
 {:else}
   <div class="screen on-cobalt" class:playing={h.phase === 'playing'} class:announcing>
     <header class="bar">
-      <span class="brand"><Brand /></span>
-      <div class="titles">
-        <strong>{t.name}</strong>
-        <span>{subtitle}</span>
+      <div class="lead">
+        <a class="back" href="#/" aria-label={msg.tm_back()}>
+          <span aria-hidden="true" class="phone-only">‹</span><span class="desk-only">{msg.nav_back_tables()}</span>
+        </a>
+        <div class="titles">
+          <strong>{t.name}</strong>
+          <span>{subtitle}</span>
+        </div>
       </div>
-      <ol class="phases" aria-label={msg.table_phases_label()}>
-        {#each phases as p (p)}
-          <li class:now={stepNow === p} aria-current={stepNow === p ? 'step' : undefined}>{phaseText(p)}</li>
-        {/each}
-      </ol>
-      <a class="liste-btn" href="#/table/{t.id}/liste">{msg.table_liste()}</a>
+      <span class="steps"><PhaseSteps {phases} now={stepNow} label={phaseLabel} /></span>
+      <span class="menu-desk"><ProfileMenu {me} quick onLogout={logout} /></span>
+      <button class="menu-phone" aria-label={msg.tm_label()} aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+      </button>
     </header>
+    <TableMenu
+      {m}
+      bind:open={menuOpen}
+      meta={rulesMeta}
+      {phases}
+      now={stepNow}
+      label={phaseLabel}
+      onLastTrick={() => (lastOpen = true)} />
 
     {#if t.waitingFor.length}
       <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
@@ -204,20 +245,7 @@
           {@render trickCards()}
         </div>
       {/if}
-      <a class="mini on-cobalt" href="#/table/{t.id}/liste">
-        <span class="row">
-          <strong>{msg.table_liste()}</strong><span>
-            {t.bockRemaining > 0
-              ? msg.table_bock_left({ n: t.bockRemaining })
-              : msg.table_games_count({ n: t.scores.length })}
-          </span>
-        </span>
-        <span class="totals">
-          {#each t.members as x (x.userId)}
-            <span><small>{x.userId === me.id ? msg.seat_you() : x.name}</small><b>{t.totals[x.userId] ?? 0}</b></span>
-          {/each}
-        </span>
-      </a>
+      <div class="mini"><ListeCard {m} compact={announcing} /></div>
     </aside>
 
     {#if m.you !== null}
@@ -236,6 +264,10 @@
       <Settlement {m} />
     {/if}
   </div>
+{/if}
+
+{#if m && playerId !== null && view !== 'table'}
+  <PlayerCard {m} userId={playerId} back={`#/table/${tableId}/${view}${handNo ? `/${handNo}` : ''}`} />
 {/if}
 
 <Dialog bind:open={lastOpen} title={msg.table_last_trick()}>
@@ -293,46 +325,61 @@
   }
   .bar {
     grid-area: head;
-    display: flex;
+    display: grid;
+    grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
     align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
+    gap: 8px;
     padding: calc(env(safe-area-inset-top) + 8px) 16px 8px;
   }
-  .brand,
-  .phases {
+  .lead {
+    display: contents;
+  }
+  .back,
+  .menu-phone {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--c-white);
+    color: var(--c-ink);
+    font-size: 1.375rem;
+    font-weight: 900;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .back .phone-only {
+    padding-bottom: 3px;
+  }
+  .desk-only,
+  .steps,
+  .menu-desk {
     display: none;
   }
   .titles {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    text-align: center;
+    line-height: 1.2;
   }
-  .titles strong {
-    font-size: var(--fs-xl);
-    font-weight: 800;
-    font-stretch: var(--wdth-title);
-    line-height: 1.1;
+  .titles strong,
+  .titles span {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .titles strong {
+    font-size: var(--fs-lg);
+    font-weight: 800;
+  }
   .titles span {
     font-size: var(--fs-sm);
+    font-weight: 500;
     color: var(--c-on-cobalt-2);
-  }
-  .liste-btn {
-    flex: none;
-    display: grid;
-    place-items: center;
-    height: var(--tap);
-    padding: 0 18px;
-    border-radius: 22px;
-    background: var(--c-white);
-    color: var(--c-ink);
-    font-size: var(--fs-md);
-    font-weight: 800;
-    text-decoration: none;
   }
   .banner {
     grid-area: banner;
@@ -512,52 +559,48 @@
       outline-color: var(--c-cobalt);
     }
     .bar {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       gap: 22px;
       padding: 0 28px;
     }
-    .brand {
+    .lead {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .back {
+      flex: none;
+      width: auto;
+      padding: 0 16px 0 12px;
+      border: var(--bw) solid var(--c-ink);
+      border-radius: 22px;
+      font-size: 0.875rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .phone-only,
+    .menu-phone {
+      display: none;
+    }
+    .desk-only {
+      display: inline;
+    }
+    .steps,
+    .menu-desk {
       display: block;
     }
+    .menu-desk {
+      justify-self: end;
+    }
     .titles {
-      flex-direction: row;
-      gap: 0.25em;
+      text-align: left;
     }
     .titles strong {
       font-size: var(--fs-md);
-      font-weight: 600;
-      font-stretch: 100%;
-      color: var(--c-muted);
-    }
-    .titles strong::after {
-      content: ' ·';
     }
     .titles span {
-      font-size: var(--fs-md);
-      font-weight: 600;
       color: var(--c-muted);
-    }
-    .phases {
-      flex: 1;
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .phases li {
-      padding: 8px 14px;
-      border-radius: 18px;
-      font-size: 0.875rem;
-      font-weight: 700;
-      color: var(--c-muted);
-    }
-    .phases li.now {
-      background: var(--c-ink);
-      color: var(--c-white);
-    }
-    .liste-btn {
-      border: var(--bw) solid var(--c-ink);
     }
     .banner {
       margin: 0 0 0 28px;
@@ -613,6 +656,7 @@
       padding: 0;
       transform: translateX(-50%);
       --out-dir: row;
+      --out-sep: inline;
       --out-pad: 4px 12px 4px 4px;
       --out-bg: var(--c-cream);
       --out-edge: var(--c-muted);
@@ -670,16 +714,9 @@
       gap: 10px;
       padding: 12px 20px 14px;
     }
-    .side.merge .mini {
-      gap: 6px;
-      padding: 14px 20px;
-    }
     .announcing .stage {
       visibility: visible;
       max-height: none;
-    }
-    .announcing .mini {
-      display: none;
     }
     .side.merge .sheet {
       margin-top: -12px;
@@ -740,43 +777,7 @@
       color: var(--c-muted);
     }
     .mini {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 16px 20px;
-      border-radius: var(--r-card);
-      background: var(--c-cobalt);
-      color: var(--c-white);
-      text-decoration: none;
-    }
-    .mini .row span {
-      color: var(--c-on-cobalt-2);
-    }
-    .mini:focus-visible {
-      outline-color: var(--c-cobalt);
-    }
-    .totals {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: 1fr;
-      gap: 6px;
-      text-align: center;
-    }
-    .totals span {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .totals small {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: var(--fs-sm);
-      font-weight: 700;
-    }
-    .totals b {
-      font-size: 1.375rem;
-      font-weight: 900;
+      display: block;
     }
     .hand-bar,
     .playing .hand-bar {

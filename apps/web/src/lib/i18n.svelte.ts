@@ -64,4 +64,4 @@ export function reconcileAccountLocale(account: Locale | null): Locale | null {
 
 export const accountLocaleSaved = () => setChosenSignedOut(false);
 
-export { collator, dateFmt, listNames, numFmt, relTime, rich } from './format';
+export { collator, dateFmt, genitive, listNames, numFmt, relTime, rich } from './format';

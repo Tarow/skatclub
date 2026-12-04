@@ -17,7 +17,7 @@
           : msg.sitout_deals({ name: x.name })
         : you
           ? msg.seat_you()
-          : x.name}<br />{you ? msg.sitout_you_out() : msg.sitout_out()}
+          : x.name}<br /><span class="sep">&nbsp;·&nbsp;</span>{you ? msg.sitout_you_out() : msg.sitout_out()}
     </span>
   </div>
 {/each}
@@ -33,6 +33,9 @@
     background: var(--out-bg, transparent);
     --disc-out-edge: var(--out-edge, var(--c-on-cobalt-line));
     --disc-out-text: var(--out-text, var(--c-on-cobalt-2));
+  }
+  .sep {
+    display: var(--out-sep, none);
   }
   span {
     font-size: var(--fs-xs);

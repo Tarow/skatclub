@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade, fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
+  import { lossEntry, lossPoints } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -8,9 +9,11 @@
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import { contractName, matadorText, type TableModel } from './model';
+  import ArchiveDialog from './ArchiveDialog.svelte';
   import ResultBreakdown from './ResultBreakdown.svelte';
 
   let { m }: { m: TableModel } = $props();
+  let archiveOpen = $state(false);
 
   const t = $derived(m.t);
   const h = $derived(m.h!);
@@ -36,7 +39,9 @@
     return `${no} · ${r.won ? msg.res_team_lost() : msg.res_team_won()}`;
   });
   const listed = $derived(row ? Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })) : []);
-  const totals = $derived(t.members.map((x) => ({ x, v: t.totals[x.userId] ?? 0, d: row?.deltas[x.userId] })));
+  const totals = $derived(
+    t.members.map((x) => ({ x, v: lossPoints(t.totals[x.userId] ?? 0), d: row?.deltas[x.userId] })),
+  );
 </script>
 
 <div class="scrim" transition:fade={{ duration: motion(240) }}>
@@ -97,7 +102,7 @@
               <b>{v}</b>
             </span>
             <span class="who" class:strong={d !== undefined}>
-              {x.userId === m.me.id ? msg.seat_you() : x.name}{d !== undefined ? ` ${d}` : ''}
+              {x.userId === m.me.id ? msg.seat_you() : x.name}{d !== undefined ? ` ${lossEntry(d)}` : ''}
             </span>
           </li>
         {/each}
@@ -112,9 +117,14 @@
       {:else}
         <p class="sub">{msg.res_group_starts()}</p>
       {/if}
+      {#if m.isHost}
+        <button class="archive" onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>
+      {/if}
     </footer>
   </div>
 </div>
+
+<ArchiveDialog bind:open={archiveOpen} />
 
 <style>
   .scrim {
@@ -251,6 +261,16 @@
   footer {
     padding: 16px;
     text-align: center;
+  }
+  .archive {
+    margin-top: 10px;
+    border: 0;
+    background: none;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--c-muted);
+    text-decoration: underline;
+    cursor: pointer;
   }
   /* desktop: the result fills the page below the table bar, in two columns as in the design */
   @media (min-width: 1024px) {

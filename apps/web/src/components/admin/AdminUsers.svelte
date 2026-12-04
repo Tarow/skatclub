@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { type Account, type AdminAuth, type Me, ago, api, describeError } from '../../lib/api';
-  import { collator, dateFmt } from '../../lib/i18n.svelte';
+  import { collator, dateFmt, genitive } from '../../lib/i18n.svelte';
   import { m } from '../../paraglide/messages.js';
   import { copyText, reportError, toasts } from '../../lib/toast.svelte';
   import Button from '../Button.svelte';
@@ -132,7 +132,7 @@
     if (!selected) return;
     try {
       await api('DELETE /api/admin/users/:id', { id: selected.id }, { confirm: deleteConfirm });
-      toasts.push('info', m.adm_deleted_toast({ name: selected.displayName }));
+      toasts.push('info', m.adm_deleted_toast({ name: genitive(selected.displayName) }));
       users = users.filter((u) => u.id !== selected.id);
       selectedId = null;
       deleteOpen = false;
@@ -159,7 +159,7 @@
     <p class="banner"><span aria-hidden="true"></span>{m.adm_registration_closed()}</p>
   {/if}
   <p class="counts">
-    <span class="chip">{m.set_accounts({ n: users.length })}</span>
+    <span class="chip">{m.adm_accounts_n({ n: users.length })}</span>
     <span class="chip">{m.adm_admins({ n: admins })}</span>
   </p>
 
@@ -217,7 +217,7 @@
         </div>
         <label class="field">
           <span class="field-label">{m.field_display_name()}</span>
-          <input bind:value={editName} maxlength="40" required />
+          <input bind:value={editName} maxlength="20" required />
         </label>
         <label class="field">
           <span class="field-label">{m.field_email()}</span>
@@ -275,7 +275,7 @@
                         ? selected.oidc.email
                           ? m.acc_linked_email({ email: selected.oidc.email })
                           : m.acc_linked()
-                        : m.adm_not_linked_hint({ provider })}
+                        : m.acc_not_linked()}
                     </small>
                   </div>
                 </div>
@@ -300,7 +300,7 @@
   <form id="create-user" class="form" onsubmit={create}>
     <label class="field">
       <span class="field-label">{m.field_display_name()}</span>
-      <input bind:value={newName} required maxlength="40" />
+      <input bind:value={newName} required maxlength="20" />
     </label>
     <label class="field">
       <span class="field-label">{m.field_username()}</span>
@@ -311,9 +311,6 @@
         maxlength="24"
         pattern={'[\\p{L}\\p{N}_.\\-]+'}
         autocomplete="off" />
-      <span class="field-hint">
-        {newName.trim() ? m.adm_username_hint({ name: newName.trim() }) : m.adm_username_hint_anon()}
-      </span>
     </label>
     <label class="field">
       <span class="field-label">{m.field_email()}</span>
@@ -331,11 +328,6 @@
     </div>
     <p class="note">
       {newName.trim() ? m.adm_new_otp({ name: newName.trim() }) : m.adm_new_otp_anon()}
-      {oidcShown
-        ? newName.trim()
-          ? m.adm_new_oidc({ name: newName.trim(), provider })
-          : m.adm_new_oidc_anon({ provider })
-        : m.adm_new_replace()}
     </p>
     {#if createError}<p class="field-error" role="alert">{describeError(createError)}</p>{/if}
   </form>
@@ -363,14 +355,11 @@
   {/snippet}
 </Dialog>
 
-<Dialog bind:open={deleteOpen} title={m.adm_delete_title({ name: selected?.displayName ?? '' })}>
+<Dialog bind:open={deleteOpen} title={m.adm_delete_title({ name: genitive(selected?.displayName ?? '') })}>
   {#if selected}
     <form id="delete-user" class="form" onsubmit={(e) => (e.preventDefault(), remove())}>
       <p class="note">
-        {m.adm_delete_note({
-          name: selected.displayName,
-          shown: `${selected.displayName} ${m.user_deleted_suffix()}`,
-        })}
+        {m.adm_delete_note({ n: selected.handsPlayed })}
       </p>
       <label class="field">
         <span class="field-label">{m.adm_delete_confirm({ username: selected.username })}</span>

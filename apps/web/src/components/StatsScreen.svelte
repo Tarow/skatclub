@@ -1,23 +1,30 @@
 <script lang="ts">
   import type { Stats } from '@skat/api';
   import type { Suit } from '@skat/engine';
-  import { onMount } from 'svelte';
   import { api, describeError, type Me } from '../lib/api';
   import { gameName } from '../lib/deck';
   import { dateFmt, numFmt, rich } from '../lib/i18n.svelte';
+  import { lossPoints } from '../lib/scoring';
   import { userTone } from '../lib/seats';
   import { settings } from '../lib/settings.svelte';
-  import Disc from './Disc.svelte';
   import { m } from '../paraglide/messages.js';
+  import Disc from './Disc.svelte';
+  import PageHead from './PageHead.svelte';
   import SuitIcon from './SuitIcon.svelte';
 
   let { userId, me }: { userId: number; me: Me } = $props();
 
   let data = $state<Stats | null>(null);
   let error = $state<unknown>(null);
-  onMount(() => {
-    api('GET /api/users/:id/stats', { id: userId })
-      .then((d) => (data = d))
+  // 0 = all tables
+  let table = $state(0);
+  $effect(() => {
+    const id = userId;
+    const t = table;
+    (t ? api('GET /api/users/:id/stats/:table', { id, table: t }) : api('GET /api/users/:id/stats', { id }))
+      .then((d) => {
+        if (userId === id && table === t) data = d;
+      })
       .catch((e) => (error = e));
   });
 
@@ -25,19 +32,17 @@
   const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
   const label = (game: string | null) => {
     if (!game) return '–';
+    if (game === 'ramsch') return 'Ramsch';
     if (isSuit(game)) return gameName({ kind: 'suit', trump: game }, settings.deck);
     return gameName({ kind: game as 'grand' }, settings.deck);
   };
-  const ROLE: Record<string, () => string> = {
-    declarer: m.role_declarer,
-    defender: m.role_defender,
-    ramsch: () => 'Ramsch',
-    passed: m.res_passed,
-  };
-  const when = (ts: number) =>
-    dateFmt({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ts);
   const own = $derived(data ? data.user.id === me.id : false);
-  const last10 = $derived(data?.recent.filter((r) => r.role === 'declarer' && r.kind === 'game').slice(0, 10) ?? []);
+  const scope = $derived(table ? (data?.tableList.find((x) => x.id === table)?.name ?? '') : m.st_all_tables());
+  const maxLoss = $derived(Math.max(1, ...(data?.perTable.map((p) => lossPoints(p.delta)) ?? [])));
+  const day = (ts: number) =>
+    new Date(ts).toDateString() === new Date().toDateString()
+      ? m.time_today()
+      : dateFmt({ day: '2-digit', month: '2-digit' }).format(ts);
 </script>
 
 {#snippet suit(game: string)}
@@ -46,50 +51,56 @@
     </span>{/if}
 {/snippet}
 
-{#if error}
-  <p class="field-error">{describeError(error)}</p>
-{:else if !data}
-  <div class="loading" aria-busy="true"></div>
-{:else}
-  {@const s = data.summary}
-  <section class="stats">
-    <header>
-      <div>
-        <h1 class="display">{own ? m.st_title() : data.user.username}</h1>
-        <p>
-          {m.st_since({
-            date: dateFmt({ month: 'long', year: 'numeric' }).format(data.user.createdAt),
-            n: s.tables,
-          })}
-        </p>
-      </div>
-      <Disc name={data.user.username} tone={userTone(me.id, data.user.id)} size={44} />
-    </header>
+<section class="stats">
+  <PageHead title={own || !data ? m.st_mine() : data.user.username}>
+    {#if data && data.tableList.length}
+      <label class="filter">
+        <span class="sr-only">{m.st_filter()}</span>
+        <select bind:value={table}>
+          <option value={0}>{m.st_all_tables()}</option>
+          {#each data.tableList as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
+  </PageHead>
 
-    <div class="cols">
+  {#if error}
+    <p class="field-error">{describeError(error)}</p>
+  {:else if !data}
+    <div class="loading" aria-busy="true"></div>
+  {:else if !data.summary.handsPlayed && !table}
+    <p class="panel muted none">
+      {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a href="#/">
+            {part.text}
+          </a>{:else}{part.text}{/if}{/each}
+    </p>
+  {:else}
+    {@const s = data.summary}
+    <div class="grid">
       <div class="col">
-        <dl class="kpis on-cobalt">
-          <div>
-            <dd class="big">{s.handsPlayed}</dd>
-            <dt>{m.st_hands()}</dt>
-          </div>
-          <div>
-            <dd class="big" class:mine={own}>{pct(s.declarerWins, s.declarerGames)}</dd>
-            <dt>{m.st_decl_won()}</dt>
-          </div>
-          <div>
-            <dd>{s.declarerGames}</dd>
-            <dt>{m.st_decl_games()}</dt>
-          </div>
-          <div>
-            <dd>
-              {s.avgDeclarerPoints === null ? '–' : numFmt({ maximumFractionDigits: 1 }).format(s.avgDeclarerPoints)}
-            </dd>
-            <dt>{m.st_avg_points()}</dt>
-          </div>
-        </dl>
-
         <section class="panel card">
+          <h2 class="kicker">{m.st_overall({ scope })}</h2>
+          <dl class="kpis">
+            <div>
+              <dt>{m.aw_games()}</dt>
+              <dd>{s.handsPlayed}</dd>
+            </div>
+            <div>
+              <dt>{m.st_decl_won()}</dt>
+              <dd>{pct(s.declarerWins, s.declarerGames)}</dd>
+            </div>
+            <div>
+              <dt>{m.st_decl_games()}</dt>
+              <dd>{s.declarerGames}</dd>
+            </div>
+            <div>
+              <dt>{m.pc_avg_bid()}</dt>
+              <dd>{s.avgBid ?? '–'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="panel card favourites">
           <div class="head">
             <h2>{m.st_favorites()}</h2>
             <span>{m.st_share_won()}</span>
@@ -111,17 +122,18 @@
           {/if}
         </section>
 
-        <section class="panel card">
+        <section class="panel card last10">
           <div class="head">
             <h2>{m.st_last10()}</h2>
             <span>{m.st_legend()}</span>
           </div>
-          {#if last10.length}
+          {#if data.lastSolo.length}
             <ol class="streak">
-              {#each last10 as r (r.tableId + '-' + r.handNo)}
-                {@const text = r.won ? m.st_game_won({ game: label(r.game) }) : m.st_game_lost({ game: label(r.game) })}
-                <li class:lost={!r.won} title={text}>
-                  {#if !r.won}✕{/if}<span class="sr-only">{text}</span>
+              {#each data.lastSolo as won, i (i)}
+                <li class:lost={!won}>
+                  {#if !won}<span aria-hidden="true">✕</span>{/if}<span class="sr-only">
+                    {won ? m.li_won() : m.li_lost()}
+                  </span>
                 </li>
               {/each}
             </ol>
@@ -131,179 +143,199 @@
         </section>
       </div>
 
-      <div class="col">
-        <section class="panel card">
-          <h2>{m.st_more()}</h2>
-          <dl class="facts">
-            <div>
-              <dt>{m.st_balance()}</dt>
-              <dd>{s.totalDelta}</dd>
+      <div class="wide">
+        {#if data.perTable.length}
+          <section class="panel card chart-card">
+            <div class="head">
+              <h2>{own ? m.st_per_table_own() : m.st_per_table()}</h2>
+              <span>{m.st_per_table_hint({ n: data.perTable.length })}</span>
             </div>
-            <div>
-              <dt>{m.st_def_won()}</dt>
-              <dd>{pct(s.defenderWins, s.defenderGames)}</dd>
-            </div>
-            <div>
-              <dt>{m.st_kontra()}</dt>
-              <dd>{s.kontraGiven}</dd>
-            </div>
-            <div>
-              <dt>{m.st_ramsch()}</dt>
-              <dd>{s.ramschHands} · {s.ramschLosses}</dd>
-            </div>
-            <div>
-              <dt>{m.st_worst()}</dt>
-              <dd>{s.worstHand}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="panel card">
-          <h2>{m.st_recent()}</h2>
-          {#if data.recent.length}
-            <ul class="recent">
-              {#each data.recent as r (r.tableId + '-' + r.handNo)}
-                <li>
-                  <span class="what">
-                    <strong>{@render suit(r.game ?? '')}{r.kind === 'passed' ? m.res_passed() : label(r.game)}</strong>
-                    <span>
-                      <a href="#/table/{r.tableId}">{r.tableName}</a> · {m.table_game_no({ n: r.handNo })} ·
-                      {ROLE[r.role]?.() ?? r.role}
-                    </span>
+            <ol class="chart" style="--n:{data.perTable.length}">
+              {#each data.perTable as p (p.tableId)}
+                {@const v = lossPoints(p.delta)}
+                <li title={p.tableName} class:sel={p.tableId === table}>
+                  <span class="stack">
+                    <span class="v">{v}</span>
+                    <span class="bar" class:you={own} style="height:{(v / maxLoss) * 100}%"></span>
                   </span>
-                  <span class="res">
-                    <strong>{r.delta || (r.value ?? '–')}</strong>
-                    <span class:lost={r.kind === 'game' && !r.won}>
-                      {r.kind === 'game' ? (r.won ? m.li_won() : m.li_lost()) : when(r.endedAt)}
-                    </span>
-                  </span>
+                  <span class="d">{day(p.lastAt)}</span>
                 </li>
               {/each}
-            </ul>
-          {:else}
-            <p class="muted">
-              {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a href="#/">
-                    {part.text}
-                  </a>{:else}{part.text}{/if}{/each}
-            </p>
+            </ol>
+          </section>
+        {/if}
+
+        <div class="pair">
+          {#if data.versus.length}
+            <section class="panel card">
+              <h2>{m.st_versus()}</h2>
+              <ul class="versus">
+                {#each data.versus as v (v.userId)}
+                  <li>
+                    <Disc name={v.name} tone={userTone(me.id, v.userId)} size={36} />
+                    <span>{m.pc_vs({ name: v.name, pct: pct(v.wins, v.games) })}</span>
+                    <strong>{v.wins} : {v.games - v.wins}</strong>
+                  </li>
+                {/each}
+              </ul>
+            </section>
           {/if}
-        </section>
+          <section class="panel card">
+            <h2>{m.st_more()}</h2>
+            <dl class="facts">
+              <div>
+                <dt>{m.st_balance()}</dt>
+                <dd>{lossPoints(s.totalDelta)}</dd>
+              </div>
+              <div>
+                <dt>{m.st_def_won()}</dt>
+                <dd>{pct(s.defenderWins, s.defenderGames)}</dd>
+              </div>
+              <div>
+                <dt>{m.st_kontra()}</dt>
+                <dd>{s.kontraGiven}</dd>
+              </div>
+              <div>
+                <dt>{m.st_ramsch()}</dt>
+                <dd>{s.ramschHands} · {s.ramschLosses}</dd>
+              </div>
+              <div>
+                <dt>{m.st_worst()}</dt>
+                <dd>{lossPoints(s.worstHand)}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       </div>
     </div>
-  </section>
-{/if}
+  {/if}
+</section>
 
 <style>
   .stats {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 20px;
   }
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--sp-4);
-    padding: var(--sp-4) 2px var(--sp-2);
+  .filter select {
+    height: var(--tap);
+    padding: 0 36px 0 16px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 22px;
+    background: var(--c-white)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%2314161f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
+      no-repeat right 14px center;
+    color: var(--c-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 800;
+    appearance: none;
+    max-width: 14rem;
+    cursor: pointer;
   }
-  h1 {
-    font-size: 2.5rem;
+  .loading {
+    height: 12rem;
+    border-radius: var(--r-card);
+    background: var(--c-line);
   }
-  header > :global(.disc) {
-    display: none;
+  .none {
+    padding: 18px;
   }
-  header p {
-    margin-top: 6px;
-    font-size: var(--fs-sm);
-    color: var(--c-muted);
-  }
-  .cols {
+  .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
     align-items: start;
   }
-  .col {
+  .col,
+  .wide {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 20px;
+    min-width: 0;
   }
-  .kpis {
+  .wide {
+    grid-column: span 2;
+  }
+  .pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    padding: 18px;
-    border-radius: 28px;
-    background: var(--c-cobalt);
-    color: var(--c-on-cobalt);
-  }
-  .kpis div {
-    display: flex;
-    flex-direction: column;
-  }
-  .kpis dd {
-    font-size: var(--fs-2xl);
-    font-weight: 900;
-    line-height: 1;
-  }
-  .kpis dd.big {
-    font-size: var(--fs-4xl);
-    font-stretch: var(--wdth-bid);
-  }
-  .kpis dd.mine {
-    color: var(--c-you);
-  }
-  .kpis dt {
-    order: 2;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--c-on-cobalt-2);
+    gap: 20px;
+    align-items: start;
   }
   .card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+  .kicker {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+  h2 {
+    font-size: 1rem;
+    font-weight: 900;
   }
   .head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: var(--sp-2);
+    gap: 10px;
   }
-  h2 {
-    font-size: 1rem;
-  }
-  .head span {
+  .head span,
+  .muted {
     font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .kpis div,
+  .facts div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
+  .kpis dd {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-stretch: var(--wdth-bid);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .kpis dt {
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-muted);
   }
   .bars {
     display: grid;
+    grid-template-columns: 72px 1fr 40px;
     gap: 8px;
+    align-items: center;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .bars li {
-    display: grid;
-    grid-template-columns: 6rem 1fr 3rem;
-    gap: 8px;
+    display: contents;
+  }
+  .name {
+    display: flex;
     align-items: center;
+    gap: 3px;
     font-size: 0.875rem;
     font-weight: 700;
   }
-  .name,
-  .what strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
   .glyph {
-    display: inline-block;
-    width: 1em;
-    height: 1em;
+    display: inline-flex;
   }
   .track {
     height: 14px;
@@ -318,6 +350,8 @@
   }
   .num {
     text-align: right;
+    font-size: 0.875rem;
+    font-weight: 700;
   }
   .streak {
     display: flex;
@@ -334,88 +368,138 @@
     height: 26px;
     border-radius: 50%;
     background: var(--c-ink);
+  }
+  .streak li.lost {
+    border: 2px solid var(--c-ink);
+    background: var(--c-tomato);
     font-size: var(--fs-xs);
     font-weight: 900;
   }
-  .streak li.lost {
-    background: var(--c-tomato);
-    border: 2px solid var(--c-ink);
-  }
-  .facts {
+  .chart {
     display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 16px;
+    height: 200px;
+    margin: 0;
+    padding: 0 6px;
+    list-style: none;
   }
-  .facts div {
+  .chart li {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-width: 0;
+  }
+  .stack {
     display: flex;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    padding: 10px 0;
-    font-size: var(--fs-md);
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+  }
+  .chart .v {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+  .bar {
+    width: 100%;
+    max-width: 72px;
+    min-height: 2px;
+    border: 2px solid var(--c-ink);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    background: var(--c-white);
+  }
+  .bar.you {
+    background: var(--c-you);
+  }
+  .chart .d {
+    margin: 0 -8px;
+    padding-top: 8px;
+    border-top: var(--bw) solid var(--c-ink);
+    text-align: center;
+    font-size: var(--fs-xs);
     font-weight: 600;
+    color: var(--c-muted);
   }
-  .facts div + div {
-    border-top: 1.5px solid var(--c-line);
-  }
-  .facts dd {
+  .chart li.sel .d {
+    color: var(--c-ink);
     font-weight: 800;
   }
-  .recent {
+  .versus {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    gap: 10px 12px;
+    align-items: center;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .recent li {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    padding: 10px 0;
+  .versus li {
+    display: contents;
   }
-  .recent li + li {
-    border-top: 1.5px solid var(--c-line);
-  }
-  .what,
-  .res {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .what strong {
-    font-size: var(--fs-md);
-    font-weight: 800;
-  }
-  .what span,
-  .res span {
-    font-size: var(--fs-xs);
-    color: var(--c-text-2);
-  }
-  .res {
-    align-items: flex-end;
-  }
-  .res strong {
-    font-size: var(--fs-lg);
-    font-weight: 900;
-  }
-  .res span.lost {
-    color: var(--c-error);
+  .versus span {
+    font-size: 0.875rem;
     font-weight: 700;
   }
-  .muted {
-    font-size: var(--fs-sm);
-    color: var(--c-muted);
+  .versus strong {
+    text-align: right;
+    font-size: var(--fs-md);
+    font-weight: 900;
   }
-  .loading {
-    height: 20rem;
-    border-radius: 28px;
-    background: var(--c-line);
+  .facts {
+    display: flex;
+    flex-direction: column;
   }
-  @media (max-width: 860px) {
-    header {
-      padding-top: 0;
+  .facts div {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .facts div + div {
+    border-top: 1.5px solid var(--c-line);
+  }
+  .facts dt {
+    order: -1;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .facts dd {
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
+  @media (max-width: 1100px) {
+    .grid {
+      grid-template-columns: 1fr 1fr;
     }
-    header > :global(.disc) {
-      display: grid;
+    .wide {
+      grid-column: 1 / -1;
     }
-    .cols {
+  }
+  @media (max-width: 760px) {
+    .stats {
+      gap: 12px;
+    }
+    .grid,
+    .pair {
       grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .col,
+    .wide {
+      gap: 12px;
+    }
+    .kpis dd {
+      font-size: 1.75rem;
+    }
+    .chart {
+      gap: 8px;
+      height: 160px;
+    }
+    .chart .d {
+      margin: 0 -4px;
     }
   }
 </style>

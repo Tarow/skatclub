@@ -3,7 +3,7 @@
   import Button from './Button.svelte';
   import Disc from './Disc.svelte';
 
-  export type Chip = 'turn' | 'running' | 'waiting';
+  export type Chip = 'turn' | 'running' | 'waiting' | 'archived';
 
   let {
     name,
@@ -25,7 +25,12 @@
     href: string;
   } = $props();
 
-  const CHIP: Record<Chip, () => string> = { turn: m.card_turn, running: m.card_running, waiting: m.card_waiting };
+  const CHIP: Record<Chip, () => string> = {
+    turn: m.card_turn,
+    running: m.card_running,
+    waiting: m.card_waiting,
+    archived: m.card_archived,
+  };
 </script>
 
 <article class="card">

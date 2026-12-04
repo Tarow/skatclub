@@ -3,13 +3,16 @@ import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import {
   type Stats,
+  archivedList,
   authConfig,
   clientMessage,
   created,
   createTable,
   hand,
   handParams,
+  codeParams,
   idParams,
+  tableStatsParams,
   stats,
   tableList,
 } from '@skat/api';
@@ -59,6 +62,8 @@ export interface AppOptions {
   logger?: boolean;
   /** how long a running hand waits for a disconnected player before it is re-dealt without them */
   reconnectGraceMs?: number;
+  /** how long a table stays active after its last member disconnected; spectators do not count */
+  archiveAfterMs?: number;
   /** auth configuration from the environment; tests pass it explicitly */
   auth?: AuthEnv;
   /** Fastify trustProxy: true, a hop count or trusted addresses; needed behind a reverse proxy */
@@ -197,6 +202,22 @@ export async function buildApp(opts: AppOptions) {
     return manager.list();
   });
 
+  app.get('/api/tables/archived', { schema: { response: responds(archivedList) } }, async (req, reply) => {
+    const u = await requireUser(req, reply);
+    if (!u) return reply;
+    return manager.archivedFor(u.id);
+  });
+
+  app.get(
+    '/api/tables/code/:code',
+    { schema: { params: codeParams, response: responds(created) } },
+    async (req, reply) => {
+      if (!(await requireUser(req, reply))) return reply;
+      const t = manager.byCode(req.params.code);
+      return t ? { id: t.id } : reply.code(404).send(errorBody('table_not_found'));
+    },
+  );
+
   const tableRoute = {
     config: { rateLimit: perIp(30, '1 hour') },
     schema: { body: createTable, response: responds(created) },
@@ -205,6 +226,8 @@ export async function buildApp(opts: AppOptions) {
     const u = await requireUser(req, reply);
     if (!u) return reply;
     const t = manager.create(u.id, u.displayName, req.body.name, req.body.settings ?? DEFAULT_SETTINGS);
+    attach(t);
+    watchIdle(t);
     return { id: t.id };
   });
 
@@ -223,18 +246,24 @@ export async function buildApp(opts: AppOptions) {
     },
   );
 
-  app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
-    if (!(await requireUser(req, reply))) return reply;
-    const { id } = req.params;
+  // tableId 0 = every table the player sat at
+  const statsFor = (id: number, viewerId: number, tableId: number): Stats | null => {
     const user = db
       .prepare(
-        `SELECT u.id, ${nameSql('u')} AS username, CAST(unixepoch(u.created_at, 'subsec') * 1000 AS INTEGER) AS createdAt FROM users u WHERE u.id = ?`,
+        `SELECT u.id, ${nameSql('u')} AS username, u.username AS handle, CAST(unixepoch(u.created_at, 'subsec') * 1000 AS INTEGER) AS createdAt FROM users u WHERE u.id = ?`,
       )
       .get(id) as Stats['user'] | undefined;
-    if (!user) return reply.code(404).send(errorBody('not_found'));
-    const summary = db
-      .prepare(
-        `SELECT
+    if (!user) return null;
+    const only = tableId ? 'AND h.table_id = :table' : '';
+    const p = { id, table: tableId, viewer: viewerId };
+    // node:sqlite rejects named parameters a statement does not use
+    const q = (sql: string) => {
+      const st = db.prepare(sql);
+      const args = Object.fromEntries(Object.entries(p).filter(([k]) => sql.includes(`:${k}`)));
+      return { get: () => st.get(args), all: () => st.all(args) };
+    };
+    const summary = q(
+      `SELECT
            COUNT(*) FILTER (WHERE hp.seat IS NOT NULL) AS handsPlayed,
            COUNT(*) FILTER (WHERE hp.role = 'declarer') AS declarerGames,
            COUNT(*) FILTER (WHERE hp.role = 'declarer' AND h.won = 1) AS declarerWins,
@@ -246,27 +275,68 @@ export async function buildApp(opts: AppOptions) {
            COALESCE(SUM(hp.delta), 0) AS totalDelta,
            COALESCE(MIN(hp.delta), 0) AS worstHand,
            ROUND(AVG(hp.card_points) FILTER (WHERE hp.role = 'declarer' AND h.game != 'null'), 1) AS avgDeclarerPoints,
+           ROUND(AVG(h.bid) FILTER (WHERE hp.role = 'declarer')) AS avgBid,
            COUNT(DISTINCT h.table_id) AS tables
-         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = ?`,
-      )
-      .get(id) as Stats['summary'];
-    const byGame = db
-      .prepare(
-        `SELECT h.game, COUNT(*) AS games, SUM(h.won) AS wins
+         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = :id ${only}`,
+    ).get() as Stats['summary'];
+    const byGame = q(
+      `SELECT h.game, COUNT(*) AS games, SUM(h.won) AS wins
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-         WHERE hp.user_id = ? AND hp.role = 'declarer' GROUP BY h.game ORDER BY games DESC`,
-      )
-      .all(id) as Stats['byGame'];
-    const recent = db
-      .prepare(
-        `SELECT t.name AS tableName, h.table_id AS tableId, h.hand_no AS handNo, h.kind, h.game, hp.role,
+         WHERE hp.user_id = :id AND hp.role = 'declarer' ${only} GROUP BY h.game ORDER BY games DESC`,
+    ).all() as Stats['byGame'];
+    const recent = q(
+      `SELECT t.name AS tableName, h.table_id AS tableId, h.hand_no AS handNo, h.kind, h.game, hp.role,
                 h.won, h.final_value AS value, hp.delta, h.ended_at AS endedAt
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN tables t ON t.id = h.table_id
-         WHERE hp.user_id = ? AND hp.seat IS NOT NULL ORDER BY h.ended_at DESC LIMIT 12`,
-      )
-      .all(id) as Stats['recent'];
-    return { user, summary, byGame, recent };
+         WHERE hp.user_id = :id AND hp.seat IS NOT NULL ${only} ORDER BY h.ended_at DESC LIMIT 12`,
+    ).all() as Stats['recent'];
+    const lastSolo = q(
+      `SELECT h.won FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
+         WHERE hp.user_id = :id AND hp.role = 'declarer' AND h.kind = 'game' ${only}
+         ORDER BY h.ended_at DESC LIMIT 10`,
+    )
+      .all()
+      .map((r) => !!(r as { won: number }).won);
+    // how the viewer fares as a defender when this player is the declarer, and (own stats) against everyone
+    const versus = q(
+      `SELECT h.declarer_id AS userId, ${nameSql('u')} AS name, COUNT(*) AS games,
+                COUNT(*) FILTER (WHERE h.won = 0) AS wins
+         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN users u ON u.id = h.declarer_id
+         WHERE hp.user_id = :viewer AND hp.role = 'defender' ${only}
+           AND (:viewer = :id OR h.declarer_id = :id)
+         GROUP BY h.declarer_id ORDER BY games DESC LIMIT 6`,
+    ).all() as Stats['versus'];
+    const perTable = q(
+      `SELECT h.table_id AS tableId, t.name AS tableName, COALESCE(SUM(hp.delta), 0) AS delta, MAX(h.ended_at) AS lastAt
+         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN tables t ON t.id = h.table_id
+         WHERE hp.user_id = :id GROUP BY h.table_id ORDER BY lastAt DESC`,
+    ).all() as Stats['perTable'];
+    return {
+      user,
+      summary,
+      byGame,
+      recent,
+      lastSolo,
+      versus,
+      perTable: perTable.slice(0, 8).reverse(),
+      tableList: perTable.map((r) => ({ id: r.tableId, name: r.tableName })),
+    };
+  };
+
+  app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
+    const me = await requireUser(req, reply);
+    if (!me) return reply;
+    return statsFor(req.params.id, me.id, 0) ?? reply.code(404).send(errorBody('not_found'));
   });
+  app.get(
+    '/api/users/:id/stats/:table',
+    { schema: { params: tableStatsParams, response: responds(stats) } },
+    async (req, reply) => {
+      const me = await requireUser(req, reply);
+      if (!me) return reply;
+      return statsFor(req.params.id, me.id, req.params.table) ?? reply.code(404).send(errorBody('not_found'));
+    },
+  );
 
   const send = (c: Conn, m: ServerMessage) => {
     if (c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify(m));
@@ -299,25 +369,50 @@ export async function buildApp(opts: AppOptions) {
     };
     timers.set(t, setTimeout(fire, Math.max(0, at - Date.now())));
   };
+
+  const archiveAfter = opts.archiveAfterMs ?? 2 * 60 * 60 * 1000;
+  const idleTimers = new Map<Table, ReturnType<typeof setTimeout>>();
+  const watchIdle = (t: Table) => {
+    const since = t.updateIdle();
+    if (since === null) {
+      clearTimeout(idleTimers.get(t));
+      idleTimers.delete(t);
+    } else if (!idleTimers.has(t)) {
+      const fire = () => {
+        idleTimers.delete(t);
+        t.archive('auto');
+        manager.drop(t);
+        refresh(t);
+      };
+      idleTimers.set(t, setTimeout(fire, Math.max(0, since + archiveAfter - Date.now())));
+    }
+  };
   const refresh = (t: Table) => {
     watch(t);
+    watchIdle(t);
     broadcast(t);
   };
+  // after a restart nobody is connected, so every loaded table starts its idle clock
+  for (const t of manager.tables.values()) {
+    attach(t);
+    watchIdle(t);
+  }
 
   const handle = (c: Conn, msg: ClientMessage) => {
     if (msg.type === 'join') {
-      const t = manager.get(msg.tableId);
-      if (!t || t.closed) throw new TableError('table_not_found');
+      const t = manager.open(msg.tableId);
+      if (!t) throw new TableError('table_not_found');
       const prev = c.table;
       c.table = t;
-      attach(t);
-      t.join(c.user.id, c.user.displayName);
+      // an archived table is only viewed
+      if (!t.archived) t.join(c.user.id, c.user.displayName);
       if (prev && prev !== t) refresh(prev);
       refresh(t);
       return;
     }
     const t = c.table;
     if (!t) throw new TableError('not_joined');
+    if (t.archived) throw new TableError('table_archived');
     switch (msg.type) {
       case 'leave':
         t.leave(c.user.id);
@@ -326,7 +421,11 @@ export async function buildApp(opts: AppOptions) {
             o.table = null;
             send(o, { type: 'left' });
           }
-        if (t.closed) manager.drop(t);
+        if (t.archived) manager.drop(t);
+        break;
+      case 'archive':
+        t.close(c.user.id);
+        manager.drop(t);
         break;
       case 'start':
         t.start(c.user.id);
@@ -426,7 +525,7 @@ export async function buildApp(opts: AppOptions) {
   }
 
   app.addHook('onClose', async () => {
-    for (const t of timers.values()) clearTimeout(t);
+    for (const t of [...timers.values(), ...idleTimers.values()]) clearTimeout(t);
     db.close();
   });
   return app;

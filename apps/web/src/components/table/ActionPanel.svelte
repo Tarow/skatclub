@@ -11,7 +11,6 @@
     SUITS,
   } from '@skat/engine';
   import { cardName, gameName } from '../../lib/deck';
-  import { rich } from '../../lib/i18n.svelte';
   import { finePointer } from '../../lib/pointer';
   import { settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
@@ -124,12 +123,12 @@
       {m.myMember?.active ? msg.act_watching_next() : msg.act_watching_break()}
     </p>
   {:else if h.canRe && !reDismissed}
-    <div class="msg">
-      <span class="dot" aria-hidden="true"></span><strong>
-        {msg.act_kontra_said({ name: m.seatName(h.kontra ?? 0) })}
-      </strong>
-    </div>
-    <p class="note">{msg.act_re_note()}</p>
+    <p class="msg">
+      <span class="dot" aria-hidden="true"></span><span>
+        <strong>{msg.act_kontra_said({ name: m.seatName(h.kontra ?? 0) })}</strong>
+        <span class="re-note">{msg.act_re_note()}</span>
+      </span>
+    </p>
     <div class="row re">
       <Button size="lg" onclick={() => (reDismissed = true)}>{msg.act_re_skip()}</Button>
       <Button size="lg" variant="you" onclick={() => socket.act({ type: 're' })}>Re!</Button>
@@ -139,7 +138,7 @@
       {@render head(actor, false, history)}
     {:else if b.awaiting === 'listener'}
       {@render head(msg.act_bidder_says({ name: m.seatName(b.bidder), value: b.value }), true, history)}
-      <div class="row">
+      <div class="row bid">
         <Button size="lg" onclick={() => socket.act({ type: 'pass' })}>{msg.act_pass()}</Button>
         <Button size="lg" variant="you" onclick={() => socket.act({ type: 'hold' })}>
           {msg.act_hold({ value: b.value })}
@@ -147,7 +146,7 @@
       </div>
     {:else if b.step === 3}
       {@render head(msg.act_all_passed(), true)}
-      <div class="row">
+      <div class="row bid">
         <Button size="lg" onclick={() => socket.act({ type: 'pass' })}>{msg.act_pass_in()}</Button>
         <Button size="lg" variant="you" onclick={() => socket.act({ type: 'bid', value: 18 })}>
           {msg.act_play_18()}
@@ -167,7 +166,7 @@
           {/each}
         </div>
       {/if}
-      <div class="row">
+      <div class="row bid">
         <Button size="lg" onclick={() => socket.act({ type: 'pass' })}>{msg.act_pass()}</Button>
         <Button size="lg" variant="you" onclick={() => socket.act({ type: 'bid', value: nextBids[0]! })}>
           {msg.act_bid_value({ value: nextBids[0]! })}
@@ -176,10 +175,7 @@
     {/if}
   {:else if h.phase === 'skat'}
     {#if m.myTurn}
-      <strong class="title">{msg.act_skat_title()}</strong>
-      <p class="note">
-        {msg.act_skat_note()}
-      </p>
+      <strong class="title desk">{msg.act_skat_title()}</strong>
       <div class="row narrow">
         <Button size="lg" onclick={() => socket.act({ type: 'playHand' })}>{msg.act_play_hand()}</Button>
         <Button size="lg" variant="primary" onclick={() => socket.act({ type: 'takeSkat' })}>
@@ -201,26 +197,14 @@
         msg.table_bid_at({ bid: h.bid }),
       )}
     {:else if needsDiscard && !pressed}
-      <strong class="title desk">{msg.act_discard_title()}</strong>
-      {#if h.skat}
-        <p class="info">
-          {#each rich( msg.act_skat_was( { a: '\u0001', b: '\u0002' } ), [cardName(h.skat[0]!, settings.deck), cardName(h.skat[1]!, settings.deck)] ) as part, i (i)}{#if part.bold}<b>
-                {part.text}
-              </b>{:else}{part.text}{/if}{/each}
-          {msg.act_pick_two_discard()}
-        </p>
-      {/if}
-      {@render head(
-        msg.act_chosen_of_two({ n: discard.length }),
-        true,
-        discard.length === 2
-          ? finePointer
-            ? msg.act_swap_click()
-            : msg.act_swap_tap()
-          : finePointer
-            ? msg.act_pick_two_click()
-            : msg.act_pick_two_tap(),
-      )}
+      <strong class="title">{msg.act_discard_title()}</strong>
+      <div class="desk">
+        {@render head(
+          msg.act_chosen_of_two({ n: discard.length }),
+          true,
+          discard.length < 2 ? (finePointer ? msg.act_pick_two_click() : msg.act_pick_two_tap()) : undefined,
+        )}
+      </div>
       <div class="row">
         <Button size="lg" disabled={!discard.length} onclick={() => (discard = [])}>{msg.act_put_back()}</Button>
         <Button size="lg" variant="primary" disabled={discard.length !== 2} onclick={() => (pressed = true)}>
@@ -263,7 +247,7 @@
             <input type="checkbox" class="sr-only" bind:checked={schwarz} disabled={!isHand} />Schwarz
           </label>
         {/if}
-        <span class="ann static" class:on={isHand}>{isHand ? 'Hand' : msg.act_hand_only()}</span>
+        <span class="ann static" class:on={isHand}>Hand</span>
         <label class="ann" class:on={ouvert} class:off={game.kind !== 'null' && !isHand}>
           <input
             type="checkbox"
@@ -359,8 +343,11 @@
   .last-btn {
     display: contents;
   }
-  .title.desk {
+  .desk {
     display: none;
+  }
+  .re-note::before {
+    content: ' ';
   }
   .jump {
     display: flex;
@@ -375,9 +362,9 @@
   }
   .jump button {
     flex: 1;
-    height: 48px;
+    height: var(--tap);
     border: 2px solid var(--c-ink);
-    border-radius: 24px;
+    border-radius: 22px;
     background: var(--c-white);
     font-size: 1rem;
     font-weight: 800;
@@ -408,14 +395,6 @@
     line-height: 1.45;
     color: var(--c-text-2);
   }
-  .info {
-    padding: 10px 16px;
-    border-radius: var(--r-tile);
-    background: var(--c-white);
-    font-size: 0.875rem;
-    font-weight: 700;
-    line-height: 1.4;
-  }
   .msg {
     display: flex;
     align-items: center;
@@ -441,7 +420,7 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    height: 64px;
+    height: 60px;
     border: var(--bw) solid var(--c-ink);
     border-radius: var(--r-tile);
     background: var(--c-white);
@@ -479,10 +458,10 @@
   .ann {
     display: inline-flex;
     align-items: center;
-    height: 40px;
-    padding: 0 14px;
+    height: var(--tap);
+    padding: 0 16px;
     border: 2px solid var(--c-ink);
-    border-radius: 20px;
+    border-radius: 22px;
     background: var(--c-white);
     font-size: var(--fs-sm);
     font-weight: 800;
@@ -557,8 +536,24 @@
       font-stretch: var(--wdth-title);
       line-height: 1.15;
     }
-    .title.desk {
+    .desk {
       display: block;
+    }
+    .re-note {
+      display: block;
+      margin-top: 6px;
+      font-size: var(--fs-md);
+      font-weight: 700;
+      color: var(--c-text-2);
+    }
+    .re-note::before {
+      content: none;
+    }
+    .row.bid > :global(:last-child) {
+      height: var(--btn-h-main);
+    }
+    .game {
+      height: 64px;
     }
     .msg {
       align-items: flex-start;
@@ -569,19 +564,10 @@
     .note {
       font-size: var(--fs-md);
     }
-    .info {
-      padding: 0;
-      font-size: var(--fs-md);
-      font-weight: 500;
-      line-height: 1.5;
-    }
-    .info b {
-      font-weight: 900;
-    }
     .jump button {
       flex: none;
-      width: 46px;
-      height: 46px;
+      width: var(--tap);
+      height: var(--tap);
       border-radius: 50%;
     }
     .jump span {

@@ -106,12 +106,11 @@
     </span>{/if}
 {/snippet}
 
-{#snippet sw(key: BoolKey, title: string, hint: string)}
+{#snippet sw(key: BoolKey, title: string)}
   {@const s = a![key]}
   <div class="opt">
     <span>
       <strong id="lbl-{key}">{title}</strong>
-      {#if !locked(s)}<small>{hint}</small>{/if}
     </span>
     {#if locked(s)}
       <span class="pill" title={m.aa_from_env({ env: ENV[key] })}>{s.value ? m.aa_on() : m.aa_off()}<LockIcon /></span>
@@ -202,7 +201,7 @@
               </button>
             </span>
           </div>
-          {@render sw('oidcAutoCreate', m.aa_autocreate(), m.aa_autocreate_hint())}
+          {@render sw('oidcAutoCreate', m.aa_autocreate())}
           {#if a.oidcAdminClaim}
             <p class="claim">
               <LockIcon /><span>
@@ -225,8 +224,8 @@
 
       <div class="stack">
         <div class="panel list">
-          {@render sw('registrationEnabled', m.aa_registration(), m.aa_registration_hint())}
-          {@render sw('passwordLoginEnabled', m.aa_password(), m.aa_password_hint({ provider }))}
+          {@render sw('registrationEnabled', m.aa_registration())}
+          {@render sw('passwordLoginEnabled', m.aa_password())}
         </div>
       </div>
     </div>
@@ -401,10 +400,6 @@
   .opt strong {
     font-size: var(--fs-md);
     font-weight: 800;
-  }
-  .opt small {
-    font-size: var(--fs-sm);
-    line-height: 1.35;
   }
   .list {
     padding: 4px 20px;

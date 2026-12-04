@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { ScoreRow } from '@skat/engine';
+  import { dateFmt } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
-  import { scoringName } from '../../lib/scoring';
+  import { lossEntry, lossPoints, scoringName } from '../../lib/scoring';
   import { TONE_VAR, initial } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
@@ -9,11 +10,27 @@
   import Disc from '../Disc.svelte';
   import GameReport from './GameReport.svelte';
   import { contractName, matadorText, type TableModel } from './model';
+  import { tableStats } from './tableStats';
 
   let { m, handNo, oninvite, copied }: { m: TableModel; handNo: number | null; oninvite: () => void; copied: boolean } =
     $props();
 
   const t = $derived(m.t);
+  const archivedNote = $derived.by(() => {
+    if (!t.archived) return null;
+    const date = dateFmt({ day: 'numeric', month: 'long', year: 'numeric' }).format(t.archived.at);
+    return t.archived.reason === 'manual' ? msg.li_archived_manual({ date }) : msg.li_archived_auto({ date });
+  });
+  const ts = $derived(tableStats(t));
+  const summaryMore = $derived(
+    [
+      '',
+      msg.li_summary_more({ ramsch: ts.ramsch }),
+      ts.top && msg.li_summary_top({ name: m.nameOf(ts.top.declarerId), value: ts.top.value }),
+    ]
+      .filter((x) => x !== null)
+      .join(' · '),
+  );
   type Filter = 'all' | 'lost' | 'bock' | 'mine';
   let filter = $state<Filter>('all');
   const FILTERS: { id: Filter; label: () => string }[] = [
@@ -124,19 +141,25 @@
 <div class="liste" class:detail={current !== null}>
   <section class="main">
     <div class="nav">
-      <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
-      <span>{m.gameNo ? msg.table_game_no({ n: m.gameNo }) : msg.li_no_game()}</span>
+      {#if t.archived}
+        <a class="pill" href="#/">{msg.nav_back_tables()}</a>
+      {:else}
+        <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
+      {/if}
+      <span>{t.scores.length ? msg.table_games_count({ n: t.scores.length }) : msg.li_no_game()}</span>
     </div>
     <div class="title">
       <h1 class="display">{msg.table_liste()}</h1>
       <p>{t.name} · {scoringName(t.settings.scoringMode)}</p>
+      {#if archivedNote}<p class="archived" role="status">{archivedNote}</p>{/if}
     </div>
 
     <ul class="totals on-cobalt" aria-label={msg.li_standings()}>
       {#each columns as id (id)}
         <li>
+          <a class="tot" href="#/table/{t.id}/liste/spieler/{id}" aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
-          <strong>{t.totals[id] ?? 0}</strong>
+          <strong>{lossPoints(t.totals[id] ?? 0)}</strong>
           <span>
             {id === m.me.id ? msg.name_you({ name: m.nameOf(id) }) : m.nameOf(id)}<span class="lost-n">
               {msg.li_lost_count({ n: losses(id) })}
@@ -145,6 +168,16 @@
         </li>
       {/each}
     </ul>
+
+    <a class="aw" href="#/table/{t.id}/auswertung">
+      <span class="k desk-only">{msg.aw_at_table()}</span>
+      <span class="line">
+        {msg.table_games_count({ n: ts.games })} · {msg.li_bock_rounds({ n: ts.bockRounds })}<span class="desk-only">
+          {summaryMore}
+        </span>
+      </span>
+      <span class="go">{msg.li_auswertung()}</span>
+    </a>
 
     <div class="filters" role="radiogroup" aria-label={msg.li_filter_label()}>
       {#each FILTERS as f (f.id)}
@@ -206,7 +239,11 @@
               <td class="res" class:lost={d.lost}>{d.res}</td>
               {#each columns as id (id)}
                 <td class="c" class:hit={row.deltas[id] !== undefined}>
-                  {row.deltas[id] ?? (row.dealer === id && !row.players.includes(id) ? msg.li_role_deals() : '·')}
+                  {row.deltas[id] !== undefined
+                    ? lossEntry(row.deltas[id])
+                    : row.dealer === id && !row.players.includes(id)
+                      ? msg.li_role_deals()
+                      : '·'}
                 </td>
               {/each}
             </tr>
@@ -215,7 +252,7 @@
         <tfoot>
           <tr>
             <td></td><td colspan="4">{msg.li_total_after({ n: t.scores.at(-1)?.handNo ?? 0 })}</td>
-            {#each columns as id (id)}<td class="c">{t.totals[id] ?? 0}</td>{/each}
+            {#each columns as id (id)}<td class="c">{lossPoints(t.totals[id] ?? 0)}</td>{/each}
           </tr>
         </tfoot>
       </table>
@@ -226,30 +263,34 @@
       <ul>
         {#each t.members as x (x.userId)}
           <li>
-            <a href="#/stats/{x.userId}" class="p">
+            <a href="#/table/{t.id}/liste/spieler/{x.userId}" class="p">
               <Disc name={x.name} tone={m.toneOf(x.userId)} size={36} offline={!x.online} />
               <span class="txt">
-                <strong>{x.userId === m.me.id ? msg.name_you({ name: x.name }) : x.name}</strong><small>
-                  {role(x.userId, x.active, x.online)}
-                </small>
+                <strong>
+                  {x.userId === m.me.id ? msg.name_you({ name: x.name }) : x.name}
+                </strong>{#if !t.archived}<small>
+                    {role(x.userId, x.active, x.online)}
+                  </small>{/if}
               </span>
               {#if x.userId === t.hostId}<span class="chip">{msg.role_host()}</span>{/if}
             </a>
           </li>
         {/each}
       </ul>
-      <div class="actions">
-        <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.li_invite()}</Button>
-        {#if m.myMember}
-          <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
-            {m.myMember.active ? msg.take_break() : msg.li_play_again()}
-          </Button>
-        {/if}
-        {#if m.isHost && m.running}
-          <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.li_redeal()}</Button>
-        {/if}
-        <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</Button>
-      </div>
+      {#if !t.archived}
+        <div class="actions">
+          <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.li_invite()}</Button>
+          {#if m.myMember}
+            <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
+              {m.myMember.active ? msg.take_break() : msg.li_play_again()}
+            </Button>
+          {/if}
+          {#if m.isHost && m.running}
+            <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.li_redeal()}</Button>
+          {/if}
+          <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</Button>
+        </div>
+      {/if}
     </section>
   </section>
 
@@ -306,6 +347,10 @@
     font-size: 0.875rem;
     color: var(--c-muted);
   }
+  .title .archived {
+    font-weight: 700;
+    color: var(--c-ink);
+  }
   .totals {
     display: grid;
     grid-auto-flow: column;
@@ -321,6 +366,7 @@
     --disc-ink-edge: var(--c-white);
   }
   .totals li {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -340,6 +386,42 @@
     font-size: var(--fs-label);
     font-weight: 600;
     color: var(--c-on-cobalt-2);
+  }
+  /* the whole standing is the link to the player card */
+  .tot {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+  }
+  .aw {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: var(--tap);
+    padding: 0 14px;
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 22px;
+    background: var(--c-white);
+    color: var(--c-ink);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .aw .line {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aw .go {
+    flex: none;
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+  .desk-only {
+    display: none;
   }
   .filters {
     display: flex;
@@ -576,6 +658,38 @@
   }
   /* desktop: one white tile per player instead of the cobalt bar */
   @media (min-width: 1024px) {
+    .desk-only {
+      display: inline;
+    }
+    .aw {
+      height: auto;
+      padding: 10px 12px 10px 18px;
+      border: 0;
+      border-radius: 18px;
+      background: var(--c-cobalt);
+      color: var(--c-white);
+    }
+    .aw .k {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--c-on-cobalt-2);
+    }
+    .aw .line {
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .aw .go {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: var(--c-white);
+      color: var(--c-ink);
+      font-size: var(--fs-sm);
+    }
     .totals {
       grid-auto-flow: row;
       grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
@@ -609,7 +723,6 @@
     }
     .totals span {
       grid-area: name;
-      white-space: normal;
       font-size: var(--fs-xs);
       color: var(--c-text-2);
     }

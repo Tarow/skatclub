@@ -14,6 +14,8 @@ export interface TableSettings {
   bock: boolean;
   bockTriggers: BockTriggers;
   scoringMode: ScoringModeId;
+  /** most members the table takes; tables from before the limit have none */
+  seats?: number;
 }
 
 export const DEFAULT_SETTINGS: TableSettings = {
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS: TableSettings = {
   bock: true,
   bockTriggers: { sixtySixty: true, kontraLost: false, value100: false },
   scoringMode: 'lossesOnly',
+  seats: 4,
 };
 
 /** Member indices for one hand: players[0..2] = Vorhand, Mittelhand, Hinterhand. */
@@ -56,7 +59,7 @@ export interface ScoringMode {
 
 export const lossesOnly: ScoringMode = {
   id: 'lossesOnly',
-  name: 'Nur Verluste',
+  name: 'Verlustpunkte',
   score(r) {
     if (r.kind === 'game') return r.won ? [] : [{ seat: r.declarer, delta: -2 * r.finalValue }];
     if (r.kind === 'ramsch') return r.losers.map((seat) => ({ seat, delta: -r.loss }));

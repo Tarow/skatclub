@@ -1,0 +1,241 @@
+<script lang="ts" generics="P extends string">
+  import { fade, fly } from 'svelte/transition';
+  import { motion } from '../../lib/cardMotion';
+  import { socket } from '../../lib/socket.svelte';
+  import { m as msg } from '../../paraglide/messages.js';
+  import Button from '../Button.svelte';
+  import Dialog from '../Dialog.svelte';
+  import Disc from '../Disc.svelte';
+  import ArchiveDialog from './ArchiveDialog.svelte';
+  import QuickSettings from '../QuickSettings.svelte';
+  import ListeCard from './ListeCard.svelte';
+  import type { TableModel } from './model';
+  import PhaseSteps from './PhaseSteps.svelte';
+
+  let {
+    m,
+    open = $bindable(false),
+    meta,
+    phases,
+    now,
+    label,
+    onLastTrick,
+  }: {
+    m: TableModel;
+    open?: boolean;
+    meta: string;
+    phases: readonly P[];
+    now: P | undefined;
+    label: (p: P) => string;
+    onLastTrick: () => void;
+  } = $props();
+
+  const t = $derived(m.t);
+  const h = $derived(m.h);
+  let leaveOpen = $state(false);
+  let archiveOpen = $state(false);
+</script>
+
+<svelte:window onkeydown={(e) => open && e.key === 'Escape' && (open = false)} />
+
+{#if open}
+  <button
+    class="scrim"
+    aria-label={msg.close()}
+    tabindex="-1"
+    onclick={() => (open = false)}
+    transition:fade={{ duration: motion(160) }}></button>
+  <div
+    class="sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-label={msg.tm_label()}
+    transition:fly={{ y: 40, duration: motion(220) }}
+    {@attach (el) => el.querySelector<HTMLElement>('a, button')?.focus()}>
+    <span class="grip" aria-hidden="true"></span>
+    <div class="title">
+      <div>
+        <strong>{t.name}</strong>
+        <span>{meta}</span>
+      </div>
+      {#if h}<PhaseSteps {phases} {now} {label} mini />{/if}
+    </div>
+
+    <ListeCard {m} />
+
+    <div class="panel list">
+      {#if h?.lastTrick}
+        <button class="item" onclick={() => ((open = false), onLastTrick())}>
+          <span>{msg.table_last_trick()}</span>
+          <small>{m.seatName(h.lastTrick.winner)} +{h.lastTrick.points} ›</small>
+        </button>
+      {/if}
+      <a class="item" href="#/table/{t.id}/auswertung">
+        <span>{msg.tm_auswertung()}</span><small aria-hidden="true">›</small>
+      </a>
+      {#if h && h.phase !== 'bidding'}
+        <div class="item">
+          <span>{msg.tm_this_game()}</span>
+          <small>
+            {msg.table_bid_at({ bid: h.bid })} · {h.kontra === null
+              ? msg.table_no_kontra()
+              : h.re
+                ? 'Kontra · Re'
+                : 'Kontra'}
+          </small>
+        </div>
+      {/if}
+    </div>
+
+    <span class="kicker">{msg.menu_for_you()}</span>
+    <div class="panel list">
+      <QuickSettings items={['deck', 'sound']} />
+      <a class="item" href="#/settings">
+        <span class="me"><Disc name={m.me.displayName} tone="you" size={30} />{msg.tm_all_settings()}</span>
+        <small aria-hidden="true">›</small>
+      </a>
+    </div>
+
+    {#if m.isHost && !m.running}
+      <button class="leave" onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>
+    {/if}
+    <button class="leave" onclick={() => (leaveOpen = true)}>{msg.tm_leave()}</button>
+  </div>
+{/if}
+
+<ArchiveDialog bind:open={archiveOpen} onDone={() => (open = false)} />
+
+<Dialog bind:open={leaveOpen} title={msg.tm_leave_title()}>
+  <p class="note">{msg.tm_leave_note()}</p>
+  {#snippet footer()}
+    <Button onclick={() => (leaveOpen = false)}>{msg.cancel()}</Button>
+    <Button
+      variant="primary"
+      onclick={() => {
+        leaveOpen = false;
+        open = false;
+        socket.send({ type: 'leave' });
+      }}>
+      {msg.leave_table()}
+    </Button>
+  {/snippet}
+</Dialog>
+
+<style>
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    border: 0;
+    background: var(--c-scrim);
+  }
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-modal);
+    max-height: 92dvh;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--c-cream);
+    color: var(--c-ink);
+  }
+  .sheet :global(:focus-visible) {
+    outline-color: var(--c-cobalt);
+  }
+  .grip {
+    width: 44px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: var(--c-line-soft);
+  }
+  .title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px;
+  }
+  .title > div {
+    min-width: 0;
+  }
+  .title strong,
+  .title span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .title strong {
+    font-size: var(--fs-xl);
+    font-weight: 900;
+  }
+  .title > div > span {
+    font-size: var(--fs-sm);
+    color: var(--c-muted);
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-ink);
+    font: inherit;
+    font-size: var(--fs-md);
+    font-weight: 800;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .list > :global(* + *) {
+    border-top: 1.5px solid var(--c-line);
+  }
+  .item small {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-muted);
+  }
+  .me {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .note {
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--c-muted);
+  }
+  .leave {
+    height: var(--tap);
+    border: var(--bw) solid var(--c-ink);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--c-ink);
+    font-size: var(--fs-md);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .kicker {
+    padding: 0 4px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+</style>

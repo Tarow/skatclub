@@ -42,7 +42,14 @@ export interface TableView {
   waitingFor: number[];
   /** epoch ms when the running hand is re-dealt without the offline players, null if it will just wait */
   redealAt: number | null;
+  /** word code to join the table, e.g. "K7 · PIK · 42" */
+  inviteCode: string;
+  /** set once the table is archived; it is read-only from then on */
+  archived: { at: number; reason: ArchiveReason } | null;
 }
+
+/** closed by the host between games, or after every member was gone for a while */
+export type ArchiveReason = 'manual' | 'auto';
 
 export interface TableSummary {
   id: number;
@@ -65,6 +72,7 @@ export type ClientMessage =
   | { type: 'start' }
   | { type: 'nextHand' }
   | { type: 'abort' }
+  | { type: 'archive' }
   | { type: 'setActive'; active: boolean }
   | { type: 'action'; action: Action };
 

@@ -45,13 +45,15 @@ interface UserRow {
   oidc_linked: number;
   oidc_email: string | null;
   last_login_at: number | null;
+  hands_played: number;
   locale: LocaleId | null;
   created_at: string;
 }
 
 const USER_SQL = `SELECT u.*,
     EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = 'credential') AS has_password,
-    EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = '${OIDC_PROVIDER}') AS oidc_linked
+    EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = '${OIDC_PROVIDER}') AS oidc_linked,
+    (SELECT COUNT(*) FROM hand_players hp WHERE hp.user_id = u.id AND hp.seat IS NOT NULL) AS hands_played
   FROM users u WHERE u.deleted_at IS NULL`;
 
 export function registerUserRoutes(app: App, ctx: Ctx) {
@@ -75,6 +77,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     passwordChangedAt: r.password_changed_at,
     oidc: { linked: !!r.oidc_linked, email: r.oidc_linked ? r.oidc_email : null },
     lastLoginAt: r.last_login_at,
+    handsPlayed: r.hands_played,
     locale: r.locale,
     createdAt: Date.parse(r.created_at),
   });
