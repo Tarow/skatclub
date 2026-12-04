@@ -115,6 +115,9 @@
       : '',
   );
   let menuOpen = $state(false);
+  const lastTrickLine = $derived(
+    h?.lastTrick && m ? msg.table_last_trick_of({ n: m.lastTrickNo, name: m.seatName(h.lastTrick.winner) }) : '',
+  );
 </script>
 
 {#snippet trickCards()}
@@ -157,7 +160,7 @@
         </div>
       </div>
       <span class="steps"><PhaseSteps {phases} now={stepNow} label={phaseLabel} /></span>
-      <span class="menu-desk"><ProfileMenu {me} quick onLogout={logout} /></span>
+      <span class="menu-desk"><ProfileMenu {me} onLogout={logout} /></span>
       <button class="menu-phone" aria-label={msg.tm_label()} aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
@@ -209,10 +212,10 @@
           <div class="me-chip" class:turn={m.myTurn}>
             <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
             <span>
-              {#if m.myTurn}{msg.table_me_turn({
+              {#if h.phase === 'playing' || h.phase === 'done'}{m.myTurn
+                  ? msg.act_your_turn()
+                  : msg.seat_you()}{:else if m.myTurn}{msg.table_me_turn({
                   role: m.roleOf(m.you),
-                })}{:else if h.phase === 'playing'}{msg.table_me_tricks({
-                  n: h.tricksWon[m.you] ?? 0,
                 })}{:else}{msg.table_me_role({ role: m.roleOf(m.you) })}{/if}
             </span>
           </div>
@@ -240,7 +243,7 @@
       {#if h.phase === 'playing' && h.lastTrick}
         <div class="panel last-card">
           <div class="row">
-            <strong>{msg.table_last_trick()}</strong><span>{m.seatName(h.lastTrick.winner)} +{h.lastTrick.points}</span>
+            <strong>{msg.table_last_trick()}</strong><span>{lastTrickLine}</span>
           </div>
           {@render trickCards()}
         </div>
@@ -252,7 +255,9 @@
       <div class="hand-bar">
         <div class="hand-label">
           <strong>{msg.table_your_hand()}</strong>
-          <span>{h.phase === 'bidding' ? msg.table_skat_hidden() : msg.table_cards_count({ n: h.hand.length })}</span>
+          {#if h.phase !== 'playing'}
+            <span>{h.phase === 'bidding' ? msg.table_skat_hidden() : msg.table_cards_count({ n: h.hand.length })}</span>
+          {/if}
         </div>
         {#key t.handNo + '-' + t.dealer}
           <Hand {m} bind:discard bind:selected />
@@ -272,11 +277,7 @@
 
 <Dialog bind:open={lastOpen} title={msg.table_last_trick()}>
   {#if h?.lastTrick && m}
-    <p class="last-note">
-      {h.lastTrick.winner === m.you
-        ? msg.table_last_trick_you({ points: h.lastTrick.points })
-        : msg.table_last_trick_player({ name: m.seatName(h.lastTrick.winner), points: h.lastTrick.points })}
-    </p>
+    <p class="last-note">{lastTrickLine}</p>
     {@render trickCards()}
   {/if}
 </Dialog>
@@ -659,14 +660,10 @@
       padding: 0;
       transform: translateX(-50%);
       --out-dir: row;
-      --out-sep: inline;
       --out-pad: 4px 12px 4px 4px;
       --out-bg: var(--paper);
       --out-edge: var(--muted);
       --out-text: var(--muted);
-    }
-    .sitout :global(br) {
-      display: none;
     }
     .me-chip {
       position: absolute;

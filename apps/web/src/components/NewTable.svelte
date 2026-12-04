@@ -57,7 +57,10 @@
         { value: '4', label: '4' },
         { value: '5', label: '5' },
       ]} />
-    {#if (settings.seats ?? 4) > 3}<span class="field-hint">{m.wr_dealer_sits_out()}</span>{/if}
+    <!-- kept in the layout at 3 seats too, so switching the seat count doesn't shift the form -->
+    <span class="field-hint" class:unused={(settings.seats ?? 4) === 3} aria-hidden={(settings.seats ?? 4) === 3}>
+      {m.wr_dealer_sits_out()}
+    </span>
   </div>
 
   <div class="rules-col">
@@ -114,6 +117,9 @@
 </form>
 
 <style>
+  .unused {
+    visibility: hidden;
+  }
   .new {
     display: flex;
     flex-direction: column;

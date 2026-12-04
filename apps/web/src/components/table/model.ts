@@ -69,7 +69,8 @@ export function tableModel(t: TableView, me: Me) {
   const sittingOut = h ? t.members.filter((x) => x.active && !t.players.includes(x.userId)) : [];
   // the server counts finished hands, so a running hand is the next number
   const gameNo = t.handNo + (h && h.phase !== 'done' ? 1 : 0);
-  const trickNo = h ? Math.min(10, h.tricksWon.reduce((x, y) => x + y, 0) + 1) : 0;
+  // finished tricks, so also the number of the last trick
+  const lastTrickNo = h ? h.tricksWon.reduce((x, y) => x + y, 0) : 0;
   const contract = h?.game && h.declarer !== null ? contractName(h.game, h.announcements) : null;
   const contractLine =
     contract && h?.declarer !== null && h
@@ -94,7 +95,7 @@ export function tableModel(t: TableView, me: Me) {
     lastSay,
     roleOf,
     sittingOut,
-    trickNo,
+    lastTrickNo,
     gameNo,
     contractLine,
     isHost: t.hostId === me.id,

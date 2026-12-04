@@ -49,21 +49,12 @@
   "table_won_bidding": "Reizen gewonnen bei {bid}",
   "table_stage_label": "Spieltisch",
   "table_me_turn": "Du bist dran · {role}",
-  "table_me_tricks": [
-    {
-      "declarations": ["input n", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "Du · {n} Stich",
-        "nPlural=*": "Du · {n} Stiche"
-      }
-    }
-  ],
   "table_me_role": "Du · {role}",
   "table_the_game": "DAS SPIEL",
   "table_bock_round": "Bockrunde",
   "table_no_kontra": "kein Kontra",
   "table_last_trick": "Letzter Stich",
+  "table_last_trick_of": "Stich {n} · {name}",
   "table_games_count": [
     {
       "declarations": ["input n", "local nPlural = n: plural"],
@@ -83,21 +74,6 @@
       "match": {
         "nPlural=one": "{n} Karte",
         "nPlural=*": "{n} Karten"
-      }
-    }
-  ],
-  "table_last_trick_you": "Du hast ihn mit +{points} Augen bekommen.",
-  "table_last_trick_player": "{name} hat ihn mit +{points} Augen bekommen.",
-  "act_you_lead": "Du spielst aus",
-  "act_free": "frei · nicht bedienbar",
-  "act_trump": "Trumpf",
-  "act_follow": [
-    {
-      "declarations": ["input n", "input what", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "{what} bedienen · {n} Karte",
-        "nPlural=*": "{what} bedienen · {n} Karten"
       }
     }
   ],
@@ -139,41 +115,27 @@
   "act_announcements": "Ansagen",
   "act_declare": "{game} ansagen",
   "act_your_turn": "Du bist dran",
-  "act_trick_short": "Stich {n} / 10",
   "act_play_card": "{card} spielen",
   "act_choose_card": "Karte wählen",
   "seat_says_kontra": "sagt Kontra",
   "seat_says_re": "sagt Re",
   "seat_offline": "offline",
-  "seat_tricks": [
-    {
-      "declarations": ["input n", "input role", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "{role} · {n} Stich",
-        "nPlural=*": "{role} · {n} Stiche"
-      }
-    }
-  ],
   "seat_to_act": "{role} · ist dran",
   "seat_waiting": "{role} · wartet",
   "seat_passed": "{position} · passt",
   "seat_label": "{name}, {line}",
   "seat_label_turn": "{name}, {line}, am Zug",
   "seat_open_cards": "Offene Karten von {name}",
-  "center_discarded": "Gedrückt · {points} Augen für dich",
+  "center_discarded": "Gedrückt · {points} Augen",
   "center_deciding": "{name} entscheidet",
   "center_says": "{name} sagt",
   "center_you_listen": "du hörst",
   "center_listens": "{name} hört",
   "trick_label": "Stich",
-  "trick_you_take": "Du stichst · +{points} Augen",
-  "trick_player_takes": "{name} sticht · +{points} Augen",
+  "trick_you_take": "Du stichst",
+  "trick_player_takes": "{name} sticht",
   "hand_label": "Deine Karten",
   "sitout_deals": "{name} gibt",
-  "sitout_you_deal": "Du gibst",
-  "sitout_out": "setzt aus",
-  "sitout_you_out": "setzt aus",
   "res_passed": "Eingepasst",
   "res_you_win": "Du gewinnst",
   "res_you_lose": "Du verlierst",
@@ -287,7 +249,7 @@
   "tm_label": "Tischmenü",
   "tm_auswertung": "Auswertung dieses Tischs",
   "tm_this_game": "Dieses Spiel",
-  "tm_all_settings": "Alle Einstellungen & Konto",
+  "tm_all_settings": "Einstellungen & Konto",
   "tm_leave": "Tisch verlassen …",
   "tm_leave_title": "Tisch verlassen?",
   "tm_back": "Zurück zu den Tischen",

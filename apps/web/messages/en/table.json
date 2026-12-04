@@ -49,21 +49,12 @@
   "table_won_bidding": "Won the bidding at {bid}",
   "table_stage_label": "Game table",
   "table_me_turn": "Your turn · {role}",
-  "table_me_tricks": [
-    {
-      "declarations": ["input n", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "You · {n} trick",
-        "nPlural=*": "You · {n} tricks"
-      }
-    }
-  ],
   "table_me_role": "You · {role}",
   "table_the_game": "THE GAME",
   "table_bock_round": "Bock round",
   "table_no_kontra": "no Kontra",
   "table_last_trick": "Last trick",
+  "table_last_trick_of": "Trick {n} · {name}",
   "table_games_count": [
     {
       "declarations": ["input n", "local nPlural = n: plural"],
@@ -83,21 +74,6 @@
       "match": {
         "nPlural=one": "{n} card",
         "nPlural=*": "{n} cards"
-      }
-    }
-  ],
-  "table_last_trick_you": "You took it with +{points} card points.",
-  "table_last_trick_player": "{name} took it with +{points} card points.",
-  "act_you_lead": "You lead",
-  "act_free": "free · can't follow",
-  "act_trump": "trump",
-  "act_follow": [
-    {
-      "declarations": ["input n", "input what", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "follow {what} · {n} card",
-        "nPlural=*": "follow {what} · {n} cards"
       }
     }
   ],
@@ -139,41 +115,27 @@
   "act_announcements": "announcements",
   "act_declare": "Declare {game}",
   "act_your_turn": "Your turn",
-  "act_trick_short": "Trick {n} / 10",
   "act_play_card": "Play {card}",
   "act_choose_card": "Choose a card",
   "seat_says_kontra": "says Kontra",
   "seat_says_re": "says Re",
   "seat_offline": "offline",
-  "seat_tricks": [
-    {
-      "declarations": ["input n", "input role", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "{role} · {n} trick",
-        "nPlural=*": "{role} · {n} tricks"
-      }
-    }
-  ],
   "seat_to_act": "{role} · to play",
   "seat_waiting": "{role} · waiting",
   "seat_passed": "{position} · passes",
   "seat_label": "{name}, {line}",
   "seat_label_turn": "{name}, {line}, to move",
   "seat_open_cards": "{name}'s open cards",
-  "center_discarded": "Discarded · {points} card points for you",
+  "center_discarded": "Discarded · {points} card points",
   "center_deciding": "{name} decides",
   "center_says": "{name} bids",
   "center_you_listen": "you listen",
   "center_listens": "{name} listens",
   "trick_label": "Trick",
-  "trick_you_take": "You take it · +{points} card points",
-  "trick_player_takes": "{name} takes it · +{points} card points",
+  "trick_you_take": "You take it",
+  "trick_player_takes": "{name} takes it",
   "hand_label": "Your cards",
   "sitout_deals": "{name} deals",
-  "sitout_you_deal": "You deal",
-  "sitout_out": "sits out",
-  "sitout_you_out": "sit out",
   "res_passed": "Thrown in",
   "res_you_win": "You win",
   "res_you_lose": "You lose",
@@ -287,7 +249,7 @@
   "tm_label": "Table menu",
   "tm_auswertung": "This table’s analysis",
   "tm_this_game": "This game",
-  "tm_all_settings": "All settings & account",
+  "tm_all_settings": "Settings & account",
   "tm_leave": "Leave table …",
   "tm_leave_title": "Leave the table?",
   "tm_back": "Back to the tables",

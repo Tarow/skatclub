@@ -13,29 +13,33 @@
   const turn = $derived(h.toAct === seat && h.phase !== 'done');
   const say = $derived(m.lastSay(seat));
   const open = $derived(h.ouvert && h.declarer === seat ? sortHand(h.ouvert, h.game ?? undefined) : null);
-  const tricks = $derived(h.tricksWon[seat]);
   const kontra = $derived(
     h.kontra === seat ? msg.seat_says_kontra() : h.re && h.declarer === seat ? msg.seat_says_re() : null,
   );
   const role = $derived(m.roleOf(seat));
   const passed = $derived(say === msg.bid_passes());
+  const offline = $derived(m.offline(seat));
+  const playing = $derived(h.phase === 'playing' || h.phase === 'done');
   const line = $derived.by(() => {
-    if (m.offline(seat)) return msg.seat_offline();
-    if (h.phase === 'playing' || h.phase === 'done') return msg.seat_tricks({ role, n: tricks ?? 0 });
+    if (offline) return msg.seat_offline();
+    if (playing) return role;
     if (turn) return msg.seat_to_act({ role });
     return msg.seat_waiting({ role });
   });
 </script>
 
 <div class="seat" role="group" aria-label={turn ? msg.seat_label_turn({ name, line }) : msg.seat_label({ name, line })}>
-  <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} offline={m.offline(seat)} />
+  <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} {offline} />
   <span class="name">{name}</span>
   {#if kontra}
     <span class="chip seat2 kontra">{kontra}</span>
   {:else if say && !passed}
     {#key say}<span class="say">{say}</span>{/key}
-  {:else}
-    <span class="line">{passed ? msg.seat_passed({ position: position(seat) }) : line}</span>
+  {:else if offline || !playing}
+    <!-- the role line is desktop-only; the phone seat shows the name alone -->
+    <span class="line" class:keep={offline}>
+      {passed ? msg.seat_passed({ position: position(seat) }) : line}
+    </span>
   {/if}
   {#if open}
     <div class="open" aria-label={msg.seat_open_cards({ name })}>
@@ -88,6 +92,11 @@
     color: var(--seat-line, var(--tableMuted));
     font-size: var(--fs-xs);
     text-align: center;
+  }
+  @media (max-width: 1023px) {
+    .line:not(.keep) {
+      display: none;
+    }
   }
   .open {
     display: flex;

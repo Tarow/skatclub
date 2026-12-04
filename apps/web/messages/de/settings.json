@@ -2,7 +2,6 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "set_title": "Einstellungen",
   "set_deck": "Kartenblatt",
-  "set_device_only": "nur auf diesem Gerät",
   "set_deck_french": "Französisch",
   "set_deck_german": "Deutsch",
   "set_blurb_french": "Turnierbild, 4 Farben",

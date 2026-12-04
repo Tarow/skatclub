@@ -50,11 +50,11 @@
           : null;
 </script>
 
-<div class="room on-table">
-  <TopBar me={m.me} tone="table" />
+<div class="room">
+  <TopBar me={m.me} />
   <div class="body">
     <div class="top">
-      <Button variant="light" size="sm" onclick={() => (location.hash = '#/')}>{msg.nav_back_tables()}</Button>
+      <Button size="sm" onclick={() => (location.hash = '#/')}>{msg.nav_back_tables()}</Button>
       <span>{msg.wr_title()}</span>
     </div>
     <div class="title">
@@ -62,7 +62,7 @@
       <p>{msg.lobby_present_of({ n: t.members.length, min: capacity })}</p>
     </div>
 
-    <div class="code">
+    <div class="code on-table">
       <div>
         <span>{msg.lobby_code()}</span>
         <strong>{t.inviteCode}</strong>
@@ -100,7 +100,7 @@
       </ul>
     {/if}
 
-    <div class="sheet">
+    <div class="bar">
       {#if note}<p>{note}</p>{/if}
       <div class="row" class:single={!m.isHost}>
         {#if m.myMember}
@@ -129,8 +129,8 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: var(--table);
-    color: var(--onTable);
+    background: var(--paper);
+    color: var(--ink);
   }
   .body {
     flex: 1;
@@ -148,7 +148,7 @@
   .top > span {
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--tableMuted);
+    color: var(--muted);
   }
   .title {
     padding: 14px 18px 0;
@@ -163,7 +163,7 @@
   .title p {
     margin-top: 6px;
     font-size: 0.875rem;
-    color: var(--tableMuted);
+    color: var(--muted);
   }
   .code {
     display: flex;
@@ -173,7 +173,8 @@
     margin: 16px 16px 0;
     padding: 14px 16px;
     border-radius: var(--r-card);
-    background: var(--felt);
+    background: var(--table);
+    color: var(--onTable);
   }
   .code div > span {
     display: block;
@@ -216,8 +217,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 14px;
+    padding: 8px 12px;
     border-radius: calc(22px * var(--radius-scale));
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
     background: var(--surface);
     color: var(--ink);
   }
@@ -247,15 +250,17 @@
   }
   .members li.free {
     background: transparent;
-    border: var(--bw) dashed var(--tableDash);
-    color: var(--tableMuted);
+    padding: 10px 14px;
+    border: var(--bw) dashed var(--disabled);
+    box-shadow: none;
+    color: var(--muted);
     font-size: var(--fs-md);
     font-weight: 700;
   }
   .ph {
     width: 44px;
     height: 44px;
-    border: var(--bw) dashed var(--tableDash);
+    border: var(--bw) dashed var(--disabled);
     border-radius: 50%;
   }
   .rules {
@@ -276,29 +281,24 @@
   }
   .rules li {
     padding: 4px 10px;
-    border: var(--bw-thin) solid var(--onTable);
+    border: var(--bw-thin) solid var(--line);
     border-radius: var(--r-chip);
     font-size: var(--fs-sm);
     font-weight: 700;
   }
-  .sheet {
+  .bar {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin-top: auto;
-    padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px);
-    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    background: var(--paper);
-    color: var(--ink);
+    padding: 10px 16px calc(env(safe-area-inset-bottom) + 8px);
+    border-top: var(--bw-hair) solid var(--divider);
   }
-  .sheet p {
+  .bar p {
     text-align: center;
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--muted);
-  }
-  .sheet :global(:focus-visible) {
-    outline-color: var(--focus);
   }
   .row {
     display: grid;
@@ -329,7 +329,7 @@
         'title code'
         'members code'
         'rules code'
-        '. sheet';
+        '. bar';
       column-gap: 36px;
       width: 100%;
       max-width: 80rem;
@@ -386,8 +386,11 @@
     }
     .members li {
       gap: 14px;
-      padding: 16px 18px;
+      padding: 14px 16px;
       border-radius: var(--r-card);
+    }
+    .members li.free {
+      padding: 16px 18px;
     }
     /* Disc sets its size inline, so the larger desktop disc needs !important */
     .members :global(.disc) {
@@ -411,12 +414,12 @@
       margin: 0;
       padding: 18px 0 0;
     }
-    .sheet {
-      grid-area: sheet;
+    .bar {
+      grid-area: bar;
       align-self: end;
       margin: 0;
-      padding: 20px;
-      border-radius: var(--r-card);
+      padding: 0;
+      border: 0;
     }
   }
 </style>

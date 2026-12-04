@@ -2,7 +2,6 @@
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "set_title": "Settings",
   "set_deck": "Deck",
-  "set_device_only": "this device only",
   "set_deck_french": "French",
   "set_deck_german": "German",
   "set_blurb_french": "Tournament pattern, 4 colours",

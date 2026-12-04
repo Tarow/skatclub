@@ -7,7 +7,8 @@
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
-  import QuickSettings from '../QuickSettings.svelte';
+  import { logout } from '../../lib/session';
+  import ProfileMenu from '../ProfileMenu.svelte';
   import ListeCard from './ListeCard.svelte';
   import type { TableModel } from './model';
   import PhaseSteps from './PhaseSteps.svelte';
@@ -34,6 +35,7 @@
   const h = $derived(m.h);
   let leaveOpen = $state(false);
   let archiveOpen = $state(false);
+  let profileOpen = $state(false);
 </script>
 
 <svelte:window onkeydown={(e) => open && e.key === 'Escape' && (open = false)} />
@@ -67,7 +69,7 @@
       {#if h?.lastTrick}
         <button class="item" onclick={() => ((open = false), onLastTrick())}>
           <span>{msg.table_last_trick()}</span>
-          <small>{m.seatName(h.lastTrick.winner)} +{h.lastTrick.points} ›</small>
+          <small>{msg.table_last_trick_of({ n: m.lastTrickNo, name: m.seatName(h.lastTrick.winner) })} ›</small>
         </button>
       {/if}
       <a class="item" href="#/table/{t.id}/auswertung">
@@ -87,13 +89,11 @@
       {/if}
     </div>
 
-    <span class="kicker">{msg.menu_for_you()}</span>
     <div class="panel list">
-      <QuickSettings items={['deck', 'sound']} />
-      <a class="item" href="#/settings">
+      <button class="item" onclick={() => ((open = false), (profileOpen = true))}>
         <span class="me"><Disc name={m.me.displayName} tone="you" size={30} />{msg.tm_all_settings()}</span>
         <small aria-hidden="true">›</small>
-      </a>
+      </button>
     </div>
 
     {#if m.isHost && !m.running}
@@ -102,6 +102,8 @@
     <button class="leave" onclick={() => (leaveOpen = true)}>{msg.tm_leave()}</button>
   </div>
 {/if}
+
+<ProfileMenu me={m.me} trigger={false} sheet bind:open={profileOpen} onLogout={logout} />
 
 <ArchiveDialog bind:open={archiveOpen} onDone={() => (open = false)} />
 
@@ -231,13 +233,5 @@
     font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
-  }
-  .kicker {
-    padding: 0 4px;
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
   }
 </style>

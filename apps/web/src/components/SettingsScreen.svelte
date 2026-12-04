@@ -44,7 +44,6 @@
   <div class="group {where}">
     <div class="legend-row">
       <strong class="legend">{m.set_theme()}</strong>
-      <span>{m.set_device_only()}</span>
     </div>
     <div class="themes" role="group" aria-label={m.set_theme()}>
       {#each THEMES as id (id)}
@@ -72,7 +71,6 @@
     <fieldset class="group">
       <div class="legend-row">
         <legend>{m.set_deck()}</legend>
-        <span>{m.set_device_only()}</span>
       </div>
       <div class="decks">
         {#each Object.values(DECKS) as d (d.id)}
@@ -209,11 +207,6 @@
     font-size: var(--fs-xl);
     font-weight: 900;
     font-family: var(--font-display);
-  }
-  .legend-row span {
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--muted);
   }
   .decks {
     display: grid;

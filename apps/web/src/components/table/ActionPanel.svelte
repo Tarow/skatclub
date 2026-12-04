@@ -3,7 +3,6 @@
     BASE_VALUE,
     BID_VALUES,
     type Card,
-    effectiveSuit,
     GRAND_BASE,
     type GameType,
     matadors,
@@ -86,13 +85,6 @@
     });
   }
 
-  const followHint = $derived.by(() => {
-    if (!h.trick.length || !h.game) return msg.act_you_lead();
-    if (h.legal.length === h.hand.length) return msg.act_free();
-    const lead = effectiveSuit(h.trick[0]!.card, h.game);
-    const what = lead === 'T' ? msg.act_trump() : settings.deck.suits[lead].name;
-    return msg.act_follow({ what, n: h.legal.length });
-  });
   const history = $derived(
     h.bidLog
       .slice(-3)
@@ -267,11 +259,7 @@
       </Button>
     {/if}
   {:else if h.phase === 'playing'}
-    {@render head(
-      m.myTurn ? msg.act_your_turn() : actor,
-      m.myTurn,
-      m.myTurn ? followHint : msg.act_trick_short({ n: m.trickNo }),
-    )}
+    {@render head(m.myTurn ? msg.act_your_turn() : actor, m.myTurn)}
     <div class="row" class:single={!m.myTurn && !h.canKontra}>
       {#if h.canKontra}
         <Button size="lg" onclick={() => socket.act({ type: 'kontra' })}>Kontra</Button>

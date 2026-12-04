@@ -58,8 +58,8 @@
   {#if collecting && h.lastTrick}
     <span class="took">
       {h.lastTrick.winner === m.you
-        ? msg.trick_you_take({ points: h.lastTrick.points })
-        : msg.trick_player_takes({ name: m.seatName(h.lastTrick.winner), points: h.lastTrick.points })}
+        ? msg.trick_you_take()
+        : msg.trick_player_takes({ name: m.seatName(h.lastTrick.winner) })}
     </span>
   {/if}
 </div>
