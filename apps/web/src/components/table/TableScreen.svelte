@@ -230,9 +230,7 @@
             <div class="chips">
               <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
               {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
-              <span class="chip" class:seat2={m.kontraText !== null}>
-                {m.kontraText ?? msg.table_no_kontra()}
-              </span>
+              {#if m.kontraText}<span class="chip seat2">{m.kontraText}</span>{/if}
             </div>
           </div>
         {/if}

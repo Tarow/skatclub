@@ -78,7 +78,7 @@
       {#if h && h.phase !== 'bidding'}
         <div class="item">
           <span>{msg.tm_this_game()}</span>
-          <small>{msg.table_bid_at({ bid: h.bid })} · {m.kontraText ?? msg.table_no_kontra()}</small>
+          <small>{[msg.table_bid_at({ bid: h.bid }), m.kontraText].filter(Boolean).join(' · ')}</small>
         </div>
       {/if}
     </div>

@@ -52,7 +52,6 @@
   "table_me_role": "You · {role}",
   "table_the_game": "THE GAME",
   "table_bock_round": "Bock round",
-  "table_no_kontra": "no Kontra",
   "table_last_trick": "Last trick",
   "table_last_trick_of": "Trick {n} · {name}",
   "table_games_count": [
@@ -282,5 +281,11 @@
   ],
   "wr_copy_code": "Copy code",
   "wr_code_copied": "Code copied",
-  "wr_share_link": "Share link"
+  "wr_share_link": "Share link",
+  "kontra_say": "Say Kontra",
+  "kontra_say_label": "Say Kontra, doubles the game value",
+  "card_playable": "{card}, playable",
+  "card_not_playable": "{card}, not playable",
+  "live_kontra": "{name} says Kontra",
+  "live_trick": "Trick to {name}"
 }

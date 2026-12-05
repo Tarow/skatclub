@@ -14,8 +14,11 @@
     playable = false,
     selected = false,
     off = false,
+    picking = false,
+    ariaLabel,
     deck: deckOverride,
     onclick,
+    onkeydown,
   }: {
     card?: Card | null;
     size?: Size;
@@ -23,9 +26,14 @@
     selected?: boolean;
     /** blocked: not playable right now, but the index stays readable */
     off?: boolean;
+    /** under the finger while sliding along the hand */
+    picking?: boolean;
+    /** accessible name instead of the card name */
+    ariaLabel?: string;
     /** render in a specific deck instead of the user setting */
     deck?: DeckId;
     onclick?: () => void;
+    onkeydown?: (e: KeyboardEvent) => void;
   } = $props();
 
   // pip centres (x, y in % of the pip area), like a printed deck
@@ -141,16 +149,19 @@
 {:else if onclick}
   <button
     type="button"
+    role="option"
     class="card face {size}"
     class:playable
     class:selected
     class:off
+    class:picking
     style="--suit:{deck.suits[suit!].color}"
-    aria-label={name}
-    aria-pressed={selected}
-    aria-disabled={off}
+    aria-label={ariaLabel ?? name}
+    aria-selected={selected}
+    aria-disabled={off || undefined}
     data-card={card}
-    {onclick}>
+    {onclick}
+    {onkeydown}>
     {@render face()}
   </button>
 {:else}
@@ -170,6 +181,8 @@
     --w: var(--card-w-md);
     container-type: inline-size;
     position: relative;
+    /* keeps the indices' z-index inside the card, or they paint over the overlapping neighbour */
+    isolation: isolate;
     display: block;
     flex: none;
     width: var(--w);
@@ -186,7 +199,8 @@
     -webkit-tap-highlight-color: transparent;
     transition:
       transform var(--dur-lift) var(--ease-out),
-      filter var(--dur-lift);
+      filter var(--dur-lift),
+      opacity var(--dur-lift);
   }
   /* the frame lives on an inner element, so its cqw units measure this card rather than an ancestor */
   .surface {
@@ -298,27 +312,40 @@
   button.face {
     cursor: pointer;
   }
-  .playable .surface,
+  /* playable: thin --you ring, no lift */
+  .playable .surface {
+    box-shadow:
+      0 max(2px, 3.5cqw) 0 var(--card-ink),
+      0 0 0 max(2px, 2.5cqw) var(--you);
+  }
+  /* selected: lifted above its neighbours, --you ring inside an outline in the container's focus colour */
+  .selected {
+    z-index: 3;
+    transform: translateY(-24%);
+  }
   .selected .surface {
     box-shadow:
       0 max(2px, 3.5cqw) 0 var(--card-ink),
-      0 0 0 max(2px, 3.5cqw) var(--you);
+      0 0 0 max(2px, 3.5cqw) var(--you),
+      0 0 0 max(4px, 7cqw) var(--card-focus, var(--ink));
   }
-  .playable {
-    transform: translateY(-7%);
+  .picking {
+    z-index: 4;
+    transform: scale(1.08);
+    transition-duration: 100ms;
   }
-  .selected {
-    transform: translateY(-20%);
+  .selected.picking {
+    transform: translateY(-24%) scale(1.08);
   }
+  /* faded but readable: no grey layer over the index */
   .off {
-    transform: translateY(4%);
-    filter: grayscale(0.75) brightness(0.74);
+    opacity: 0.5;
+    filter: grayscale(0.6);
   }
   button.off {
     cursor: default;
   }
   /* keeps the hit area where the card was, so a lifted card does not slip away from the pointer */
-  .playable::before,
   .selected::before {
     content: '';
     position: absolute;

@@ -52,7 +52,6 @@
   "table_me_role": "Du · {role}",
   "table_the_game": "DAS SPIEL",
   "table_bock_round": "Bockrunde",
-  "table_no_kontra": "kein Kontra",
   "table_last_trick": "Letzter Stich",
   "table_last_trick_of": "Stich {n} · {name}",
   "table_games_count": [
@@ -282,5 +281,11 @@
   ],
   "wr_copy_code": "Code kopieren",
   "wr_code_copied": "Code kopiert",
-  "wr_share_link": "Link teilen"
+  "wr_share_link": "Link teilen",
+  "kontra_say": "Kontra sagen",
+  "kontra_say_label": "Kontra sagen, verdoppelt den Spielwert",
+  "card_playable": "{card}, spielbar",
+  "card_not_playable": "{card}, nicht spielbar",
+  "live_kontra": "{name} sagt Kontra",
+  "live_trick": "Stich an {name}"
 }

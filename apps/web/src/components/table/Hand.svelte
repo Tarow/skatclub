@@ -5,6 +5,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
+  import { cardName } from '../../lib/deck';
   import { displayHand, settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
@@ -38,6 +39,11 @@
     if (!playing || (hints && selected && !h.legal.includes(selected))) selected = null;
   });
 
+  function select(c: Card) {
+    if (choosing) click(c);
+    else if (playing && (!hints || h.legal.includes(c))) selected = c;
+  }
+
   function click(c: Card) {
     if (choosing) {
       if (discard.includes(c)) discard = discard.filter((x) => x !== c);
@@ -49,14 +55,55 @@
       } else selected = selected === c ? null : c;
     }
   }
+
+  function label(c: Card) {
+    const name = cardName(c, settings.deck);
+    if (!hints || !playing) return name;
+    return h.legal.includes(c) ? msg.card_playable({ card: name }) : msg.card_not_playable({ card: name });
+  }
+
+  function keydown(e: KeyboardEvent) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const all = [...(e.currentTarget as HTMLElement).closest('.hand')!.querySelectorAll<HTMLElement>('[role=option]')];
+    const i = all.indexOf(e.currentTarget as HTMLElement) + (e.key === 'ArrowRight' ? 1 : -1);
+    all[Math.max(0, Math.min(all.length - 1, i))]?.focus();
+    e.preventDefault();
+  }
+
+  // phone: with ten cards only ~30px of each shows, so a finger slides along the hand and releasing picks the card under it
+  let slide: { start: Card | null; at: Card | null } | null = $state(null);
+  const cardAt = (x: number, y: number) =>
+    (document.elementFromPoint(x, y)?.closest('[data-card]') as HTMLElement | null)?.dataset.card as Card | undefined;
+  function down(e: PointerEvent) {
+    if (e.pointerType === 'mouse' || (!playing && !choosing)) return;
+    const c = cardAt(e.clientX, e.clientY) ?? null;
+    slide = { start: c, at: c };
+  }
+  function move(e: PointerEvent) {
+    if (!slide) return;
+    const c = cardAt(e.clientX, e.clientY);
+    if (c && cards.includes(c)) slide.at = c;
+  }
+  function up() {
+    // a release on the card it started on is an ordinary tap, which the click handler takes
+    if (slide?.at && slide.at !== slide.start) select(slide.at);
+    slide = null;
+  }
 </script>
 
 <div
   class="hand"
+  class:sliding={slide !== null}
   bind:clientWidth={width}
-  role="group"
+  role="listbox"
+  tabindex="-1"
   aria-label={msg.hand_label()}
-  style="--cw:{cw}px; grid-template-columns:{cols}">
+  aria-multiselectable={choosing || undefined}
+  style="--cw:{cw}px; grid-template-columns:{cols}"
+  onpointerdown={down}
+  onpointermove={move}
+  onpointerup={up}
+  onpointercancel={() => (slide = null)}>
   {#each cards as c, i (c)}
     <div
       class="slot"
@@ -67,7 +114,10 @@
         playable={hints && !choosing && playing && h.legal.includes(c) && selected !== c}
         selected={choosing ? discard.includes(c) : selected === c}
         off={hints && playing && !h.legal.includes(c)}
-        onclick={() => click(c)} />
+        picking={slide?.at === c && slide.at !== slide.start}
+        ariaLabel={label(c)}
+        onclick={() => click(c)}
+        onkeydown={keydown} />
     </div>
   {/each}
 </div>
@@ -77,7 +127,15 @@
     display: grid;
     justify-content: center;
     width: 100%;
-    padding-top: 22px;
+    /* room for a lifted card (24% of its height) */
+    padding-top: 24px;
+    touch-action: pan-y;
+  }
+  /* desktop cards are taller, so the lift needs more room */
+  @media (min-width: 1024px) {
+    .hand {
+      padding-top: 32px;
+    }
   }
   .slot :global(.card) {
     --w: var(--cw);
