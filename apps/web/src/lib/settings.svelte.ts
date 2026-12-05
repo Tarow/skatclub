@@ -1,5 +1,8 @@
+import { type Card, type GameType, sortHand } from '@skat/engine';
 import { DECKS, type DeckDef, type DeckId } from './deck';
 import { applyTheme, isTheme, type ThemeId } from './theme';
+
+export type HighCard = 'left' | 'right';
 
 const KEY = 'skatclub.settings';
 
@@ -12,6 +15,8 @@ interface Stored {
   turnSound: boolean;
   /** on: playable cards are lifted and the others dimmed */
   highlightPlayable: boolean;
+  /** left: highest card on the left; right: the sorted hand mirrored */
+  highCard: HighCard;
 }
 
 function load(): Stored {
@@ -24,6 +29,7 @@ function load(): Stored {
       doubleTap: !!s.doubleTap,
       turnSound: s.turnSound !== false,
       highlightPlayable: s.highlightPlayable !== false,
+      highCard: s.highCard === 'right' ? 'right' : 'left',
     };
   } catch {
     return {
@@ -33,6 +39,7 @@ function load(): Stored {
       doubleTap: false,
       turnSound: true,
       highlightPlayable: true,
+      highCard: 'left',
     };
   }
 }
@@ -44,6 +51,7 @@ class Settings {
   doubleTap = $state(false);
   turnSound = $state(true);
   highlightPlayable = $state(true);
+  highCard = $state<HighCard>('left');
 
   constructor() {
     const s = load();
@@ -53,6 +61,7 @@ class Settings {
     this.doubleTap = s.doubleTap;
     this.turnSound = s.turnSound;
     this.highlightPlayable = s.highlightPlayable;
+    this.highCard = s.highCard;
     this.apply();
   }
 
@@ -72,6 +81,7 @@ class Settings {
     if (patch.doubleTap !== undefined) this.doubleTap = patch.doubleTap;
     if (patch.turnSound !== undefined) this.turnSound = patch.turnSound;
     if (patch.highlightPlayable !== undefined) this.highlightPlayable = patch.highlightPlayable;
+    if (patch.highCard) this.highCard = patch.highCard;
     localStorage.setItem(
       KEY,
       JSON.stringify({
@@ -81,6 +91,7 @@ class Settings {
         doubleTap: this.doubleTap,
         turnSound: this.turnSound,
         highlightPlayable: this.highlightPlayable,
+        highCard: this.highCard,
       }),
     );
     this.apply();
@@ -93,3 +104,9 @@ class Settings {
 }
 
 export const settings = new Settings();
+
+/** The hand in display order: sorted for the game, mirrored when the highest card goes right. */
+export function displayHand(cards: readonly Card[], g?: GameType): Card[] {
+  const sorted = sortHand(cards, g);
+  return settings.highCard === 'right' ? sorted.reverse() : sorted;
+}

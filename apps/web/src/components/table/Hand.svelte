@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { type Card, sortHand } from '@skat/engine';
+  import type { Card } from '@skat/engine';
+  import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
   import { MediaQuery } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
-  import { settings } from '../../lib/settings.svelte';
+  import { displayHand, settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -18,7 +19,7 @@
   }: { m: TableModel; discard: Card[]; selected: Card | null } = $props();
 
   const h = $derived(m.h!);
-  const cards = $derived(sortHand(h.hand, h.game ?? undefined));
+  const cards = $derived(displayHand(h.hand, h.game ?? undefined));
   const choosing = $derived(m.myTurn && h.phase === 'declaring' && h.skatTaken === true);
   const playing = $derived(m.myTurn && h.phase === 'playing');
 
@@ -58,6 +59,7 @@
   {#each cards as c, i (c)}
     <div
       class="slot"
+      animate:flip={{ duration: motion(300), easing: cubicOut }}
       in:fly={{ y: 60, duration: motion(420), delay: motion(Math.min(i, 11) * 45), easing: cubicOut, opacity: 0 }}>
       <PlayingCard
         card={c}

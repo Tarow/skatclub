@@ -22,6 +22,7 @@ import {
   newHand,
   rng,
   rotation,
+  sortHand,
   toAct,
   trickWinner,
   sumPoints,
@@ -114,6 +115,55 @@ describe('trick taking', () => {
     expect(legalMoves(g, 1)).toHaveLength(10);
     g = act(g, 1, { type: 'play', card: 'C7' });
     expect(legalMoves(g, 2)).toEqual(['DJ']);
+  });
+});
+
+describe('sortHand', () => {
+  // the hand from the design's sorting board
+  const hand: Card[] = ['D7', 'S8', 'HK', 'CA', 'SA', 'CJ', 'H9', 'HJ', 'CQ', 'S10'];
+
+  it('sorts as Grand before the Ansage', () => {
+    expect(sortHand(hand)).toEqual(['CJ', 'HJ', 'CA', 'CQ', 'HK', 'H9', 'SA', 'S10', 'S8', 'D7']);
+    expect(sortHand(hand, { kind: 'grand' })).toEqual(sortHand(hand));
+  });
+
+  it('puts the trump suit after the Buben', () => {
+    expect(sortHand(hand, { kind: 'suit', trump: 'S' })).toEqual([
+      'CJ',
+      'HJ',
+      'SA',
+      'S10',
+      'S8',
+      'HK',
+      'H9',
+      'CA',
+      'CQ',
+      'D7',
+    ]);
+    expect(sortHand(hand, { kind: 'suit', trump: 'H' })).toEqual([
+      'CJ',
+      'HJ',
+      'HK',
+      'H9',
+      'CA',
+      'CQ',
+      'D7',
+      'SA',
+      'S10',
+      'S8',
+    ]);
+    expect(sortHand(['SJ', 'DJ', 'D7', 'HA', 'S7', 'C8'], { kind: 'suit', trump: 'D' })).toEqual([
+      'SJ',
+      'DJ',
+      'D7',
+      'C8',
+      'HA',
+      'S7',
+    ]);
+  });
+
+  it('sorts Buben into their suits in Null', () => {
+    expect(sortHand(hand, { kind: 'null' })).toEqual(['CA', 'CQ', 'CJ', 'HK', 'HJ', 'H9', 'SA', 'S10', 'S8', 'D7']);
   });
 });
 

@@ -1,4 +1,4 @@
-import { type Card, type Suit, rankOf, suitOf, SUITS } from './cards.ts';
+import { type Card, type Suit, rankOf, suitOf } from './cards.ts';
 
 export type GameType = { kind: 'suit'; trump: Suit } | { kind: 'grand' } | { kind: 'null' } | { kind: 'ramsch' };
 
@@ -91,11 +91,21 @@ export function matadors(cards: readonly Card[], g: GameType): number {
   return has ? n : -n;
 }
 
+// Alternating colours where possible; the trump suit sits right after the Buben.
+const SORT_SUITS: Record<Suit, Suit[]> = {
+  C: ['C', 'H', 'S', 'D'],
+  S: ['S', 'H', 'C', 'D'],
+  H: ['H', 'C', 'D', 'S'],
+  D: ['D', 'C', 'H', 'S'],
+};
+
+/** Highest card first; without a game (before the Ansage) the hand is sorted as for Grand. */
 export function sortHand(cards: readonly Card[], g?: GameType): Card[] {
   const game = g ?? { kind: 'grand' };
+  const order = SORT_SUITS[game.kind === 'suit' ? game.trump : 'C'];
   const suitIdx = (c: Card) => {
     const e = effectiveSuit(c, game);
-    return e === 'T' ? -1 : SUITS.indexOf(e);
+    return e === 'T' ? -1 : order.indexOf(e);
   };
   return [...cards].sort((a, b) => suitIdx(a) - suitIdx(b) || strength(b, game) - strength(a, game));
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { type Seat, sortHand } from '@skat/engine';
+  import type { Seat } from '@skat/engine';
+  import { displayHand } from '../../lib/settings.svelte';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import { m as msg } from '../../paraglide/messages.js';
@@ -12,7 +13,7 @@
   const name = $derived(m.nameOf(uid));
   const turn = $derived(h.toAct === seat && h.phase !== 'done');
   const say = $derived(m.lastSay(seat));
-  const open = $derived(h.ouvert && h.declarer === seat ? sortHand(h.ouvert, h.game ?? undefined) : null);
+  const open = $derived(h.ouvert && h.declarer === seat ? displayHand(h.ouvert, h.game ?? undefined) : null);
   const kontra = $derived(
     h.kontra === seat ? msg.seat_says_kontra() : h.re && h.declarer === seat ? msg.seat_says_re() : null,
   );

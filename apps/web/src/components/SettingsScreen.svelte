@@ -4,13 +4,14 @@
   import { type Locale, locale } from '../lib/i18n.svelte';
   import { DECKS, type DeckId } from '../lib/deck';
   import { finePointer } from '../lib/pointer';
-  import { settings } from '../lib/settings.svelte';
+  import { type HighCard, settings } from '../lib/settings.svelte';
   import { THEMES, type ThemeId } from '../lib/theme';
   import { toasts } from '../lib/toast.svelte';
   import { m } from '../paraglide/messages.js';
   import LanguageSwitch from './LanguageSwitch.svelte';
   import PageHead from './PageHead.svelte';
   import PlayingCard from './PlayingCard.svelte';
+  import Segmented from './Segmented.svelte';
 
   const preview: Card[] = ['CJ', 'HA', 'D10'];
   const blurb: Record<DeckId, () => string> = { french: m.set_blurb_french, german: m.set_blurb_german };
@@ -104,6 +105,19 @@
       <section class="group" aria-labelledby="s-play">
         <h2 id="s-play">{m.set_play()}</h2>
         <div class="panel list">
+          <div class="opt">
+            <span><strong>{m.set_high_card()}</strong></span>
+            <div class="high">
+              <Segmented
+                label={m.set_high_card()}
+                height={30}
+                options={[
+                  { value: 'left', label: m.set_high_card_left() },
+                  { value: 'right', label: m.set_high_card_right() },
+                ]}
+                bind:value={() => settings.highCard, (v: HighCard) => settings.set({ highCard: v })} />
+            </div>
+          </div>
           <label class="opt">
             <span><strong>{m.set_highlight()}</strong></span>
             <input
@@ -395,8 +409,19 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 0;
+    box-sizing: border-box;
+    height: 58px;
+    padding: 0;
     cursor: pointer;
+  }
+  div.opt {
+    cursor: default;
+  }
+  .high :global(.seg) {
+    border-radius: calc(22px * var(--radius-scale));
+  }
+  .high :global(button) {
+    padding: 0 18px;
   }
   .opt + .opt {
     border-top: var(--bw-hair) solid var(--divider);
@@ -506,7 +531,11 @@
       padding: 4px 16px;
     }
     .opt {
-      padding: 12px 0;
+      height: 60px;
+    }
+    .high :global(button) {
+      padding: 0 14px;
+      font-size: 0.875rem;
     }
     .opt strong {
       font-size: 1rem;
