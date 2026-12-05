@@ -187,13 +187,8 @@ describe('server', () => {
     expect(stats.body.perTable).toEqual([
       expect.objectContaining({ tableId: body.id, delta: done2.totals[users[2]!.id] ?? 0 }),
     ]);
-    expect(stats.body.tableList).toEqual([{ id: body.id, name: expect.any(String) }]);
     // the viewer's record as a defender, only against this declarer
     for (const v of stats.body.versus) expect(v.userId).toBe(users[2]!.id);
-    const atTable = await api(`/api/users/${users[2]!.id}/stats/${body.id}`, users[0]!.cookie);
-    expect(atTable.body.summary.handsPlayed).toBe(2);
-    const elsewhere = await api(`/api/users/${users[2]!.id}/stats/${body.id + 99}`, users[0]!.cookie);
-    expect(elsewhere.body.summary.handsPlayed).toBe(0);
 
     // a player in a running hand cannot leave; a sitting-out member can
     clients[3]!.send({ type: 'nextHand' });

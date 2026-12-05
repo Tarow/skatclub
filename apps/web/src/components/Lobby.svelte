@@ -78,7 +78,7 @@
     const mine = seated(t);
     if (t.status === 'waiting')
       return mine
-        ? { chip: 'waiting', action: m.lobby_waiting_room(), variant: 'secondary' }
+        ? { chip: 'waiting', action: m.lobby_open(), variant: 'secondary' }
         : free(t)
           ? { chip: 'waiting', action: m.lobby_join(), variant: 'primary' }
           : { chip: 'waiting', action: m.lobby_watch(), variant: 'secondary' };

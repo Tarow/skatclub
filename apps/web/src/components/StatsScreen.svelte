@@ -16,14 +16,11 @@
 
   let data = $state<Stats | null>(null);
   let error = $state<unknown>(null);
-  // 0 = all tables
-  let table = $state(0);
   $effect(() => {
     const id = userId;
-    const t = table;
-    (t ? api('GET /api/users/:id/stats/:table', { id, table: t }) : api('GET /api/users/:id/stats', { id }))
+    api('GET /api/users/:id/stats', { id })
       .then((d) => {
-        if (userId === id && table === t) data = d;
+        if (userId === id) data = d;
       })
       .catch((e) => (error = e));
   });
@@ -37,7 +34,6 @@
     return gameName({ kind: game as 'grand' }, settings.deck);
   };
   const own = $derived(data ? data.user.id === me.id : false);
-  const scope = $derived(table ? (data?.tableList.find((x) => x.id === table)?.name ?? '') : m.st_all_tables());
   const maxLoss = $derived(Math.max(1, ...(data?.perTable.map((p) => lossPoints(p.delta)) ?? [])));
   const day = (ts: number) =>
     new Date(ts).toDateString() === new Date().toDateString()
@@ -52,23 +48,13 @@
 {/snippet}
 
 <section class="stats">
-  <PageHead title={own || !data ? m.st_mine() : data.user.username}>
-    {#if data && data.tableList.length}
-      <label class="filter">
-        <span class="sr-only">{m.st_filter()}</span>
-        <select bind:value={table}>
-          <option value={0}>{m.st_all_tables()}</option>
-          {#each data.tableList as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
-        </select>
-      </label>
-    {/if}
-  </PageHead>
+  <PageHead title={own || !data ? m.st_mine() : data.user.username} />
 
   {#if error}
     <p class="field-error">{describeError(error)}</p>
   {:else if !data}
     <div class="loading" aria-busy="true"></div>
-  {:else if !data.summary.handsPlayed && !table}
+  {:else if !data.summary.handsPlayed}
     <p class="panel muted none">
       {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a href="#/">
             {part.text}
@@ -79,7 +65,7 @@
     <div class="grid">
       <div class="col">
         <section class="panel card">
-          <h2 class="kicker">{m.st_overall({ scope })}</h2>
+          <h2 class="kicker">{m.st_overall()}</h2>
           <dl class="kpis">
             <div>
               <dt>{m.aw_games()}</dt>
@@ -153,7 +139,7 @@
             <ol class="chart" style="--n:{data.perTable.length}">
               {#each data.perTable as p (p.tableId)}
                 {@const v = lossPoints(p.delta)}
-                <li title={p.tableName} class:sel={p.tableId === table}>
+                <li title={p.tableName}>
                   <span class="stack">
                     <span class="v">{v}</span>
                     <span class="bar" class:you={own} style="height:{(v / maxLoss) * 100}%"></span>
@@ -216,36 +202,6 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-  }
-  .filter {
-    position: relative;
-  }
-  /* the chevron is a mask, so it takes the theme ink */
-  .filter::after {
-    content: '';
-    position: absolute;
-    right: calc(14px + var(--bw));
-    top: calc(50% - 6px);
-    width: 12px;
-    height: 12px;
-    background: var(--ink);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
-    pointer-events: none;
-  }
-  .filter select {
-    height: var(--tap);
-    padding: 0 36px 0 16px;
-    border: var(--bw) solid var(--line);
-    box-shadow: var(--shadow);
-    border-radius: calc(22px * var(--radius-scale));
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 800;
-    appearance: none;
-    max-width: 14rem;
-    cursor: pointer;
   }
   .loading {
     height: 12rem;
@@ -439,10 +395,6 @@
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--muted);
-  }
-  .chart li.sel .d {
-    color: var(--ink);
-    font-weight: 800;
   }
   .versus {
     display: grid;

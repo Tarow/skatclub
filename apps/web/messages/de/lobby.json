@@ -17,7 +17,7 @@
   "lobby_present_of": "{n} von {min} da",
   "lobby_you_invite": "Du lädst ein · {presence}",
   "lobby_host_invites": "{name} lädt ein · {presence}",
-  "lobby_waiting_room": "Warteraum",
+  "lobby_open": "Öffnen",
   "lobby_join": "Beitreten",
   "lobby_watch": "Zuschauen",
   "lobby_continue": "Weiterspielen",

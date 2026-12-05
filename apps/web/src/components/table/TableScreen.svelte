@@ -23,13 +23,13 @@
   import ListeCard from './ListeCard.svelte';
   import PhaseSteps from './PhaseSteps.svelte';
   import PlayerCard from './PlayerCard.svelte';
+  import PreStart from './PreStart.svelte';
   import TableMenu from './TableMenu.svelte';
   import { phaseLabel, tableModel } from './model';
   import Seat from './Seat.svelte';
   import Settlement from './Settlement.svelte';
   import SitOut from './SitOut.svelte';
   import TableCenter from './TableCenter.svelte';
-  import WaitingRoom from './WaitingRoom.svelte';
 
   let {
     me,
@@ -100,12 +100,16 @@
   const announcing = $derived(!!m && h?.phase === 'declaring' && m.myTurn && !pressing);
   const stepNow = $derived(pressing ? 'skat' : h?.phase);
   const subtitle = $derived(
-    t && m ? [msg.table_game_no({ n: m.gameNo }), t.currentBock && 'Bock'].filter(Boolean).join(' · ') : '',
+    !t || !m
+      ? ''
+      : !h
+        ? msg.wr_present({ n: t.members.length, seats: t.settings.seats ?? Math.max(3, t.members.length) })
+        : [msg.table_game_no({ n: m.gameNo }), t.currentBock && 'Bock'].filter(Boolean).join(' · '),
   );
   const rulesMeta = $derived(
     t && m
       ? [
-          msg.table_game_no({ n: m.gameNo }),
+          h && msg.table_game_no({ n: m.gameNo }),
           t.settings.ramsch && 'Ramsch',
           t.settings.bock && 'Bock',
           t.settings.kontra && 'Kontra/Re',
@@ -145,10 +149,8 @@
   <Liste {m} {handNo} oninvite={invite} {copied} />
 {:else if view === 'auswertung'}
   <Auswertung {m} />
-{:else if !h}
-  <WaitingRoom {m} oninvite={invite} {copied} />
 {:else}
-  <div class="screen on-table" class:playing={h.phase === 'playing'} class:announcing>
+  <div class="screen on-table" class:playing={h?.phase === 'playing'} class:announcing>
     <header class="bar">
       <div class="lead">
         <a class="back" href="#/" aria-label={msg.tm_back()}>
@@ -159,7 +161,9 @@
           <span>{subtitle}</span>
         </div>
       </div>
-      <span class="steps"><PhaseSteps {phases} now={stepNow} label={phaseLabel} /></span>
+      <span class="steps">
+        {#if h}<PhaseSteps {phases} now={stepNow} label={phaseLabel} />{/if}
+      </span>
       <span class="menu-desk"><ProfileMenu {me} onLogout={logout} /></span>
       <button class="menu-phone" aria-label={msg.tm_label()} aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
@@ -176,97 +180,103 @@
       label={phaseLabel}
       onLastTrick={() => (lastOpen = true)} />
 
-    {#if t.waitingFor.length}
-      <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
-        {msg.table_offline({ names: offlineNames, count: t.waitingFor.length })}
-        {#if redealIn !== null}
-          {msg.table_redeal_in({ names: offlineNames, count: t.waitingFor.length, seconds: redealIn })}
-        {:else}
-          {msg.table_too_few()}
-        {/if}
-      </div>
-    {/if}
-
-    {#if m.contractLine}
-      <div class="contract">
-        <strong>{m.contractLine}</strong>
-        {#if h.kontra !== null}
-          <span class="chip seat2">{h.re ? 'Kontra · Re' : 'Kontra'}</span>
-        {:else}
-          <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
-        {/if}
-      </div>
-    {:else if h.phase === 'skat' && h.declarer === m.you}
-      <div class="contract you">
-        <strong>{msg.table_you_play()}</strong><span>{msg.table_won_bidding({ bid: h.bid })}</span>
-      </div>
-    {/if}
-
-    <section class="stage" aria-label={msg.table_stage_label()}>
-      <div class="ring">
-        <div class="seat-l"><Seat {m} seat={m.seatAt(1)} winner={winnerSeat === m.seatAt(1)} /></div>
-        {#if m.sittingOut.length}<div class="sitout"><SitOut {m} /></div>{/if}
-        <div class="seat-r"><Seat {m} seat={m.seatAt(2)} winner={winnerSeat === m.seatAt(2)} /></div>
-        <div class="center"><TableCenter {m} {discard} /></div>
-        {#if m.you !== null}
-          <div class="me-chip" class:turn={m.myTurn}>
-            <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
-            <span>
-              {#if h.phase === 'playing' || h.phase === 'done'}{m.myTurn
-                  ? msg.act_your_turn()
-                  : msg.seat_you()}{:else if m.myTurn}{msg.table_me_turn({
-                  role: m.roleOf(m.you),
-                })}{:else}{msg.table_me_role({ role: m.roleOf(m.you) })}{/if}
-            </span>
-          </div>
-        {/if}
-      </div>
-    </section>
-
-    <aside class="side" class:merge={h.phase === 'playing' && !!m.contractLine && !!h.game}>
-      {#if m.contractLine && h.game}
-        <div class="panel game-card">
-          <span class="kicker">{msg.table_the_game()}</span>
-          <strong>{m.contractLine}</strong>
-          <div class="chips">
-            <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
-            {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
-            <span class="chip" class:seat2={h.kontra !== null}>
-              {h.kontra === null ? msg.table_no_kontra() : h.re ? 'Kontra · Re' : 'Kontra'}
-            </span>
-          </div>
-        </div>
-      {/if}
-      <div class="sheet">
-        <ActionPanel {m} bind:discard bind:pressed {selected} onLastTrick={() => (lastOpen = true)} />
-      </div>
-      {#if h.phase === 'playing' && h.lastTrick}
-        <div class="panel last-card">
-          <div class="row">
-            <strong>{msg.table_last_trick()}</strong><span>{lastTrickLine}</span>
-          </div>
-          {@render trickCards()}
-        </div>
-      {/if}
-      <div class="mini"><ListeCard {m} compact={announcing} /></div>
-    </aside>
-
-    {#if m.you !== null}
-      <div class="hand-bar">
-        <div class="hand-label">
-          <strong>{msg.table_your_hand()}</strong>
-          {#if h.phase !== 'playing'}
-            <span>{h.phase === 'bidding' ? msg.table_skat_hidden() : msg.table_cards_count({ n: h.hand.length })}</span>
+    {#if !h}
+      <PreStart {m} oninvite={invite} {copied} />
+    {:else}
+      {#if t.waitingFor.length}
+        <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
+          {msg.table_offline({ names: offlineNames, count: t.waitingFor.length })}
+          {#if redealIn !== null}
+            {msg.table_redeal_in({ names: offlineNames, count: t.waitingFor.length, seconds: redealIn })}
+          {:else}
+            {msg.table_too_few()}
           {/if}
         </div>
-        {#key t.handNo + '-' + t.dealer}
-          <Hand {m} bind:discard bind:selected />
-        {/key}
-      </div>
-    {/if}
+      {/if}
 
-    {#if h.phase === 'done' && t.lastResult}
-      <Settlement {m} />
+      {#if m.contractLine}
+        <div class="contract">
+          <strong>{m.contractLine}</strong>
+          {#if h.kontra !== null}
+            <span class="chip seat2">{h.re ? 'Kontra · Re' : 'Kontra'}</span>
+          {:else}
+            <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
+          {/if}
+        </div>
+      {:else if h.phase === 'skat' && h.declarer === m.you}
+        <div class="contract you">
+          <strong>{msg.table_you_play()}</strong><span>{msg.table_won_bidding({ bid: h.bid })}</span>
+        </div>
+      {/if}
+
+      <section class="stage" aria-label={msg.table_stage_label()}>
+        <div class="ring">
+          <div class="seat-l"><Seat {m} seat={m.seatAt(1)} winner={winnerSeat === m.seatAt(1)} /></div>
+          {#if m.sittingOut.length}<div class="sitout"><SitOut {m} /></div>{/if}
+          <div class="seat-r"><Seat {m} seat={m.seatAt(2)} winner={winnerSeat === m.seatAt(2)} /></div>
+          <div class="center"><TableCenter {m} {discard} /></div>
+          {#if m.you !== null}
+            <div class="me-chip" class:turn={m.myTurn}>
+              <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
+              <span>
+                {#if h.phase === 'playing' || h.phase === 'done'}{m.myTurn
+                    ? msg.act_your_turn()
+                    : msg.seat_you()}{:else if m.myTurn}{msg.table_me_turn({
+                    role: m.roleOf(m.you),
+                  })}{:else}{msg.table_me_role({ role: m.roleOf(m.you) })}{/if}
+              </span>
+            </div>
+          {/if}
+        </div>
+      </section>
+
+      <aside class="side" class:merge={h.phase === 'playing' && !!m.contractLine && !!h.game}>
+        {#if m.contractLine && h.game}
+          <div class="panel game-card">
+            <span class="kicker">{msg.table_the_game()}</span>
+            <strong>{m.contractLine}</strong>
+            <div class="chips">
+              <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
+              {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
+              <span class="chip" class:seat2={h.kontra !== null}>
+                {h.kontra === null ? msg.table_no_kontra() : h.re ? 'Kontra · Re' : 'Kontra'}
+              </span>
+            </div>
+          </div>
+        {/if}
+        <div class="sheet">
+          <ActionPanel {m} bind:discard bind:pressed {selected} onLastTrick={() => (lastOpen = true)} />
+        </div>
+        {#if h.phase === 'playing' && h.lastTrick}
+          <div class="panel last-card">
+            <div class="row">
+              <strong>{msg.table_last_trick()}</strong><span>{lastTrickLine}</span>
+            </div>
+            {@render trickCards()}
+          </div>
+        {/if}
+        <div class="mini"><ListeCard {m} compact={announcing} /></div>
+      </aside>
+
+      {#if m.you !== null}
+        <div class="hand-bar">
+          <div class="hand-label">
+            <strong>{msg.table_your_hand()}</strong>
+            {#if h.phase !== 'playing'}
+              <span>
+                {h.phase === 'bidding' ? msg.table_skat_hidden() : msg.table_cards_count({ n: h.hand.length })}
+              </span>
+            {/if}
+          </div>
+          {#key t.handNo + '-' + t.dealer}
+            <Hand {m} bind:discard bind:selected />
+          {/key}
+        </div>
+      {/if}
+
+      {#if h.phase === 'done' && t.lastResult}
+        <Settlement {m} />
+      {/if}
     {/if}
   </div>
 {/if}

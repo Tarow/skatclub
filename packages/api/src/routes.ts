@@ -44,7 +44,6 @@ export interface Routes {
   'POST /api/tables': { body: CreateTable; res: Created };
   'GET /api/tables/:id/hands/:no': { res: Hand };
   'GET /api/users/:id/stats': { res: Stats };
-  'GET /api/users/:id/stats/:table': { res: Stats };
   'GET /api/admin/users': { res: Account[] };
   'POST /api/admin/users': { body: CreateUser; res: AccountWithPassword };
   'PATCH /api/admin/users/:id': { body: UserPatch; res: Account };

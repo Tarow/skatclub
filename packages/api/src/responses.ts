@@ -124,7 +124,6 @@ export const stats = z.object({
   versus: z.array(z.object({ userId: z.number(), name: z.string(), games: z.number(), wins: z.number() })),
   /** oldest of the last eight tables first */
   perTable: z.array(z.object({ tableId: z.number(), tableName: z.string(), delta: z.number(), lastAt: timestamp })),
-  tableList: z.array(z.object({ id: z.number(), name: z.string() })),
 });
 
 export type Account = z.output<typeof account>;

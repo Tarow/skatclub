@@ -225,26 +225,13 @@
   "li_invite": "Invite",
   "li_play_again": "Play again",
   "li_redeal": "Redeal",
-  "wr_title": "Waiting room",
   "wr_share": "Share",
-  "wr_ready": "✓ ready",
-  "wr_not_ready": "not ready yet",
-  "wr_free_seat": "Free seat",
+  "wr_free": "free",
   "wr_rules": "Rules",
-  "wr_missing": [
-    {
-      "declarations": ["input n", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "One more person is needed. Share the link with your group.",
-        "nPlural=*": "{n} more people are needed. Share the link with your group."
-      }
-    }
-  ],
   "wr_dealer_sits_out": "With four or more players, the dealer sits out each round.",
-  "wr_host_starts": "{name} starts the game.",
-  "wr_join_in": "Join in",
   "wr_start": "Start game",
+  "wr_waiting_start": "Waiting for the start",
+  "wr_present": "{n} of {seats}",
   "lc_open": "Open score sheet",
   "tm_label": "Table menu",
   "tm_auswertung": "This table’s analysis",

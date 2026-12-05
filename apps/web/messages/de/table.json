@@ -225,26 +225,13 @@
   "li_invite": "Einladen",
   "li_play_again": "Wieder mitspielen",
   "li_redeal": "Neu geben",
-  "wr_title": "Warteraum",
   "wr_share": "Teilen",
-  "wr_ready": "✓ bereit",
-  "wr_not_ready": "noch nicht bereit",
-  "wr_free_seat": "Platz frei",
+  "wr_free": "frei",
   "wr_rules": "Regeln",
-  "wr_missing": [
-    {
-      "declarations": ["input n", "local nPlural = n: plural"],
-      "selectors": ["nPlural"],
-      "match": {
-        "nPlural=one": "Es fehlt noch eine Person. Teile den Link mit deiner Runde.",
-        "nPlural=*": "Es fehlen noch {n} Personen. Teile den Link mit deiner Runde."
-      }
-    }
-  ],
   "wr_dealer_sits_out": "Ab vier Spielern setzt der Geber jede Runde aus.",
-  "wr_host_starts": "{name} startet das Spiel.",
-  "wr_join_in": "Mitspielen",
   "wr_start": "Spiel starten",
+  "wr_waiting_start": "Warten auf Start",
+  "wr_present": "{n} von {seats}",
   "lc_open": "Liste öffnen",
   "tm_label": "Tischmenü",
   "tm_auswertung": "Auswertung dieses Tischs",

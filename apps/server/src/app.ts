@@ -12,7 +12,6 @@ import {
   handParams,
   codeParams,
   idParams,
-  tableStatsParams,
   stats,
   tableList,
 } from '@skat/api';
@@ -247,15 +246,14 @@ export async function buildApp(opts: AppOptions) {
   );
 
   // tableId 0 = every table the player sat at
-  const statsFor = (id: number, viewerId: number, tableId: number): Stats | null => {
+  const statsFor = (id: number, viewerId: number): Stats | null => {
     const user = db
       .prepare(
         `SELECT u.id, ${nameSql('u')} AS username, u.username AS handle, CAST(unixepoch(u.created_at, 'subsec') * 1000 AS INTEGER) AS createdAt FROM users u WHERE u.id = ?`,
       )
       .get(id) as Stats['user'] | undefined;
     if (!user) return null;
-    const only = tableId ? 'AND h.table_id = :table' : '';
-    const p = { id, table: tableId, viewer: viewerId };
+    const p = { id, viewer: viewerId };
     // node:sqlite rejects named parameters a statement does not use
     const q = (sql: string) => {
       const st = db.prepare(sql);
@@ -277,22 +275,22 @@ export async function buildApp(opts: AppOptions) {
            ROUND(AVG(hp.card_points) FILTER (WHERE hp.role = 'declarer' AND h.game != 'null'), 1) AS avgDeclarerPoints,
            ROUND(AVG(h.bid) FILTER (WHERE hp.role = 'declarer')) AS avgBid,
            COUNT(DISTINCT h.table_id) AS tables
-         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = :id ${only}`,
+         FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = :id`,
     ).get() as Stats['summary'];
     const byGame = q(
       `SELECT h.game, COUNT(*) AS games, SUM(h.won) AS wins
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-         WHERE hp.user_id = :id AND hp.role = 'declarer' ${only} GROUP BY h.game ORDER BY games DESC`,
+         WHERE hp.user_id = :id AND hp.role = 'declarer' GROUP BY h.game ORDER BY games DESC`,
     ).all() as Stats['byGame'];
     const recent = q(
       `SELECT t.name AS tableName, h.table_id AS tableId, h.hand_no AS handNo, h.kind, h.game, hp.role,
                 h.won, h.final_value AS value, hp.delta, h.ended_at AS endedAt
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN tables t ON t.id = h.table_id
-         WHERE hp.user_id = :id AND hp.seat IS NOT NULL ${only} ORDER BY h.ended_at DESC LIMIT 12`,
+         WHERE hp.user_id = :id AND hp.seat IS NOT NULL ORDER BY h.ended_at DESC LIMIT 12`,
     ).all() as Stats['recent'];
     const lastSolo = q(
       `SELECT h.won FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-         WHERE hp.user_id = :id AND hp.role = 'declarer' AND h.kind = 'game' ${only}
+         WHERE hp.user_id = :id AND hp.role = 'declarer' AND h.kind = 'game'
          ORDER BY h.ended_at DESC LIMIT 10`,
     )
       .all()
@@ -302,7 +300,7 @@ export async function buildApp(opts: AppOptions) {
       `SELECT h.declarer_id AS userId, ${nameSql('u')} AS name, COUNT(*) AS games,
                 COUNT(*) FILTER (WHERE h.won = 0) AS wins
          FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN users u ON u.id = h.declarer_id
-         WHERE hp.user_id = :viewer AND hp.role = 'defender' ${only}
+         WHERE hp.user_id = :viewer AND hp.role = 'defender'
            AND (:viewer = :id OR h.declarer_id = :id)
          GROUP BY h.declarer_id ORDER BY games DESC LIMIT 6`,
     ).all() as Stats['versus'];
@@ -319,24 +317,14 @@ export async function buildApp(opts: AppOptions) {
       lastSolo,
       versus,
       perTable: perTable.slice(0, 8).reverse(),
-      tableList: perTable.map((r) => ({ id: r.tableId, name: r.tableName })),
     };
   };
 
   app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
     const me = await requireUser(req, reply);
     if (!me) return reply;
-    return statsFor(req.params.id, me.id, 0) ?? reply.code(404).send(errorBody('not_found'));
+    return statsFor(req.params.id, me.id) ?? reply.code(404).send(errorBody('not_found'));
   });
-  app.get(
-    '/api/users/:id/stats/:table',
-    { schema: { params: tableStatsParams, response: responds(stats) } },
-    async (req, reply) => {
-      const me = await requireUser(req, reply);
-      if (!me) return reply;
-      return statsFor(req.params.id, me.id, req.params.table) ?? reply.code(404).send(errorBody('not_found'));
-    },
-  );
 
   const send = (c: Conn, m: ServerMessage) => {
     if (c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify(m));

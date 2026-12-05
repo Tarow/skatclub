@@ -31,7 +31,6 @@ const locale = z.enum(LOCALES);
 
 export const idParams = z.object({ id: z.coerce.number().int() });
 export const codeParams = z.object({ code: z.string().max(40) });
-export const tableStatsParams = z.object({ id: z.coerce.number().int(), table: z.coerce.number().int() });
 export const handParams = z.object({ id: z.coerce.number().int(), no: z.coerce.number().int() });
 
 export const registration = z.object({

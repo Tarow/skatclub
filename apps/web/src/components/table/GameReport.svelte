@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HandRecord } from '@skat/api';
-  import type { ScoreRow, Seat } from '@skat/engine';
+  import { sumPoints, type ScoreRow, type Seat } from '@skat/engine';
   import { api } from '../../lib/api';
   import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
   import { toasts } from '../../lib/toast.svelte';
@@ -95,7 +95,7 @@
       </div>
       {#if record.discarded}
         <div>
-          <span>{msg.res_discarded()}</span>
+          <span>{msg.center_discarded({ points: sumPoints(record.discarded) })}</span>
           <div class="cards">
             {#each record.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
           </div>
@@ -110,26 +110,28 @@
             {msg.gr_trick_split({ name: nameAt(r.declarer), a: declTricks, b: record.tricks.length - declTricks })}
           </span>{/if}
       </div>
-      <ol class="tricks">
-        {#each record.tricks as t, i (i)}
-          <li class:decl={r.kind === 'game' && t.winner === r.declarer}>
-            <div class="th">
-              <span>{msg.gr_trick_no({ n: i + 1 })}</span><span>{nameAt(t.winner)} +{t.points}</span>
-            </div>
-            <div class="tc">
-              {#each t.cards as c (c.card)}
-                {@const id = record.players[c.seat as Seat]!}
-                <span class="played">
-                  <PlayingCard card={c.card} size="xs" />
-                  <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}; color:{TONE_TEXT[m.toneOf(id)]}">
-                    {initial(m.nameOf(id))}
+      <div class="tricks-scroll">
+        <ol class="tricks">
+          {#each record.tricks as t, i (i)}
+            <li class:decl={r.kind === 'game' && t.winner === r.declarer}>
+              <div class="th">
+                <span>{msg.gr_trick_no({ n: i + 1 })}</span><span>{nameAt(t.winner)} +{t.points}</span>
+              </div>
+              <div class="tc">
+                {#each t.cards as c (c.card)}
+                  {@const id = record.players[c.seat as Seat]!}
+                  <span class="played">
+                    <PlayingCard card={c.card} size="xs" />
+                    <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}; color:{TONE_TEXT[m.toneOf(id)]}">
+                      {initial(m.nameOf(id))}
+                    </span>
                   </span>
-                </span>
-              {/each}
-            </div>
-          </li>
-        {/each}
-      </ol>
+                {/each}
+              </div>
+            </li>
+          {/each}
+        </ol>
+      </div>
     {/if}
   {/if}
 </article>
@@ -318,5 +320,57 @@
     font-weight: 900;
     font-family: var(--font-display);
     color: var(--ink);
+  }
+
+  /* desktop: compact report in the Liste side panel, the tricks scroll inside it */
+  @media (min-width: 1024px) {
+    .report {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .skat {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .skat span {
+      margin-bottom: 6px;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+    }
+    .cards,
+    .tc {
+      gap: 5px;
+    }
+    .skat :global(.card),
+    .tricks :global(.card) {
+      --w: 36px;
+    }
+    .tricks-scroll {
+      flex: 0 1 auto;
+      min-height: 12rem;
+      overflow: auto;
+      mask-image: linear-gradient(#000 85%, transparent);
+    }
+    .tricks {
+      padding-bottom: 12px;
+    }
+    .tricks li {
+      gap: 5px;
+      padding: 6px 8px 8px;
+      border-radius: calc(16px * var(--radius-scale));
+    }
+    .played {
+      gap: 3px;
+    }
+    .ini {
+      width: 16px;
+      height: 16px;
+      font-size: 8px;
+    }
   }
 </style>

@@ -17,7 +17,7 @@
   "lobby_present_of": "{n} of {min} here",
   "lobby_you_invite": "You're inviting · {presence}",
   "lobby_host_invites": "{name} is inviting · {presence}",
-  "lobby_waiting_room": "Waiting room",
+  "lobby_open": "Open",
   "lobby_join": "Join",
   "lobby_watch": "Watch",
   "lobby_continue": "Continue",

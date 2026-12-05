@@ -146,7 +146,9 @@
       {:else}
         <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
       {/if}
-      <span>{t.scores.length ? msg.table_games_count({ n: t.scores.length }) : msg.li_no_game()}</span>
+      <span class="desk-only">
+        {t.scores.length ? msg.table_games_count({ n: t.scores.length }) : msg.li_no_game()}
+      </span>
     </div>
     <div class="title">
       <h1 class="display">{msg.table_liste()}</h1>
@@ -660,6 +662,8 @@
     gap: 8px;
   }
   .side {
+    display: flex;
+    flex-direction: column;
     align-self: start;
     position: sticky;
     top: var(--sp-4);
