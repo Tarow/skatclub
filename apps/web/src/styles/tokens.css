@@ -40,6 +40,11 @@
   --line-soft: #b5b3aa;
   --alert-tint: #fde1da;
   --switch-off: #cfccc2;
+  /* a disabled main action that keeps its label readable (the play button) */
+  --btn-off-bg: #eceae3;
+  --btn-off-line: var(--line-soft);
+  --btn-off-text: #6b6e7a;
+  --btn-off-opacity: 1;
   --onAccentMuted: #4a4e5e;
   --onAccentMuted2: #33374a;
   --youOnTable: var(--you);
@@ -53,6 +58,10 @@
   --line-soft: color-mix(in srgb, var(--muted) 45%, var(--surface));
   --alert-tint: color-mix(in srgb, var(--alert) 16%, var(--surface));
   --switch-off: color-mix(in srgb, var(--muted) 35%, var(--paper));
+  --btn-off-bg: transparent;
+  --btn-off-line: currentColor;
+  --btn-off-text: var(--ink);
+  --btn-off-opacity: 0.4;
   --onAccentMuted: color-mix(in srgb, var(--onAccent) 80%, var(--you));
   --onAccentMuted2: color-mix(in srgb, var(--onAccent) 90%, var(--you));
   /* "you" as text on the table: a --you tag, because --you itself is not legible on every table colour */

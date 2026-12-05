@@ -116,7 +116,7 @@
   "act_declare": "Declare {game}",
   "act_your_turn": "Your turn",
   "act_play_card": "Play {card}",
-  "act_choose_card": "Choose a card",
+  "act_choose_card": "Play card",
   "seat_says_kontra": "says Kontra",
   "seat_says_re": "says Re",
   "seat_offline": "offline",

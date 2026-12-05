@@ -116,7 +116,7 @@
   "act_declare": "{game} ansagen",
   "act_your_turn": "Du bist dran",
   "act_play_card": "{card} spielen",
-  "act_choose_card": "Karte wählen",
+  "act_choose_card": "Karte spielen",
   "seat_says_kontra": "sagt Kontra",
   "seat_says_re": "sagt Re",
   "seat_offline": "offline",

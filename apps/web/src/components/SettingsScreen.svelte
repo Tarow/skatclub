@@ -105,6 +105,15 @@
         <h2 id="s-play">{m.set_play()}</h2>
         <div class="panel list">
           <label class="opt">
+            <span><strong>{m.set_highlight()}</strong></span>
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              checked={settings.highlightPlayable}
+              onchange={(e) => settings.set({ highlightPlayable: e.currentTarget.checked })} />
+          </label>
+          <label class="opt">
             <span>
               <strong>{m.set_reduced()}</strong>
             </span>

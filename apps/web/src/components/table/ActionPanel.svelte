@@ -9,7 +9,7 @@
     nullValue,
     SUITS,
   } from '@skat/engine';
-  import { cardName, gameName } from '../../lib/deck';
+  import { gameName } from '../../lib/deck';
   import { finePointer } from '../../lib/pointer';
   import { settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
@@ -17,6 +17,7 @@
   import Button from '../Button.svelte';
   import SuitIcon from '../SuitIcon.svelte';
   import { matadorText, type TableModel } from './model';
+  import PlayButton from './PlayButton.svelte';
 
   let {
     m,
@@ -260,7 +261,8 @@
     {/if}
   {:else if h.phase === 'playing'}
     {@render head(m.myTurn ? msg.act_your_turn() : actor, m.myTurn)}
-    <div class="row" class:single={!m.myTurn && !h.canKontra}>
+    <!-- on desktop only Kontra stays here -->
+    <div class="row" class:desk-empty={!h.canKontra}>
       {#if h.canKontra}
         <Button size="lg" onclick={() => socket.act({ type: 'kontra' })}>Kontra</Button>
       {:else}
@@ -269,15 +271,8 @@
           <Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>{msg.table_last_trick()}</Button>
         </span>
       {/if}
-      {#if m.myTurn}
-        <Button
-          size="lg"
-          variant="primary"
-          disabled={!selected}
-          onclick={() => selected && socket.act({ type: 'play', card: selected })}>
-          {selected ? msg.act_play_card({ card: cardName(selected, settings.deck) }) : msg.act_choose_card()}
-        </Button>
-      {/if}
+      <!-- desktop shows the play button in the hand bar -->
+      <span class="play-btn"><PlayButton {m} {selected} /></span>
     </div>
   {/if}
 </div>
@@ -323,14 +318,12 @@
   .row.re {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   }
-  .row.single {
-    grid-template-columns: 1fr;
-  }
   /* stretched by the grid, so the label gets the width instead of the padding */
   .row :global(.btn) {
     padding-inline: 8px;
   }
-  .last-btn {
+  .last-btn,
+  .play-btn {
     display: contents;
   }
   .desk {
@@ -521,7 +514,9 @@
     .row > :global(:last-child) {
       order: -1;
     }
-    .last-btn {
+    .last-btn,
+    .play-btn,
+    .row.desk-empty {
       display: none;
     }
     .title,

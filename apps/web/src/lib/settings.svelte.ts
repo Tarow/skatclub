@@ -10,6 +10,8 @@ interface Stored {
   /** on: double-tap plays a card; off: a tap selects and the button plays */
   doubleTap: boolean;
   turnSound: boolean;
+  /** on: playable cards are lifted and the others dimmed */
+  highlightPlayable: boolean;
 }
 
 function load(): Stored {
@@ -21,9 +23,17 @@ function load(): Stored {
       reducedMotion: !!s.reducedMotion,
       doubleTap: !!s.doubleTap,
       turnSound: s.turnSound !== false,
+      highlightPlayable: s.highlightPlayable !== false,
     };
   } catch {
-    return { deck: 'french', theme: 'standard', reducedMotion: false, doubleTap: false, turnSound: true };
+    return {
+      deck: 'french',
+      theme: 'standard',
+      reducedMotion: false,
+      doubleTap: false,
+      turnSound: true,
+      highlightPlayable: true,
+    };
   }
 }
 
@@ -33,6 +43,7 @@ class Settings {
   reducedMotion = $state(false);
   doubleTap = $state(false);
   turnSound = $state(true);
+  highlightPlayable = $state(true);
 
   constructor() {
     const s = load();
@@ -41,6 +52,7 @@ class Settings {
     this.reducedMotion = s.reducedMotion;
     this.doubleTap = s.doubleTap;
     this.turnSound = s.turnSound;
+    this.highlightPlayable = s.highlightPlayable;
     this.apply();
   }
 
@@ -59,6 +71,7 @@ class Settings {
     if (patch.reducedMotion !== undefined) this.reducedMotion = patch.reducedMotion;
     if (patch.doubleTap !== undefined) this.doubleTap = patch.doubleTap;
     if (patch.turnSound !== undefined) this.turnSound = patch.turnSound;
+    if (patch.highlightPlayable !== undefined) this.highlightPlayable = patch.highlightPlayable;
     localStorage.setItem(
       KEY,
       JSON.stringify({
@@ -67,6 +80,7 @@ class Settings {
         reducedMotion: this.reducedMotion,
         doubleTap: this.doubleTap,
         turnSound: this.turnSound,
+        highlightPlayable: this.highlightPlayable,
       }),
     );
     this.apply();

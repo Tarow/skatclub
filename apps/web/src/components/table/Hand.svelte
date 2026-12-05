@@ -1,6 +1,7 @@
 <script lang="ts">
   import { type Card, sortHand } from '@skat/engine';
   import { cubicOut } from 'svelte/easing';
+  import { MediaQuery } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
   import { settings } from '../../lib/settings.svelte';
@@ -22,23 +23,28 @@
   const playing = $derived(m.myTurn && h.phase === 'playing');
 
   let width = $state(0);
-  // phone: 64px cards on a 32px step (tighter with 12 cards); desktop: 86px cards side by side, 72px while holding the skat
-  const wide = $derived(width >= 760);
-  const cw = $derived(wide ? (cards.length > 10 ? 72 : 86) : 64);
+  // phone: 64px cards on a 32px step (tighter with 12 cards); desktop: 80px cards side by side, 72px while holding the skat;
+  // the desktop bar shares its row with label and play button, so its hand can be narrower than 760px
+  const desktop = new MediaQuery('min-width: 1024px');
+  const wide = $derived(width >= 760 || desktop.current);
+  const cw = $derived(wide ? (cards.length > 10 ? 72 : 80) : 64);
   const maxStep = $derived(wide ? cw + (cards.length > 10 ? 8 : 10) : cw / 2);
   const step = $derived(cards.length > 1 ? Math.max(18, Math.min(maxStep, (width - cw) / (cards.length - 1))) : 0);
   const cols = $derived(cards.length > 1 ? `repeat(${cards.length - 1}, ${step}px) ${cw}px` : `${cw}px`);
 
+  const hints = $derived(settings.highlightPlayable);
   $effect(() => {
-    if (!playing || (selected && !h.legal.includes(selected))) selected = null;
+    if (!playing || (hints && selected && !h.legal.includes(selected))) selected = null;
   });
 
   function click(c: Card) {
     if (choosing) {
       discard = discard.includes(c) ? discard.filter((x) => x !== c) : discard.length < 2 ? [...discard, c] : discard;
-    } else if (playing && h.legal.includes(c)) {
-      if (settings.doubleTap && selected === c) socket.act({ type: 'play', card: c });
-      else selected = selected === c ? null : c;
+    } else if (playing && (!hints || h.legal.includes(c))) {
+      // without highlighting any card can be selected; the play button stays disabled for an illegal one
+      if (settings.doubleTap && selected === c) {
+        if (h.legal.includes(c)) socket.act({ type: 'play', card: c });
+      } else selected = selected === c ? null : c;
     }
   }
 </script>
@@ -55,9 +61,9 @@
       in:fly={{ y: 60, duration: motion(420), delay: motion(Math.min(i, 11) * 45), easing: cubicOut, opacity: 0 }}>
       <PlayingCard
         card={c}
-        playable={!choosing && playing && h.legal.includes(c) && selected !== c}
+        playable={hints && !choosing && playing && h.legal.includes(c) && selected !== c}
         selected={choosing ? discard.includes(c) : selected === c}
-        off={playing && !h.legal.includes(c)}
+        off={hints && playing && !h.legal.includes(c)}
         onclick={() => click(c)} />
     </div>
   {/each}

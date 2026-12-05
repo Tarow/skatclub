@@ -18,6 +18,7 @@
   import PlayingCard from '../PlayingCard.svelte';
   import ActionPanel from './ActionPanel.svelte';
   import Hand from './Hand.svelte';
+  import PlayButton from './PlayButton.svelte';
   import Auswertung from './Auswertung.svelte';
   import Liste from './Liste.svelte';
   import ListeCard from './ListeCard.svelte';
@@ -271,6 +272,9 @@
           {#key t.handNo + '-' + t.dealer}
             <Hand {m} bind:discard bind:selected />
           {/key}
+          {#if h.phase === 'playing'}
+            <div class="hand-play"><PlayButton {m} {selected} /></div>
+          {/if}
         </div>
       {/if}
 
@@ -500,7 +504,8 @@
     padding: 0 8px 12px;
     z-index: var(--z-hand);
   }
-  .hand-label {
+  .hand-label,
+  .hand-play {
     display: none;
   }
   /* while playing, the cream sheet reaches up behind the hand, as one bottom sheet */
@@ -812,7 +817,16 @@
       flex: none;
       flex-direction: column;
       gap: 4px;
-      width: 150px;
+    }
+    /* label and button take only their width, so a full hand of 10 cards fits between them */
+    .hand-bar > :global(.hand) {
+      flex: 1;
+      min-width: 0;
+    }
+    .hand-play {
+      align-self: center;
+      display: flex;
+      flex: none;
     }
     .hand-label strong {
       font-size: var(--fs-lg);
