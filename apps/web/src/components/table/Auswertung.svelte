@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gameOfKey } from '@skat/engine';
   import { gameName } from '../../lib/deck';
   import { logout } from '../../lib/session';
   import { settings } from '../../lib/settings.svelte';
@@ -6,8 +7,8 @@
   import Disc from '../Disc.svelte';
   import ProfileMenu from '../ProfileMenu.svelte';
   import SuitIcon from '../SuitIcon.svelte';
-  import { contractName, matadorText, type TableModel } from './model';
-  import { type GameKey, tableStats } from './tableStats';
+  import { contractWithMatadors, type TableModel } from './model';
+  import { tableStats } from './tableStats';
 
   let { m }: { m: TableModel } = $props();
   const t = $derived(m.t);
@@ -16,17 +17,14 @@
     [...s.players.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => a.loss - b.loss || a.id - b.id),
   );
   const maxGames = $derived(Math.max(1, ...s.byGame.map((g) => g.count)));
-  const topText = $derived.by(() => {
-    const top = s.top;
-    if (!top || top.row.result.kind !== 'game') return null;
-    const r = top.row.result;
-    const contract = `${contractName(r.game, r.announcements)}${r.game.kind === 'null' ? '' : ` ${matadorText(r.matadors)}`}`;
-    return { name: m.nameOf(top.declarerId), contract, value: top.value };
-  });
-  const label = (k: GameKey) =>
-    k === 'ramsch'
-      ? 'Ramsch'
-      : gameName(k === 'grand' || k === 'null' ? { kind: k } : { kind: 'suit', trump: k }, settings.deck);
+  const topText = $derived(
+    s.top && {
+      name: m.nameOf(s.top.declarerId),
+      contract: contractWithMatadors(s.top.result),
+      value: s.top.result.finalValue,
+    },
+  );
+  const games = $derived(s.byGame.map((g) => ({ ...g, game: gameOfKey(g.key) })));
 </script>
 
 <div class="auswertung">
@@ -100,15 +98,15 @@
     <section class="panel card" aria-labelledby="aw-games">
       <h2 id="aw-games" class="kicker">{msg.aw_games_kinds()}</h2>
       <dl class="bars">
-        {#each s.byGame as g (g.key)}
+        {#each games as g (g.key)}
           <div>
             <dt>
-              {#if g.key.length === 1}<SuitIcon
-                  suit={g.key as 'C'}
+              {#if g.game.kind === 'suit'}<SuitIcon
+                  suit={g.game.trump}
                   deck={settings.deckId}
                   size="0.95em"
                   cut="var(--surface)" />{/if}
-              {label(g.key)}
+              {gameName(g.game, settings.deck)}
             </dt>
             <span class="track" aria-hidden="true"><span style="width:{(g.count / maxGames) * 100}%"></span></span>
             <dd>{g.count}</dd>
@@ -169,7 +167,6 @@
   }
   h1 {
     font-size: 2.5rem;
-
     font-family: var(--font-display);
     line-height: 1;
   }
@@ -364,7 +361,6 @@
     }
     .summary dd {
       font-size: 1.5rem;
-
       font-family: var(--font-display);
       font-stretch: 100%;
     }

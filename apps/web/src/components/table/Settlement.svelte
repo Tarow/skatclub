@@ -24,7 +24,11 @@
   const iAmDeclarer = $derived(r.kind === 'game' && players[r.declarer] === m.me.id);
   const iPlayed = $derived(players.includes(m.me.id));
 
-  const tone = $derived(r.kind !== 'game' ? 'neutral' : !r.won ? 'lost' : iAmDeclarer ? 'mine' : 'won');
+  const tone = $derived.by(() => {
+    if (r.kind !== 'game') return 'neutral';
+    if (!r.won) return 'lost';
+    return iAmDeclarer ? 'mine' : 'won';
+  });
   const headline = $derived.by(() => {
     if (r.kind === 'passed') return msg.res_passed();
     if (r.kind === 'ramsch') return r.durchmarsch !== null ? 'Durchmarsch' : 'Ramsch';
@@ -34,11 +38,9 @@
   });
   const kicker = $derived.by(() => {
     const no = msg.table_game_no({ n: t.handNo });
-    if (r.kind !== 'game' || !iPlayed) return no;
-    if (iAmDeclarer) return no;
+    if (r.kind !== 'game' || !iPlayed || iAmDeclarer) return no;
     return `${no} · ${r.won ? msg.res_team_lost() : msg.res_team_won()}`;
   });
-  const listed = $derived(row ? Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })) : []);
   const totals = $derived(
     t.members.map((x) => ({ x, v: lossPoints(t.totals[x.userId] ?? 0), d: row?.deltas[x.userId] })),
   );
@@ -69,7 +71,7 @@
 
     <div class="body">
       {#if r.kind !== 'passed'}
-        <ResultBreakdown {r} seatName={nameAt} mine={iAmDeclarer} {listed} />
+        <ResultBreakdown {m} {r} {players} deltas={row?.deltas ?? {}} />
       {/if}
 
       {#if h.reveal && r.kind !== 'passed'}
@@ -173,7 +175,6 @@
   }
   h2 {
     font-size: var(--fs-hero);
-
     font-family: var(--font-display);
     font-stretch: 115%;
     line-height: 0.95;
@@ -314,12 +315,10 @@
     }
     h2 {
       font-size: 4.5rem;
-
       font-family: var(--font-display);
     }
     .sheet :global(.score strong) {
       font-size: 4.5rem;
-
       font-family: var(--font-display);
     }
     .sheet :global(.score .value) {
@@ -328,7 +327,6 @@
     }
     .sheet :global(.score .value strong) {
       font-size: 2.75rem;
-
       font-family: var(--font-display);
     }
     .sheet :global(.bar) {

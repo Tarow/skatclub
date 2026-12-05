@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Auth, User } from './auth.ts';
+import type { User } from './auth.ts';
 import type { AuthEnv } from './config.ts';
 import type { DB } from './db.ts';
 import type { AuthSettings } from './settings.ts';
@@ -8,11 +8,8 @@ export interface Ctx {
   db: DB;
   env: AuthEnv;
   settings(): AuthSettings;
-  /** the Better Auth instance for the current OIDC settings */
-  auth(): Auth;
   /** drops the cached Better Auth instance after an auth settings change */
   authChanged(): void;
-  currentUser(req: FastifyRequest): Promise<User | null>;
   /** sends 401/403 and returns null when the request may not proceed */
   requireUser(
     req: FastifyRequest,

@@ -11,6 +11,7 @@ import {
   type TableView,
   apply,
   bockTriggered,
+  gameKey,
   handView,
   newHand,
   CodedError,
@@ -19,8 +20,8 @@ import {
   SCORING_MODES,
   toAct,
 } from '@skat/engine';
-import { nameSql } from './auth.ts';
 import type { ArchivedTable } from '@skat/api';
+import { nameSql } from './auth.ts';
 import { type DB, tx, uniqueViolation } from './db.ts';
 
 interface Member {
@@ -72,6 +73,7 @@ export class Table {
   redealAt: number | null = null;
   /** since when no member has been connected; null while one is */
   idleSince: number | null = null;
+  private previousDealer: number | null = null;
 
   constructor(
     private db: DB,
@@ -185,16 +187,16 @@ export class Table {
   }
 
   /** Makes the table read-only. An unfinished hand is dropped: only completed games are on the Liste. */
-  archive(reason: ArchiveReason, now = Date.now()) {
+  archive(reason: ArchiveReason) {
     if (this.archived) return;
     this.current = null;
     this.redealAt = null;
     this.idleSince = null;
-    this.archivedAt = now;
+    this.archivedAt = Date.now();
     this.archiveReason = reason;
     this.db
       .prepare(`UPDATE tables SET status = 'archived', archived_at = ?, archive_reason = ? WHERE id = ?`)
-      .run(now, reason, this.id);
+      .run(this.archivedAt, reason, this.id);
   }
 
   /** "Tisch abschließen": only between games */
@@ -205,9 +207,9 @@ export class Table {
   }
 
   /** Starts the idle clock once no member is connected and stops it when one is; spectators do not count. */
-  updateIdle(now = Date.now()): number | null {
+  updateIdle(): number | null {
     if (this.archived || this.members.some((m) => this.isOnline(m.userId))) this.idleSince = null;
-    else this.idleSince ??= now;
+    else this.idleSince ??= Date.now();
     return this.idleSince;
   }
 
@@ -231,15 +233,15 @@ export class Table {
   }
 
   /** Starts or clears the reconnect deadline for offline players of the running hand. */
-  updateRedeal(graceMs: number, now = Date.now()): number | null {
+  updateRedeal(graceMs: number): number | null {
     if (!this.offlinePlayers().length || this.available().length < 3) this.redealAt = null;
-    else this.redealAt ??= now + graceMs;
+    else this.redealAt ??= Date.now() + graceMs;
     return this.redealAt;
   }
 
   /** Cancels the running hand and deals again among connected members once the deadline passed. */
-  redealIfDue(now = Date.now()): number[] | null {
-    if (this.redealAt === null || now < this.redealAt) return null;
+  redealIfDue(): number[] | null {
+    if (this.redealAt === null || Date.now() < this.redealAt) return null;
     this.redealAt = null;
     const offline = this.offlinePlayers();
     if (!offline.length || this.available().length < 3) return null;
@@ -268,9 +270,7 @@ export class Table {
     this.deal();
   }
 
-  private previousDealer: number | null = null;
-
-  private deal(seed = randomInt(2 ** 31)) {
+  private deal() {
     const active = this.available();
     if (active.length < 3) throw new TableError('need_three_players');
     this.redealAt = null;
@@ -293,7 +293,7 @@ export class Table {
     this.dealerId = active[dealerIdx]!.userId;
     const bock = this.settings.bock && this.bockRemaining > 0 ? 2 : 1;
     this.current = {
-      state: newHand(seed, { kontra: this.settings.kontra, ramsch: this.settings.ramsch, bock }),
+      state: newHand(randomInt(2 ** 31), { kontra: this.settings.kontra, ramsch: this.settings.ramsch, bock }),
       players: players.map((i) => active[i]!.userId),
       sittingOut: sittingOut.map((i) => active[i]!.userId),
       dealerId: this.dealerId,
@@ -331,7 +331,11 @@ export class Table {
     this.handNo++;
 
     const g = r.kind === 'game' ? r : null;
-    const game = s.game ? (s.game.kind === 'suit' ? s.game.trump : s.game.kind) : null;
+    const game = s.game ? gameKey(s.game) : null;
+    const roleOf = (seat: number) => {
+      if (!g) return r.kind;
+      return seat === g.declarer ? 'declarer' : 'defender';
+    };
     const seatPoints = [0, 0, 0];
     const seatTricks = [0, 0, 0];
     for (const t of s.tricks) {
@@ -389,17 +393,9 @@ export class Table {
       const ins = this.db.prepare(
         'INSERT INTO hand_players (hand_id, user_id, seat, role, card_points, tricks, delta) VALUES (?,?,?,?,?,?,?)',
       );
-      cur.players.forEach((uid, seat) => {
-        const role =
-          r.kind === 'passed'
-            ? 'passed'
-            : r.kind === 'ramsch'
-              ? 'ramsch'
-              : seat === g!.declarer
-                ? 'declarer'
-                : 'defender';
-        ins.run(handId, uid, seat, role, seatPoints[seat]!, seatTricks[seat]!, deltas[uid] ?? 0);
-      });
+      cur.players.forEach((uid, seat) =>
+        ins.run(handId, uid, seat, roleOf(seat), seatPoints[seat]!, seatTricks[seat]!, deltas[uid] ?? 0),
+      );
       for (const uid of cur.sittingOut) ins.run(handId, uid, null, 'out', null, null, 0);
       this.db
         .prepare('UPDATE tables SET hand_no = ?, bock_remaining = ?, dealer_id = ? WHERE id = ?')
@@ -479,11 +475,11 @@ const CODE_SUITS = ['KREUZ', 'PIK', 'HERZ', 'KARO'];
 const pick = <T>(xs: readonly T[]) => xs[randomInt(xs.length)]!;
 
 /** "K7 · PIK · 42": easy to read out at the table; stored without separators */
-export const formatInviteCode = (code: string) => {
+const formatInviteCode = (code: string) => {
   const m = /^([A-Z]\d)([A-Z]+)(\d+)$/.exec(code);
   return m ? `${m[1]} · ${m[2]} · ${m[3]}` : code;
 };
-export const normalizeInviteCode = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const normalizeInviteCode = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function assignInviteCode(db: DB, tableId: number): string {
   for (let i = 0; ; i++) {
@@ -518,10 +514,6 @@ export class TableManager {
     });
     this.tables.set(t.id, t);
     return t;
-  }
-
-  get(id: number) {
-    return this.tables.get(id);
   }
 
   /** an active table, or a fresh read-only copy of an archived one */

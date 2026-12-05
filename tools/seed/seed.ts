@@ -1,5 +1,5 @@
-import type { TableSettings, TableView } from '@skat/engine';
-import { Bots, play, rng, send } from './bots.ts';
+import { type TableSettings, type TableView, rng } from '@skat/engine';
+import { Bots, play, send } from './bots.ts';
 import { type Account, Client, Server } from './client.ts';
 
 const server = new Server(process.env.SEED_URL ?? 'http://127.0.0.1:3210');
@@ -81,9 +81,9 @@ async function main() {
   await play(bots, kneipe.clients, (t) => t.hand?.phase === 'playing' && t.hand.trick.length > 0);
   done.push(`Kneipe          #/table/${kneipe.id}   others mid-hand, to watch`);
 
-  // a waiting room with free seats
+  // not started yet, with free seats
   const neu = await openTable('Neuer Tisch', [otto!, lotte!], 4);
-  done.push(`Neuer Tisch     #/table/${neu.id}   waiting room, 2 of 4`);
+  done.push(`Neuer Tisch     #/table/${neu.id}   not started, 2 of 4`);
 
   for (const c of [...stamm.clients, ...dienstag.clients, ...kneipe.clients, ...neu.clients]) c.close();
 

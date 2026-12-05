@@ -73,7 +73,7 @@ export function errorText(code: unknown, params: ErrorParams = {}, status?: numb
 }
 
 /** turns the server's marker for deleted accounts into the translated suffix */
-export function shownName(name: string): string {
+function shownName(name: string): string {
   return name.endsWith(DELETED_MARK) ? `${name.slice(0, -DELETED_MARK.length)} ${m.user_deleted_suffix()}` : name;
 }
 

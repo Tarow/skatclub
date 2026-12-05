@@ -13,10 +13,12 @@ import { z } from 'zod';
 
 export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
 
-export const username = z.string().trim().min(2).max(24).regex(USERNAME_RE);
-export const newPassword = z.string().min(8).max(200);
-// DELETED_MARK in a name would make it show as a deleted account
 export const DISPLAY_NAME_MAX = 20;
+export const USERNAME_MAX = 24;
+
+const username = z.string().trim().min(2).max(USERNAME_MAX).regex(USERNAME_RE);
+const newPassword = z.string().min(8).max(200);
+// DELETED_MARK in a name would make it show as a deleted account
 const text = (max: number) =>
   z
     .string()
@@ -24,14 +26,14 @@ const text = (max: number) =>
     .min(1)
     .max(max)
     .refine((s) => !s.includes(DELETED_MARK));
-export const nameText = text(40);
-export const displayName = text(DISPLAY_NAME_MAX);
-export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const displayName = text(DISPLAY_NAME_MAX);
+const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const locale = z.enum(LOCALES);
+const intParam = z.coerce.number().int();
 
-export const idParams = z.object({ id: z.coerce.number().int() });
+export const idParams = z.object({ id: intParam });
 export const codeParams = z.object({ code: z.string().max(40) });
-export const handParams = z.object({ id: z.coerce.number().int(), no: z.coerce.number().int() });
+export const handParams = z.object({ id: intParam, no: intParam });
 
 export const registration = z.object({
   username: username.max(DISPLAY_NAME_MAX),
@@ -40,11 +42,11 @@ export const registration = z.object({
   locale: locale.optional(),
 });
 export const credentials = z.object({
-  username: z.string().trim().min(1).max(24),
+  username: z.string().trim().min(1).max(USERNAME_MAX),
   password: z.string().min(1).max(200),
 });
 
-export const tableSettings: z.ZodType<TableSettings> = z.object({
+const tableSettings: z.ZodType<TableSettings> = z.object({
   ramsch: z.boolean(),
   kontra: z.boolean(),
   bock: z.boolean(),
@@ -52,7 +54,7 @@ export const tableSettings: z.ZodType<TableSettings> = z.object({
   scoringMode: z.enum(Object.keys(SCORING_MODES) as [ScoringModeId, ...ScoringModeId[]]),
   seats: z.number().int().min(3).max(5).optional(),
 });
-export const createTable = z.object({ name: nameText, settings: tableSettings.optional() });
+export const createTable = z.object({ name: text(40), settings: tableSettings.optional() });
 
 export const accountPatch = z.object({
   displayName: displayName.optional(),

@@ -354,7 +354,6 @@
   --card-w-xs: 2.625rem;
   --card-w-sm: 3.25rem;
   --card-w-md: 4.125rem;
-  --card-w-lg: 5.375rem;
 
   /* motion */
   --dur-lift: 150ms;
@@ -366,7 +365,6 @@
   /* layers */
   --z-hand: 10;
   --z-sheet: 20;
-  --z-nav: 35;
   --z-modal: 50;
   --z-toast: 60;
 }

@@ -15,6 +15,7 @@ import {
   userPatch,
 } from '@skat/api';
 import { type LocaleId, errorBody } from '@skat/engine';
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   OIDC_PROVIDER,
@@ -82,6 +83,14 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     createdAt: Date.parse(r.created_at),
   });
 
+  const updateProfile = (id: number, p: { email?: string; displayName?: string }) => {
+    if (p.email !== undefined) db.prepare('UPDATE users SET email = ? WHERE id = ?').run(p.email, id);
+    if (p.displayName !== undefined) {
+      db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(p.displayName, id);
+      ctx.userChanged(id);
+    }
+  };
+
   app.get('/api/me', { schema: { response: responds(accountSchema) } }, async (req, reply) => {
     const u = await ctx.requireUser(req, reply, { allowPendingPassword: true });
     if (!u) return reply;
@@ -95,14 +104,8 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   app.patch('/api/account', accountRoute, async (req, reply) => {
     const u = await ctx.requireUser(req, reply);
     if (!u) return reply;
-    if (req.body.email !== undefined) {
-      if (emailTaken(db, req.body.email, u.id)) return reply.code(409).send(EMAIL_TAKEN);
-      db.prepare('UPDATE users SET email = ? WHERE id = ?').run(req.body.email, u.id);
-    }
-    if (req.body.displayName !== undefined) {
-      db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(req.body.displayName, u.id);
-      ctx.userChanged(u.id);
-    }
+    if (req.body.email !== undefined && emailTaken(db, req.body.email, u.id)) return reply.code(409).send(EMAIL_TAKEN);
+    updateProfile(u.id, req.body);
     if (req.body.locale !== undefined)
       db.prepare('UPDATE users SET locale = ? WHERE id = ?').run(req.body.locale, u.id);
     return account(row(u.id)!);
@@ -181,11 +184,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
       if (adminCount() <= 1) return reply.code(409).send(errorBody('last_admin'));
     }
     if (req.body.email !== undefined && emailTaken(db, req.body.email, r.id)) return reply.code(409).send(EMAIL_TAKEN);
-    if (req.body.email !== undefined) db.prepare('UPDATE users SET email = ? WHERE id = ?').run(req.body.email, r.id);
-    if (req.body.displayName !== undefined) {
-      db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(req.body.displayName, r.id);
-      ctx.userChanged(r.id);
-    }
+    updateProfile(r.id, req.body);
     if (req.body.isAdmin !== undefined)
       db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(req.body.isAdmin ? 1 : 0, r.id);
     return account(row(r.id)!);
@@ -225,7 +224,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     return { ok: true as const };
   });
 
-  const authView = (req: Parameters<Ctx['redirectUri']>[0]) => {
+  const authView = (req: FastifyRequest) => {
     const s = ctx.settings();
     const { oidcClientSecret, ...rest } = s;
     const tested = db.prepare("SELECT value FROM settings WHERE key = 'oidcTestedAt'").get() as

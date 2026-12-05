@@ -39,3 +39,14 @@ export async function copyText(text: string, success?: string): Promise<boolean>
     return false;
   }
 }
+
+/** copies and shows `copied` briefly instead of a toast, for buttons that change their label */
+export class CopyFeedback {
+  copied = $state(false);
+
+  async copy(text: string) {
+    if (!(await copyText(text))) return;
+    this.copied = true;
+    setTimeout(() => (this.copied = false), 1800);
+  }
+}

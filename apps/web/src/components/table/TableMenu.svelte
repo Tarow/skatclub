@@ -1,14 +1,14 @@
 <script lang="ts" generics="P extends string">
   import { fade, fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
+  import { logout } from '../../lib/session';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
-  import ArchiveDialog from './ArchiveDialog.svelte';
-  import { logout } from '../../lib/session';
   import ProfileMenu from '../ProfileMenu.svelte';
+  import ArchiveDialog from './ArchiveDialog.svelte';
   import ListeCard from './ListeCard.svelte';
   import type { TableModel } from './model';
   import PhaseSteps from './PhaseSteps.svelte';
@@ -69,7 +69,7 @@
       {#if h?.lastTrick}
         <button class="item" onclick={() => ((open = false), onLastTrick())}>
           <span>{msg.table_last_trick()}</span>
-          <small>{msg.table_last_trick_of({ n: m.lastTrickNo, name: m.seatName(h.lastTrick.winner) })} ›</small>
+          <small>{m.lastTrickLine} ›</small>
         </button>
       {/if}
       <a class="item" href="#/table/{t.id}/auswertung">
@@ -78,13 +78,7 @@
       {#if h && h.phase !== 'bidding'}
         <div class="item">
           <span>{msg.tm_this_game()}</span>
-          <small>
-            {msg.table_bid_at({ bid: h.bid })} · {h.kontra === null
-              ? msg.table_no_kontra()
-              : h.re
-                ? 'Kontra · Re'
-                : 'Kontra'}
-          </small>
+          <small>{msg.table_bid_at({ bid: h.bid })} · {m.kontraText ?? msg.table_no_kontra()}</small>
         </div>
       {/if}
     </div>

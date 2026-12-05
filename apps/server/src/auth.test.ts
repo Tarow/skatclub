@@ -8,8 +8,6 @@ import { buildApp } from './app.ts';
 import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
 import { cookiesOf, sessionCookie } from './testing.ts';
 
-type App = Awaited<ReturnType<typeof buildApp>>;
-
 async function start(auth: Partial<AuthEnv> = {}, dbPath = ':memory:') {
   const app = await buildApp({ dbPath, auth: { ...DEFAULT_AUTH_ENV, ...auth } });
   await app.listen({ port: 0, host: '127.0.0.1' });
@@ -25,7 +23,6 @@ async function start(auth: Partial<AuthEnv> = {}, dbPath = ':memory:') {
     return {
       status: res.status,
       body: text ? JSON.parse(text) : null,
-      /** the session cookie this response sets, or '' */
       cookie: sessionCookie(res),
       cookies: cookiesOf(res),
       location: res.headers.get('location') ?? '',
@@ -443,5 +440,3 @@ describe('sessions', () => {
     await s.app.close();
   });
 });
-
-export type { App };

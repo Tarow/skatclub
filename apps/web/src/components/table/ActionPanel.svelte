@@ -5,6 +5,7 @@
     type Card,
     GRAND_BASE,
     type GameType,
+    type HandView,
     matadors,
     nullValue,
     SUITS,
@@ -86,20 +87,12 @@
     });
   }
 
-  const history = $derived(
-    h.bidLog
-      .slice(-3)
-      .map((e) =>
-        e.action.type === 'bid'
-          ? `${e.action.value}`
-          : e.action.type === 'hold'
-            ? '✓'
-            : e.seat === m.you
-              ? msg.act_log_pass_you()
-              : msg.act_log_pass({ name: m.seatName(e.seat) }),
-      )
-      .join(' · '),
-  );
+  function logEntry({ seat, action }: HandView['bidLog'][number]): string {
+    if (action.type === 'bid') return `${action.value}`;
+    if (action.type === 'hold') return '✓';
+    return seat === m.you ? msg.act_log_pass_you() : msg.act_log_pass({ name: m.seatName(seat) });
+  }
+  const history = $derived(h.bidLog.slice(-3).map(logEntry).join(' · '));
   const actor = $derived(h.toAct === null ? '' : msg.act_turn_of({ name: m.seatName(h.toAct) }));
 </script>
 

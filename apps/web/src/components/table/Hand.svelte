@@ -40,7 +40,8 @@
 
   function click(c: Card) {
     if (choosing) {
-      discard = discard.includes(c) ? discard.filter((x) => x !== c) : discard.length < 2 ? [...discard, c] : discard;
+      if (discard.includes(c)) discard = discard.filter((x) => x !== c);
+      else if (discard.length < 2) discard = [...discard, c];
     } else if (playing && (!hints || h.legal.includes(c))) {
       // without highlighting any card can be selected; the play button stays disabled for an illegal one
       if (settings.doubleTap && selected === c) {

@@ -7,6 +7,7 @@
     ago,
     api,
     authErrorText,
+    oidcLinkText,
     startOidc,
     takeHashFlags,
   } from '../lib/api';
@@ -43,6 +44,12 @@
 
   const provider = $derived(cfg?.oidc.providerName ?? 'SSO');
   const onlyOidc = $derived(me.oidc.linked && !me.hasPassword);
+  const unlinkBlocked = $derived(onlyOidc || !cfg?.passwordLoginEnabled);
+
+  function passwordText(): string {
+    if (!me.hasPassword) return m.acc_pw_not_set();
+    return me.passwordChangedAt ? m.acc_pw_changed({ when: ago(me.passwordChangedAt) }) : m.acc_pw_otp();
+  }
 
   async function saveName(e: SubmitEvent) {
     e.preventDefault();
@@ -52,7 +59,7 @@
       onChange(await api('PATCH /api/account', { displayName: name, email }));
       toasts.push('success', m.acc_saved());
     } catch (err) {
-      toasts.push('error', (err as Error).message);
+      reportError(err);
     } finally {
       savingName = false;
     }
@@ -64,7 +71,7 @@
       unlinkOpen = false;
       toasts.push('info', m.acc_unlinked_toast({ provider }));
     } catch (err) {
-      toasts.push('error', (err as Error).message);
+      reportError(err);
     }
   }
 </script>
@@ -114,13 +121,7 @@
             <div class="way">
               <div>
                 <strong>{m.field_password()}</strong>
-                <span>
-                  {me.hasPassword
-                    ? me.passwordChangedAt
-                      ? m.acc_pw_changed({ when: ago(me.passwordChangedAt) })
-                      : m.acc_pw_otp()
-                    : m.acc_pw_not_set()}
-                </span>
+                <span>{passwordText()}</span>
               </div>
               <Button size="sm" onclick={() => (pwOpen = true)}>{me.hasPassword ? m.acc_change() : m.acc_set()}</Button>
             </div>
@@ -131,14 +132,8 @@
                 <KeyIcon size={20} />
                 <div>
                   <strong>{provider}</strong>
-                  <span>
-                    {me.oidc.linked
-                      ? me.oidc.email
-                        ? m.acc_linked_email({ email: me.oidc.email })
-                        : m.acc_linked()
-                      : m.acc_not_linked()}
-                  </span>
-                  {#if me.oidc.linked && (onlyOidc || !cfg.passwordLoginEnabled)}
+                  <span>{oidcLinkText(me.oidc)}</span>
+                  {#if me.oidc.linked && unlinkBlocked}
                     <span class="why">
                       {m.acc_only_way()}{cfg.passwordLoginEnabled ? ` ${m.acc_set_pw_first()}` : ''}
                     </span>
@@ -148,8 +143,8 @@
               {#if me.oidc.linked}
                 <Button
                   size="sm"
-                  variant={onlyOidc || !cfg.passwordLoginEnabled ? 'dashed' : 'secondary'}
-                  disabled={onlyOidc || !cfg.passwordLoginEnabled}
+                  variant={unlinkBlocked ? 'dashed' : 'secondary'}
+                  disabled={unlinkBlocked}
                   onclick={() => (unlinkOpen = true)}>
                   {m.acc_unlink()}
                 </Button>
@@ -203,7 +198,6 @@
   h2 {
     font-size: var(--fs-xl);
     font-weight: 900;
-    font-family: var(--font-display);
   }
   .profile {
     display: flex;
@@ -270,12 +264,9 @@
     font-weight: 600;
   }
   .confirm {
-    font-size: var(--fs-sm);
+    font-size: var(--fs-md);
     line-height: 1.45;
     color: var(--muted);
-  }
-  .confirm {
-    font-size: var(--fs-md);
   }
   .group > :global(.btn:last-child) {
     align-self: flex-start;

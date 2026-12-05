@@ -14,11 +14,12 @@
   const turn = $derived(h.toAct === seat && h.phase !== 'done');
   const say = $derived(m.lastSay(seat));
   const open = $derived(h.ouvert && h.declarer === seat ? displayHand(h.ouvert, h.game ?? undefined) : null);
-  const kontra = $derived(
-    h.kontra === seat ? msg.seat_says_kontra() : h.re && h.declarer === seat ? msg.seat_says_re() : null,
-  );
+  const kontra = $derived.by(() => {
+    if (h.kontra === seat) return msg.seat_says_kontra();
+    return h.re && h.declarer === seat ? msg.seat_says_re() : null;
+  });
   const role = $derived(m.roleOf(seat));
-  const passed = $derived(say === msg.bid_passes());
+  const passed = $derived(m.passed(seat));
   const offline = $derived(m.offline(seat));
   const playing = $derived(h.phase === 'playing' || h.phase === 'done');
   const line = $derived.by(() => {

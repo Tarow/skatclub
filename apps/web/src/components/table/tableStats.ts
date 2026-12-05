@@ -1,10 +1,7 @@
-import { type ScoreRow, type Suit, type TableView, bockTriggered } from '@skat/engine';
+import { GAME_KEYS, type GameKey, type GameResult, type TableView, bockTriggered, gameKey } from '@skat/engine';
 import { lossPoints } from '../../lib/scoring';
 
-export type GameKey = Suit | 'grand' | 'null' | 'ramsch';
-export const GAME_KEYS: GameKey[] = ['C', 'S', 'H', 'D', 'grand', 'null', 'ramsch'];
-
-export interface PlayerAtTable {
+interface PlayerAtTable {
   loss: number;
   soloPlayed: number;
   soloWon: number;
@@ -19,7 +16,7 @@ export function tableStats(t: TableView) {
   const bockRounds = t.scores.filter((r) => bockTriggered(r.result, t.settings)).length;
   const ramsch = t.scores.filter((r) => r.result.kind === 'ramsch').length;
 
-  let top: { row: ScoreRow; value: number; declarerId: number } | null = null;
+  let top: { result: GameResult; declarerId: number } | null = null;
   const byGame = new Map<GameKey, number>(GAME_KEYS.map((k) => [k, 0]));
   const players = new Map<number, PlayerAtTable>();
   const player = (id: number) => {
@@ -33,7 +30,7 @@ export function tableStats(t: TableView) {
     const r = row.result;
     if (r.kind === 'ramsch') byGame.set('ramsch', byGame.get('ramsch')! + 1);
     if (r.kind !== 'game') continue;
-    const key: GameKey = r.game.kind === 'suit' ? r.game.trump : r.game.kind === 'ramsch' ? 'ramsch' : r.game.kind;
+    const key = gameKey(r.game);
     byGame.set(key, byGame.get(key)! + 1);
     const id = row.players[r.declarer]!;
     const p = player(id);
@@ -42,7 +39,7 @@ export function tableStats(t: TableView) {
       p.soloWon++;
       p.best = Math.max(p.best ?? 0, r.finalValue);
     }
-    if (!top || r.finalValue > top.value) top = { row, value: r.finalValue, declarerId: id };
+    if (!top || r.finalValue > top.result.finalValue) top = { result: r, declarerId: id };
   }
 
   return { games, bockRounds, ramsch, top, players, byGame: GAME_KEYS.map((k) => ({ key: k, count: byGame.get(k)! })) };

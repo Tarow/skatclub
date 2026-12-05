@@ -1,4 +1,4 @@
-import type { GameType, HandView, Seat, TableView } from '@skat/engine';
+import type { GameResult, GameType, HandView, Seat, TableView } from '@skat/engine';
 import type { Me } from '../../lib/api';
 import { m as msg } from '../../paraglide/messages.js';
 import { gameName } from '../../lib/deck';
@@ -30,6 +30,12 @@ export function contractName(g: GameType, a: HandView['announcements']): string 
 export const matadorText = (matadors: number) =>
   matadors > 0 ? msg.matadors_with({ n: matadors }) : msg.matadors_without({ n: Math.abs(matadors) });
 
+/** "Pik Hand mit 2"; Null has no matadors */
+export function contractWithMatadors(r: GameResult): string {
+  const contract = contractName(r.game, r.announcements);
+  return r.game.kind === 'null' ? contract : `${contract} ${matadorText(r.matadors)}`;
+}
+
 /** Read-only helpers derived from the server's table view; no game logic lives here. */
 export function tableModel(t: TableView, me: Me) {
   const h: HandView | null = t.hand;
@@ -43,41 +49,51 @@ export function tableModel(t: TableView, me: Me) {
   const seatName = (s: number) => (seatUser(s) === me.id ? msg.seat_you() : nameOf(seatUser(s)));
   const toneOf = (id: number): Tone => seatTone(memberIds, me.id, id);
   const seatToneOf = (s: number): Tone => toneOf(seatUser(s) ?? -1);
-  const placeOf = (s: Seat): Place => (s === seatAt(0) ? 'bottom' : s === seatAt(1) ? 'left' : 'right');
+  const placeOf = (s: Seat): Place => {
+    if (s === seatAt(0)) return 'bottom';
+    return s === seatAt(1) ? 'left' : 'right';
+  };
   const myTurn = !!h && you !== null && h.toAct === you && h.phase !== 'done';
   const running = !!h && h.phase !== 'done';
+  const lastBid = (s: Seat) =>
+    h?.phase === 'bidding' ? h.bidLog.filter((b) => b.seat === s).at(-1)?.action : undefined;
   const lastSay = (s: Seat) => {
-    if (h?.phase !== 'bidding') return '';
-    const a = h.bidLog.filter((b) => b.seat === s).at(-1)?.action;
-    if (!a) return '';
-    return a.type === 'pass'
-      ? msg.bid_passes()
-      : a.type === 'hold'
-        ? msg.bid_holds({ value: h.bidding.value })
-        : a.type === 'bid'
-          ? msg.bid_says({ value: a.value })
-          : '';
+    const a = lastBid(s);
+    switch (a?.type) {
+      case 'pass':
+        return msg.bid_passes();
+      case 'hold':
+        return msg.bid_holds({ value: h!.bidding.value });
+      case 'bid':
+        return msg.bid_says({ value: a.value });
+      default:
+        return '';
+    }
   };
   // the seat only sets bidding order and the first lead, so after bidding the role is what matters
-  const roleOf = (s: Seat) =>
-    !h || h.phase === 'bidding' || h.declarer === null
-      ? position(s)
-      : h.declarer === s
-        ? msg.role_declarer()
-        : msg.role_defender();
+  const roleOf = (s: Seat) => {
+    if (!h || h.phase === 'bidding' || h.declarer === null) return position(s);
+    return h.declarer === s ? msg.role_declarer() : msg.role_defender();
+  };
   // with four or more members the dealer (and anyone else not dealt in) sits out
   const sittingOut = h ? t.members.filter((x) => x.active && !t.players.includes(x.userId)) : [];
   // the server counts finished hands, so a running hand is the next number
-  const gameNo = t.handNo + (h && h.phase !== 'done' ? 1 : 0);
+  const gameNo = t.handNo + (running ? 1 : 0);
   // finished tricks, so also the number of the last trick
   const lastTrickNo = h ? h.tricksWon.reduce((x, y) => x + y, 0) : 0;
-  const contract = h?.game && h.declarer !== null ? contractName(h.game, h.announcements) : null;
-  const contractLine =
-    contract && h?.declarer !== null && h
-      ? h.declarer === you
+  const lastTrickLine = h?.lastTrick
+    ? msg.table_last_trick_of({ n: lastTrickNo, name: seatName(h.lastTrick.winner) })
+    : '';
+  let contractLine: string | null = null;
+  if (h?.game && h.declarer !== null) {
+    const contract = contractName(h.game, h.announcements);
+    contractLine =
+      h.declarer === you
         ? msg.contract_you({ contract })
-        : msg.contract_player({ name: seatName(h.declarer), contract })
-      : null;
+        : msg.contract_player({ name: seatName(h.declarer), contract });
+  }
+  let kontraText: string | null = null;
+  if (h && h.kontra !== null) kontraText = h.re ? 'Kontra · Re' : 'Kontra';
   return {
     t,
     h,
@@ -93,11 +109,14 @@ export function tableModel(t: TableView, me: Me) {
     myTurn,
     running,
     lastSay,
+    passed: (s: Seat) => lastBid(s)?.type === 'pass',
     roleOf,
     sittingOut,
-    lastTrickNo,
+    lastTrickLine,
     gameNo,
     contractLine,
+    kontraText,
+    capacity: t.settings.seats ?? Math.max(3, t.members.length),
     isHost: t.hostId === me.id,
     myMember: member(me.id),
     offline: (s: Seat) => t.waitingFor.includes(seatUser(s) ?? -1),

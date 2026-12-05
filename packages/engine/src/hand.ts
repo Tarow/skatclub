@@ -144,7 +144,7 @@ export function newHand(seed: number, config: HandConfig, at = Date.now()): Hand
   return {
     seed,
     config,
-    initial: { hands: [[...d.hands[0]], [...d.hands[1]], [...d.hands[2]]], skat: [...d.skat] },
+    initial: structuredClone(d),
     hands: d.hands,
     skat: [...d.skat],
     phase: 'bidding',
@@ -167,12 +167,12 @@ export function newHand(seed: number, config: HandConfig, at = Date.now()): Hand
   };
 }
 
-export function cardsPlayed(s: HandState): number {
+function cardsPlayed(s: HandState): number {
   return s.tricks.length * 3 + s.trick.length;
 }
 
-export function playLeader(s: HandState): Seat {
-  return s.tricks.length ? s.tricks[s.tricks.length - 1]!.winner : 0;
+function playLeader(s: HandState): Seat {
+  return s.tricks.at(-1)?.winner ?? 0;
 }
 
 /** Seat whose move it is (Kontra/Re are out-of-turn and not covered). */
@@ -184,7 +184,7 @@ export function toAct(s: HandState): Seat | null {
     case 'declaring':
       return s.declarer;
     case 'playing':
-      return (((playLeader(s) as number) + s.trick.length) % 3) as Seat;
+      return ((playLeader(s) + s.trick.length) % 3) as Seat;
     case 'done':
       return null;
   }
@@ -306,10 +306,9 @@ function allPassed(s: HandState) {
 }
 
 function doSkat(s: HandState, a: Action) {
-  const d = s.declarer!;
   if (a.type === 'takeSkat') {
     s.skatTaken = true;
-    s.hands[d].push(...s.skat);
+    s.hands[s.declarer!].push(...s.skat);
     s.skat = [];
     s.phase = 'declaring';
   } else if (a.type === 'playHand') {
@@ -383,9 +382,9 @@ function gameResult(s: HandState): GameResult {
   const ann = s.announcements;
   const own = s.tricks.filter((t) => t.winner === d);
   const skatCards = s.skatTaken ? s.discarded! : s.initial.skat;
-  const declarerPoints = own.reduce((n, t) => n + t.points, 0) + sumPoints(skatCards);
-  const played = s.tricks.reduce((n, t) => n + t.points, 0);
-  const defenderPoints = played + sumPoints(skatCards) - declarerPoints;
+  const ownTrickPoints = own.reduce((n, t) => n + t.points, 0);
+  const declarerPoints = ownTrickPoints + sumPoints(skatCards);
+  const defenderPoints = s.tricks.reduce((n, t) => n + t.points, 0) - ownTrickPoints;
   const declarerTricks = own.length;
   const kontraFactor = (s.kontra !== null ? 2 : 1) * (s.re ? 2 : 1);
 

@@ -7,7 +7,7 @@
   import CourtArt from './CourtArt.svelte';
   import SuitIcon from './SuitIcon.svelte';
 
-  type Size = 'xs' | 'sm' | 'md' | 'lg';
+  type Size = 'xs' | 'sm' | 'md';
   let {
     card = null,
     size = 'md',
@@ -204,9 +204,6 @@
   }
   .sm {
     --w: var(--card-w-sm);
-  }
-  .lg {
-    --w: var(--card-w-lg);
   }
 
   .index {

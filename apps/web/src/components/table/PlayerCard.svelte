@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Stats } from '@skat/api';
+  import { gameOfKey } from '@skat/engine';
   import { fade, fly } from 'svelte/transition';
   import { api } from '../../lib/api';
   import { motion } from '../../lib/cardMotion';
@@ -35,9 +36,7 @@
   const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
   const favourite = $derived.by(() => {
     const g = stats?.byGame[0]?.game;
-    if (!g) return '–';
-    if (g === 'ramsch') return 'Ramsch';
-    return gameName(g === 'grand' || g === 'null' ? { kind: g } : { kind: 'suit', trump: g as 'C' }, settings.deck);
+    return g ? gameName(gameOfKey(g), settings.deck) : '–';
   });
   const vs = $derived(isMe ? null : (stats?.versus.find((v) => v.userId === userId) ?? null));
 

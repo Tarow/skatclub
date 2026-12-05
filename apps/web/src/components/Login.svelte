@@ -248,8 +248,6 @@
   }
   h1 {
     font-size: 4rem;
-
-    font-family: var(--font-display);
     line-height: 0.95;
   }
   .copy p {
@@ -394,13 +392,9 @@
     }
     h1 {
       font-size: var(--fs-hero);
-
-      font-family: var(--font-display);
     }
     h1.reg {
       font-size: 2.5rem;
-
-      font-family: var(--font-display);
     }
     .copy p {
       font-size: var(--fs-lg);

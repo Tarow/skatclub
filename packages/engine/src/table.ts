@@ -1,4 +1,4 @@
-import type { HandResult, Seat } from './hand.ts';
+import { type HandResult, type Seat, SEATS } from './hand.ts';
 
 export interface BockTriggers {
   sixtySixty: boolean;
@@ -31,7 +31,8 @@ export const DEFAULT_SETTINGS: TableSettings = {
 export function rotation(memberCount: number, dealer: number): { players: number[]; sittingOut: number[] } {
   if (memberCount < 3) throw new Error('Need at least 3 members');
   const at = (k: number) => (dealer + k) % memberCount;
-  const players = memberCount === 3 ? [at(1), at(2), at(0)] : [at(1), at(2), at(3)];
+  // with three members at(3) is the dealer, who then plays Hinterhand
+  const players = [at(1), at(2), at(3)];
   const sittingOut = [...Array(memberCount).keys()].filter((i) => !players.includes(i));
   return { players, sittingOut };
 }
@@ -53,13 +54,11 @@ export interface SeatDelta {
 
 export interface ScoringMode {
   id: ScoringModeId;
-  name: string;
   score(r: HandResult): SeatDelta[];
 }
 
 export const lossesOnly: ScoringMode = {
   id: 'lossesOnly',
-  name: 'Verlustpunkte',
   score(r) {
     if (r.kind === 'game') return r.won ? [] : [{ seat: r.declarer, delta: -2 * r.finalValue }];
     if (r.kind === 'ramsch') return r.losers.map((seat) => ({ seat, delta: -r.loss }));
@@ -69,11 +68,9 @@ export const lossesOnly: ScoringMode = {
 
 export const opponentsPay: ScoringMode = {
   id: 'opponentsPay',
-  name: 'Gegner zahlen',
   score(r) {
-    if (r.kind !== 'game') return lossesOnly.score(r);
-    if (!r.won) return [{ seat: r.declarer, delta: -2 * r.finalValue }];
-    return ([0, 1, 2] as Seat[]).filter((seat) => seat !== r.declarer).map((seat) => ({ seat, delta: -r.finalValue }));
+    if (r.kind !== 'game' || !r.won) return lossesOnly.score(r);
+    return SEATS.filter((seat) => seat !== r.declarer).map((seat) => ({ seat, delta: -r.finalValue }));
   },
 };
 

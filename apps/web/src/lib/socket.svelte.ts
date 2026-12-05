@@ -53,8 +53,8 @@ class TableSocket {
     };
   }
 
-  send(m: ClientMessage) {
-    this.ws?.send(JSON.stringify(m));
+  send(msg: ClientMessage) {
+    this.ws?.send(JSON.stringify(msg));
   }
 
   act(action: Action) {

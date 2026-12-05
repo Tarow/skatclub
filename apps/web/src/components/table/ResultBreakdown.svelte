@@ -1,26 +1,29 @@
 <script lang="ts">
-  import type { HandResult } from '@skat/engine';
+  import type { HandResult, Seat } from '@skat/engine';
   import { gameName } from '../../lib/deck';
   import { settings } from '../../lib/settings.svelte';
   import { lossEntry } from '../../lib/scoring';
   import { m as msg } from '../../paraglide/messages.js';
 
-  import { matadorText } from './model';
+  import { matadorText, type TableModel } from './model';
 
   let {
+    m,
     r,
-    seatName,
-    mine = false,
-    listed = [],
+    players,
+    deltas,
   }: {
+    m: TableModel;
     r: HandResult;
-    seatName: (seat: number) => string;
-    /** the viewer was the declarer: the value disc is theirs, so it is yellow */
-    mine?: boolean;
+    players: number[];
     // what went onto the score sheet for this hand
-    listed?: { name: string; delta: number }[];
+    deltas: Record<number, number>;
   } = $props();
 
+  const seatName = (s: number) => m.nameOf(players[s]);
+  // the viewer was the declarer: the value disc is theirs, so it is yellow
+  const mine = $derived(r.kind === 'game' && players[r.declarer] === m.me.id);
+  const listed = $derived(Object.entries(deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })));
   const yn = (b: boolean) => (b ? msg.rb_yes() : msg.rb_no());
 </script>
 
@@ -93,8 +96,8 @@
 {:else if r.kind === 'ramsch'}
   <dl class="panel lines">
     {#each r.points as p, i (i)}
-      <div class:lost={r.losers.includes(i as 0 | 1 | 2)}>
-        <dt>{r.losers.includes(i as 0 | 1 | 2) ? msg.rb_loses({ name: seatName(i) }) : seatName(i)}</dt>
+      <div class:lost={r.losers.includes(i as Seat)}>
+        <dt>{r.losers.includes(i as Seat) ? msg.rb_loses({ name: seatName(i) }) : seatName(i)}</dt>
         <dd>{msg.rb_ramsch_line({ points: p, n: r.tricks[i] ?? 0 })}</dd>
       </div>
     {/each}
@@ -170,7 +173,6 @@
   }
   .score .value strong {
     font-size: 2rem;
-
     font-family: var(--font-display);
   }
   .score .value span {

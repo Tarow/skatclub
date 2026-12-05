@@ -52,7 +52,7 @@ export function handView(s: HandState, you: Seat | null): HandView {
     you,
     hand: you === null ? [] : s.hands[you],
     handCounts: [s.hands[0].length, s.hands[1].length, s.hands[2].length],
-    skat: done ? s.initial.skat : isDeclarer && s.phase === 'declaring' && s.skatTaken ? s.initial.skat : null,
+    skat: done || (isDeclarer && s.phase === 'declaring' && s.skatTaken) ? s.initial.skat : null,
     bidding: s.bidding,
     bidLog: s.log
       .filter((l) => ['bid', 'hold', 'pass'].includes(l.action.type))

@@ -19,49 +19,38 @@ interface Stored {
   highCard: HighCard;
 }
 
+function parse(s: Partial<Record<keyof Stored, unknown>>): Stored {
+  return {
+    deck: s.deck === 'german' ? 'german' : 'french',
+    theme: isTheme(s.theme) ? s.theme : 'standard',
+    reducedMotion: !!s.reducedMotion,
+    doubleTap: !!s.doubleTap,
+    turnSound: s.turnSound !== false,
+    highlightPlayable: s.highlightPlayable !== false,
+    highCard: s.highCard === 'right' ? 'right' : 'left',
+  };
+}
+
 function load(): Stored {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return {
-      deck: s.deck === 'german' ? 'german' : 'french',
-      theme: isTheme(s.theme) ? s.theme : 'standard',
-      reducedMotion: !!s.reducedMotion,
-      doubleTap: !!s.doubleTap,
-      turnSound: s.turnSound !== false,
-      highlightPlayable: s.highlightPlayable !== false,
-      highCard: s.highCard === 'right' ? 'right' : 'left',
-    };
+    return parse(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
   } catch {
-    return {
-      deck: 'french',
-      theme: 'standard',
-      reducedMotion: false,
-      doubleTap: false,
-      turnSound: true,
-      highlightPlayable: true,
-      highCard: 'left',
-    };
+    return parse({});
   }
 }
 
+const initial = load();
+
 class Settings {
-  deckId = $state<DeckId>('french');
-  theme = $state<ThemeId>('standard');
-  reducedMotion = $state(false);
-  doubleTap = $state(false);
-  turnSound = $state(true);
-  highlightPlayable = $state(true);
-  highCard = $state<HighCard>('left');
+  deckId = $state(initial.deck);
+  theme = $state(initial.theme);
+  reducedMotion = $state(initial.reducedMotion);
+  doubleTap = $state(initial.doubleTap);
+  turnSound = $state(initial.turnSound);
+  highlightPlayable = $state(initial.highlightPlayable);
+  highCard = $state(initial.highCard);
 
   constructor() {
-    const s = load();
-    this.deckId = s.deck;
-    this.theme = s.theme;
-    this.reducedMotion = s.reducedMotion;
-    this.doubleTap = s.doubleTap;
-    this.turnSound = s.turnSound;
-    this.highlightPlayable = s.highlightPlayable;
-    this.highCard = s.highCard;
     this.apply();
   }
 

@@ -76,16 +76,14 @@
 
   function card(t: TableSummary): { chip: Chip; action: string; variant: 'you' | 'primary' | 'secondary' } {
     const mine = seated(t);
-    if (t.status === 'waiting')
-      return mine
-        ? { chip: 'waiting', action: m.lobby_open(), variant: 'secondary' }
-        : free(t)
-          ? { chip: 'waiting', action: m.lobby_join(), variant: 'primary' }
-          : { chip: 'waiting', action: m.lobby_watch(), variant: 'secondary' };
+    if (t.status === 'waiting') {
+      if (mine) return { chip: 'waiting', action: m.lobby_open(), variant: 'secondary' };
+      if (free(t)) return { chip: 'waiting', action: m.lobby_join(), variant: 'primary' };
+      return { chip: 'waiting', action: m.lobby_watch(), variant: 'secondary' };
+    }
     if (!mine) return { chip: 'running', action: m.lobby_watch(), variant: 'secondary' };
-    return myTurn(t)
-      ? { chip: 'turn', action: m.lobby_continue(), variant: 'you' }
-      : { chip: 'running', action: m.lobby_continue(), variant: 'secondary' };
+    if (myTurn(t)) return { chip: 'turn', action: m.lobby_continue(), variant: 'you' };
+    return { chip: 'running', action: m.lobby_continue(), variant: 'secondary' };
   }
 
   let codeError = $state<unknown>(null);
@@ -106,10 +104,7 @@
   <header>
     <h1 class="display">{m.lobby_title()}</h1>
     <div class="me"><ProfileMenu {me} variant="phone" onLogout={logout} /></div>
-    <div class="desk-actions">
-      <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
-      <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
-    </div>
+    <div class="desk-actions">{@render actions()}</div>
   </header>
 
   {#if tables === null}
@@ -164,11 +159,13 @@
     </details>
   {/if}
 
-  <div class="phone-actions">
-    <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
-    <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
-  </div>
+  <div class="phone-actions">{@render actions()}</div>
 </section>
+
+{#snippet actions()}
+  <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
+  <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
+{/snippet}
 
 <Dialog bind:open={codeOpen} title={m.lobby_join_code()}>
   <form id="join" class="join" onsubmit={join}>
@@ -202,8 +199,6 @@
   }
   h1 {
     font-size: var(--fs-4xl);
-
-    font-family: var(--font-display);
   }
   .me {
     display: none;
@@ -226,7 +221,6 @@
     padding: 0 4px;
     font-size: 1rem;
     font-weight: 900;
-    font-family: var(--font-display);
   }
   .archive {
     display: block;
@@ -269,8 +263,6 @@
   }
   .empty h2 {
     font-size: var(--fs-2xl);
-
-    font-family: var(--font-display);
     font-stretch: var(--wdth-title);
   }
   .empty p {

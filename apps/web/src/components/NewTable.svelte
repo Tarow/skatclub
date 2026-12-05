@@ -11,6 +11,7 @@
   let settings = $state<TableSettings>(structuredClone(DEFAULT_SETTINGS));
   let error = $state<unknown>(null);
   let busy = $state(false);
+  const seats = $derived(settings.seats ?? 4);
 
   const triggers: { key: keyof TableSettings['bockTriggers']; label: () => string }[] = [
     { key: 'sixtySixty', label: () => '60 : 60' },
@@ -50,7 +51,7 @@
   <div class="field seats">
     <span class="field-label" id="seats-label">{m.new_seats()}</span>
     <Segmented
-      bind:value={() => String(settings.seats ?? 4) as '3' | '4' | '5', (v) => (settings.seats = +v)}
+      bind:value={() => String(seats) as '3' | '4' | '5', (v) => (settings.seats = +v)}
       label={m.new_seats()}
       options={[
         { value: '3', label: '3' },
@@ -58,7 +59,7 @@
         { value: '5', label: '5' },
       ]} />
     <!-- kept in the layout at 3 seats too, so switching the seat count doesn't shift the form -->
-    <span class="field-hint" class:unused={(settings.seats ?? 4) === 3} aria-hidden={(settings.seats ?? 4) === 3}>
+    <span class="field-hint" class:unused={seats === 3} aria-hidden={seats === 3}>
       {m.wr_dealer_sits_out()}
     </span>
   </div>
@@ -155,8 +156,6 @@
   }
   h1 {
     font-size: var(--fs-3xl);
-
-    font-family: var(--font-display);
     padding: 4px 2px 2px;
   }
   fieldset {
@@ -233,8 +232,6 @@
   }
   .submit {
     padding-top: var(--sp-2);
-  }
-  .submit {
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
@@ -263,7 +260,6 @@
     .head h1 {
       padding: 0;
       font-size: 2.5rem;
-      font-family: var(--font-display);
     }
     .name {
       grid-area: name;

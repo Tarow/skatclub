@@ -5,6 +5,7 @@ import {
   type HandState,
   type TableSummary,
   ERROR_CODES,
+  GAME_KEYS,
   LOCALES,
 } from '@skat/engine';
 import { z } from 'zod';
@@ -104,14 +105,14 @@ export const stats = z.object({
     avgBid: z.number().nullable(),
     tables: z.number(),
   }),
-  byGame: z.array(z.object({ game: z.string(), games: z.number(), wins: z.number() })),
+  byGame: z.array(z.object({ game: z.enum(GAME_KEYS), games: z.number(), wins: z.number() })),
   recent: z.array(
     z.object({
       tableName: z.string(),
       tableId: z.number(),
       handNo: z.number(),
       kind: z.enum(['game', 'ramsch', 'passed']),
-      game: z.string().nullable(),
+      game: z.enum(GAME_KEYS).nullable(),
       role: z.string(),
       won: z.number().nullable(),
       value: z.number().nullable(),

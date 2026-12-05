@@ -1,6 +1,14 @@
-import { type Card, type Suit, rankOf, suitOf } from './cards.ts';
+import { type Card, SUITS, type Suit, rankOf, suitOf } from './cards.ts';
 
 export type GameType = { kind: 'suit'; trump: Suit } | { kind: 'grand' } | { kind: 'null' } | { kind: 'ramsch' };
+
+/** GameType as a flat string, as stored and reported in stats */
+export const GAME_KEYS = [...SUITS, 'grand', 'null', 'ramsch'] as const;
+export type GameKey = (typeof GAME_KEYS)[number];
+
+const isSuit = (k: string): k is Suit => (SUITS as readonly string[]).includes(k);
+export const gameKey = (g: GameType): GameKey => (g.kind === 'suit' ? g.trump : g.kind);
+export const gameOfKey = (k: GameKey): GameType => (isSuit(k) ? { kind: 'suit', trump: k } : { kind: k });
 
 export interface Announcements {
   hand: boolean;
@@ -27,16 +35,14 @@ const JACK_ORDER: Suit[] = ['C', 'S', 'H', 'D'];
 const PLAIN_ORDER = ['A', '10', 'K', 'Q', '9', '8', '7'];
 const NULL_ORDER = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
 
-export type EffSuit = Suit | 'T';
-
-export function effectiveSuit(card: Card, g: GameType): EffSuit {
+function effectiveSuit(card: Card, g: GameType): Suit | 'T' {
   if (g.kind !== 'null' && rankOf(card) === 'J') return 'T';
   if (g.kind === 'suit' && suitOf(card) === g.trump) return 'T';
   return suitOf(card);
 }
 
 // Higher is stronger within the card's effective suit.
-export function strength(card: Card, g: GameType): number {
+function strength(card: Card, g: GameType): number {
   const r = rankOf(card);
   if (g.kind === 'null') return 10 - NULL_ORDER.indexOf(r);
   if (r === 'J') return 100 - JACK_ORDER.indexOf(suitOf(card));
@@ -52,26 +58,23 @@ export function legalCards(hand: readonly Card[], trick: readonly Card[], g: Gam
 }
 
 // Returns index (0..2) within the trick of the winning card.
+// The best card so far is always led suit or trump, so only a higher card of its suit or a first trump beats it.
 export function trickWinner(trick: readonly Card[], g: GameType): number {
-  const ledSuit = effectiveSuit(trick[0]!, g);
   let best = 0;
   for (let i = 1; i < trick.length; i++) {
     const c = trick[i]!;
     const b = trick[best]!;
     const cs = effectiveSuit(c, g);
-    const bs = effectiveSuit(b, g);
-    if (cs === bs) {
+    if (cs === effectiveSuit(b, g)) {
       if (strength(c, g) > strength(b, g)) best = i;
-    } else if (cs === 'T' && bs !== 'T') {
-      best = i;
-    } else if (cs === ledSuit && bs !== ledSuit && bs !== 'T') {
+    } else if (cs === 'T') {
       best = i;
     }
   }
   return best;
 }
 
-export function trumpSequence(g: GameType): Card[] {
+function trumpSequence(g: GameType): Card[] {
   const jacks = JACK_ORDER.map((s) => `${s}J` as Card);
   if (g.kind === 'grand') return jacks;
   if (g.kind === 'suit') return [...jacks, ...PLAIN_ORDER.map((r) => `${g.trump}${r}` as Card)];
@@ -100,8 +103,7 @@ const SORT_SUITS: Record<Suit, Suit[]> = {
 };
 
 /** Highest card first; without a game (before the Ansage) the hand is sorted as for Grand. */
-export function sortHand(cards: readonly Card[], g?: GameType): Card[] {
-  const game = g ?? { kind: 'grand' };
+export function sortHand(cards: readonly Card[], game: GameType = { kind: 'grand' }): Card[] {
   const order = SORT_SUITS[game.kind === 'suit' ? game.trump : 'C'];
   const suitIdx = (c: Card) => {
     const e = effectiveSuit(c, game);

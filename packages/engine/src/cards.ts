@@ -1,5 +1,5 @@
 export const SUITS = ['C', 'S', 'H', 'D'] as const;
-export const RANKS = ['7', '8', '9', 'Q', 'K', '10', 'A', 'J'] as const;
+const RANKS = ['7', '8', '9', 'Q', 'K', '10', 'A', 'J'] as const;
 export type Suit = (typeof SUITS)[number];
 export type Rank = (typeof RANKS)[number];
 export type Card = `${Suit}${Rank}`;
@@ -14,20 +14,18 @@ export function rankOf(card: Card): Rank {
   return card.slice(1) as Rank;
 }
 
-export function cardPoints(card: Card): number {
-  return POINTS[rankOf(card)];
-}
-
 export function sumPoints(cards: readonly Card[]): number {
-  return cards.reduce((s, c) => s + cardPoints(c), 0);
+  return cards.reduce((s, c) => s + POINTS[rankOf(c)], 0);
 }
 
 export function fullDeck(): Card[] {
   return SUITS.flatMap((s) => RANKS.map((r) => `${s}${r}` as Card));
 }
 
+const ALL_CARDS: ReadonlySet<unknown> = new Set(fullDeck());
+
 export function isCard(x: unknown): x is Card {
-  return typeof x === 'string' && fullDeck().includes(x as Card);
+  return ALL_CARDS.has(x);
 }
 
 // mulberry32: small deterministic PRNG so deals can be replayed from a stored seed
@@ -42,7 +40,7 @@ export function rng(seed: number): () => number {
   };
 }
 
-export function shuffle(seed: number): Card[] {
+function shuffle(seed: number): Card[] {
   const deck = fullDeck();
   const r = rng(seed);
   for (let i = deck.length - 1; i > 0; i--) {

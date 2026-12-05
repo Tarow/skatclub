@@ -9,7 +9,7 @@
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
   import GameReport from './GameReport.svelte';
-  import { contractName, matadorText, type TableModel } from './model';
+  import { contractWithMatadors, type TableModel } from './model';
   import { tableStats } from './tableStats';
 
   let { m, handNo, oninvite, copied }: { m: TableModel; handNo: number | null; oninvite: () => void; copied: boolean } =
@@ -26,7 +26,7 @@
     [
       '',
       msg.li_summary_more({ ramsch: ts.ramsch }),
-      ts.top && msg.li_summary_top({ name: m.nameOf(ts.top.declarerId), value: ts.top.value }),
+      ts.top && msg.li_summary_top({ name: m.nameOf(ts.top.declarerId), value: ts.top.result.finalValue }),
     ]
       .filter((x) => x !== null)
       .join(' · '),
@@ -99,10 +99,9 @@
     const ann = [r.kontra !== null && 'Kontra', r.re && 'Re', r.overbid && msg.li_overbid()]
       .filter(Boolean)
       .join(' · ');
-    const mat = r.game.kind === 'null' ? '' : ` ${matadorText(r.matadors)}`;
     return {
       who: d,
-      title: `${m.nameOf(d)} · ${contractName(r.game, r.announcements)}${mat}`,
+      title: `${m.nameOf(d)} · ${contractWithMatadors(r)}`,
       meta: `${msg.li_versus({ names: listNames(others(d)) })}${ann ? ` · ${ann}` : ''}`,
       ann: ann || '–',
       value: r.finalValue,
@@ -120,11 +119,17 @@
     const parts: string[] = [];
     if (m.running && t.dealer === id) parts.push(msg.li_role_deals());
     if (m.running && t.players.includes(id)) parts.push(msg.li_role_plays());
-    if (!parts.length)
-      parts.push(!active ? msg.status_on_break() : m.running ? msg.li_role_watching() : msg.li_role_ready());
-    else if (!active) parts.push(msg.li_role_break_after());
+    if (parts.length) {
+      if (!active) parts.push(msg.li_role_break_after());
+    } else if (!active) parts.push(msg.status_on_break());
+    else parts.push(m.running ? msg.li_role_watching() : msg.li_role_ready());
     if (!online) parts.push(msg.status_offline());
     return parts.join(', ');
+  }
+  function cell(row: ScoreRow, id: number) {
+    const delta = row.deltas[id];
+    if (delta !== undefined) return lossEntry(delta);
+    return row.dealer === id && !row.players.includes(id) ? msg.li_role_deals() : '·';
   }
 </script>
 
@@ -240,13 +245,7 @@
               <td class="r v">{d.value}</td>
               <td class="res" class:lost={d.lost}>{d.res}</td>
               {#each columns as id (id)}
-                <td class="c" class:hit={row.deltas[id] !== undefined}>
-                  {row.deltas[id] !== undefined
-                    ? lossEntry(row.deltas[id])
-                    : row.dealer === id && !row.players.includes(id)
-                      ? msg.li_role_deals()
-                      : '·'}
-                </td>
+                <td class="c" class:hit={row.deltas[id] !== undefined}>{cell(row, id)}</td>
               {/each}
             </tr>
           {/each}
@@ -344,7 +343,6 @@
   }
   h1 {
     font-size: 2.625rem;
-
     font-family: var(--font-display);
   }
   .title p {

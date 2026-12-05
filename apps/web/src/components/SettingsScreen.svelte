@@ -409,7 +409,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    box-sizing: border-box;
     height: 58px;
     padding: 0;
     cursor: pointer;
@@ -434,9 +433,6 @@
   .opt strong {
     font-size: var(--fs-lg);
     font-weight: 800;
-  }
-  .group > :global(.btn:last-child) {
-    align-self: flex-start;
   }
 
   /* below desktop: one column, as in the phone design */
@@ -522,8 +518,7 @@
     .all {
       align-self: stretch;
     }
-    .group h2,
-    .avatar {
+    .group h2 {
       display: none;
     }
     .list {

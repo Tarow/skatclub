@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { NodeSqliteDialect } from '@better-auth/kysely-adapter/node-sqlite-dialect';
-import { DISPLAY_NAME_MAX, USERNAME_RE, registration } from '@skat/api';
+import { DISPLAY_NAME_MAX, USERNAME_MAX, USERNAME_RE, registration } from '@skat/api';
 import { DELETED_MARK } from '@skat/engine';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
@@ -10,9 +10,9 @@ import { type AuthEnv, isEnvAdmin } from './config.ts';
 import type { DB } from './db.ts';
 import { type AuthSettings, oidcActive } from './settings.ts';
 
-export { hashPassword, verifyPassword };
+export { verifyPassword };
 
-export const SESSION_MS = 30 * 24 * 3600 * 1000;
+const SESSION_MS = 30 * 24 * 3600 * 1000;
 export const OIDC_PROVIDER = 'oidc';
 const CLAIMS_TTL_MS = 60_000;
 
@@ -47,9 +47,6 @@ export const usernameTaken = (db: DB, name: string) => !!db.prepare('SELECT 1 FR
 
 export const emailTaken = (db: DB, email: string, exceptId?: number) =>
   !!db.prepare('SELECT 1 FROM users WHERE email = ? AND id IS NOT ?').get(email, exceptId ?? null);
-
-export const hasPassword = (db: DB, userId: number) =>
-  !!db.prepare(`SELECT 1 FROM account WHERE user_id = ? AND provider_id = 'credential'`).get(userId);
 
 export const passwordHash = (db: DB, userId: number) =>
   (
@@ -112,7 +109,8 @@ export function generateOneTimePassword(): string {
 
 /** Creates the env admin if missing; otherwise forces the admin role and the env password. */
 export async function ensureEnvAdmin(db: DB, username: string, password: string, email?: string) {
-  if (!USERNAME_RE.test(username) || username.length > 24) throw new Error(`ADMIN_USERNAME "${username}" is invalid`);
+  if (!USERNAME_RE.test(username) || username.length > USERNAME_MAX)
+    throw new Error(`ADMIN_USERNAME "${username}" is invalid`);
   const row = db.prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL').get(username) as
     { id: number } | undefined;
   if (email) {
@@ -142,7 +140,8 @@ function sanitizeUsername(raw: string) {
   const s = [...raw.normalize('NFC')]
     .filter((ch) => USERNAME_RE.test(ch))
     .join('')
-    .slice(0, 20);
+    // leaves room for the _N suffix that makes it unique
+    .slice(0, USERNAME_MAX - 4);
   return s.length >= 2 ? s : 'spieler';
 }
 
@@ -369,7 +368,7 @@ export function createAuth(deps: AuthDeps) {
     plugins: [
       username({
         minUsernameLength: 2,
-        maxUsernameLength: 24,
+        maxUsernameLength: USERNAME_MAX,
         usernameValidator: (u) => USERNAME_RE.test(u),
         usernameNormalization: false,
         displayUsername: false,

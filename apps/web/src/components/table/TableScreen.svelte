@@ -10,7 +10,7 @@
   import { initial, TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { socket } from '../../lib/socket.svelte';
   import { listNames } from '../../lib/i18n.svelte';
-  import { copyText } from '../../lib/toast.svelte';
+  import { CopyFeedback } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import ProfileMenu from '../ProfileMenu.svelte';
   import Dialog from '../Dialog.svelte';
@@ -80,12 +80,8 @@
   const redealIn = $derived(t?.redealAt ? Math.max(0, Math.ceil((t.redealAt - now) / 1000)) : null);
   const offlineNames = $derived(t && m ? listNames(t.waitingFor.map(m.nameOf)) : '');
 
-  let copied = $state(false);
-  async function invite() {
-    if (!(await copyText(`${location.origin}${location.pathname}#/table/${tableId}`))) return;
-    copied = true;
-    setTimeout(() => (copied = false), 1800);
-  }
+  const link = new CopyFeedback();
+  const invite = () => link.copy(`${location.origin}${location.pathname}#/table/${tableId}`);
 
   let lastOpen = $state(false);
   const winnerSeat = $derived(h && h.trick.length === 0 && h.lastTrick ? h.lastTrick.winner : null);
@@ -100,29 +96,30 @@
   // your own Ansage: the side column and the phone sheet need the room
   const announcing = $derived(!!m && h?.phase === 'declaring' && m.myTurn && !pressing);
   const stepNow = $derived(pressing ? 'skat' : h?.phase);
-  const subtitle = $derived(
-    !t || !m
-      ? ''
-      : !h
-        ? msg.wr_present({ n: t.members.length, seats: t.settings.seats ?? Math.max(3, t.members.length) })
-        : [msg.table_game_no({ n: m.gameNo }), t.currentBock && 'Bock'].filter(Boolean).join(' · '),
-  );
+  const subtitle = $derived.by(() => {
+    if (!m) return '';
+    if (!h) return msg.wr_present({ n: m.t.members.length, seats: m.capacity });
+    return [msg.table_game_no({ n: m.gameNo }), m.t.currentBock && 'Bock'].filter(Boolean).join(' · ');
+  });
   const rulesMeta = $derived(
-    t && m
+    m
       ? [
           h && msg.table_game_no({ n: m.gameNo }),
-          t.settings.ramsch && 'Ramsch',
-          t.settings.bock && 'Bock',
-          t.settings.kontra && 'Kontra/Re',
+          m.t.settings.ramsch && 'Ramsch',
+          m.t.settings.bock && 'Bock',
+          m.t.settings.kontra && 'Kontra/Re',
         ]
           .filter(Boolean)
           .join(' · ')
       : '',
   );
+  const meLine = $derived.by(() => {
+    if (!m || !h || m.you === null) return '';
+    if (h.phase === 'playing' || h.phase === 'done') return m.myTurn ? msg.act_your_turn() : msg.seat_you();
+    const role = m.roleOf(m.you);
+    return m.myTurn ? msg.table_me_turn({ role }) : msg.table_me_role({ role });
+  });
   let menuOpen = $state(false);
-  const lastTrickLine = $derived(
-    h?.lastTrick && m ? msg.table_last_trick_of({ n: m.lastTrickNo, name: m.seatName(h.lastTrick.winner) }) : '',
-  );
 </script>
 
 {#snippet trickCards()}
@@ -147,7 +144,7 @@
     <p>{msg.table_connecting()}</p>
   </div>
 {:else if view === 'liste' || (view === 'table' && t.archived)}
-  <Liste {m} {handNo} oninvite={invite} {copied} />
+  <Liste {m} {handNo} oninvite={invite} copied={link.copied} />
 {:else if view === 'auswertung'}
   <Auswertung {m} />
 {:else}
@@ -182,7 +179,7 @@
       onLastTrick={() => (lastOpen = true)} />
 
     {#if !h}
-      <PreStart {m} oninvite={invite} {copied} />
+      <PreStart {m} oninvite={invite} copied={link.copied} />
     {:else}
       {#if t.waitingFor.length}
         <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
@@ -198,8 +195,8 @@
       {#if m.contractLine}
         <div class="contract">
           <strong>{m.contractLine}</strong>
-          {#if h.kontra !== null}
-            <span class="chip seat2">{h.re ? 'Kontra · Re' : 'Kontra'}</span>
+          {#if m.kontraText}
+            <span class="chip seat2">{m.kontraText}</span>
           {:else}
             <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
           {/if}
@@ -219,13 +216,7 @@
           {#if m.you !== null}
             <div class="me-chip" class:turn={m.myTurn}>
               <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
-              <span>
-                {#if h.phase === 'playing' || h.phase === 'done'}{m.myTurn
-                    ? msg.act_your_turn()
-                    : msg.seat_you()}{:else if m.myTurn}{msg.table_me_turn({
-                    role: m.roleOf(m.you),
-                  })}{:else}{msg.table_me_role({ role: m.roleOf(m.you) })}{/if}
-              </span>
+              <span>{meLine}</span>
             </div>
           {/if}
         </div>
@@ -239,8 +230,8 @@
             <div class="chips">
               <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
               {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
-              <span class="chip" class:seat2={h.kontra !== null}>
-                {h.kontra === null ? msg.table_no_kontra() : h.re ? 'Kontra · Re' : 'Kontra'}
+              <span class="chip" class:seat2={m.kontraText !== null}>
+                {m.kontraText ?? msg.table_no_kontra()}
               </span>
             </div>
           </div>
@@ -251,7 +242,7 @@
         {#if h.phase === 'playing' && h.lastTrick}
           <div class="panel last-card">
             <div class="row">
-              <strong>{msg.table_last_trick()}</strong><span>{lastTrickLine}</span>
+              <strong>{msg.table_last_trick()}</strong><span>{m.lastTrickLine}</span>
             </div>
             {@render trickCards()}
           </div>
@@ -290,8 +281,8 @@
 {/if}
 
 <Dialog bind:open={lastOpen} title={msg.table_last_trick()}>
-  {#if h?.lastTrick && m}
-    <p class="last-note">{lastTrickLine}</p>
+  {#if m?.lastTrickLine}
+    <p class="last-note">{m.lastTrickLine}</p>
     {@render trickCards()}
   {/if}
 </Dialog>

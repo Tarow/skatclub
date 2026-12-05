@@ -3,7 +3,7 @@ import type { DeckId } from './deck';
 
 export type CourtRank = 'J' | 'Q' | 'K';
 
-export interface CourtFigure {
+interface CourtFigure {
   head: 'crown' | 'crown-arched' | 'coronet' | 'cap' | 'beret' | 'plume-hat';
   hair: 'short' | 'curls' | 'long';
   hairColor: string;

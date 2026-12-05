@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HandRecord } from '@skat/api';
-  import { sumPoints, type ScoreRow, type Seat } from '@skat/engine';
+  import { sumPoints, type ScoreRow } from '@skat/engine';
   import { api } from '../../lib/api';
   import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
   import { toasts } from '../../lib/toast.svelte';
@@ -37,7 +37,6 @@
     const name = nameAt(r.declarer);
     return r.won ? msg.res_player_wins({ name }) : msg.res_player_loses({ name });
   });
-  const listed = $derived(Object.entries(row.deltas).map(([id, delta]) => ({ name: m.nameOf(+id), delta })));
   const href = (n: number) => `#/table/${m.t.id}/liste/${n}`;
   const declTricks = $derived(
     r.kind === 'game' && record ? record.tricks.filter((t) => t.winner === r.declarer).length : 0,
@@ -82,7 +81,7 @@
   {/if}
 
   {#if r.kind !== 'passed'}
-    <ResultBreakdown {r} seatName={nameAt} mine={declId === m.me.id} {listed} />
+    <ResultBreakdown {m} {r} players={row.players} deltas={row.deltas} />
   {/if}
 
   {#if record}
@@ -119,7 +118,7 @@
               </div>
               <div class="tc">
                 {#each t.cards as c (c.card)}
-                  {@const id = record.players[c.seat as Seat]!}
+                  {@const id = record.players[c.seat]!}
                   <span class="played">
                     <PlayingCard card={c.card} size="xs" />
                     <span class="ini" style="background:{TONE_VAR[m.toneOf(id)]}; color:{TONE_TEXT[m.toneOf(id)]}">
@@ -203,7 +202,6 @@
   }
   h2 {
     font-size: 2.375rem;
-
     font-family: var(--font-display);
     font-stretch: 115%;
     line-height: 0.95;

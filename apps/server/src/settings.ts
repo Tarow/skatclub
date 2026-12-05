@@ -3,7 +3,7 @@ import type { AuthEnv } from './config.ts';
 import type { DB } from './db.ts';
 
 type Source = 'env' | 'db' | 'default';
-export interface Setting<T> {
+interface Setting<T> {
   value: T;
   source: Source;
 }
@@ -18,7 +18,7 @@ const DEFAULTS = {
   oidcClientSecret: '',
   oidcAutoCreate: false,
 };
-export type SettingKey = keyof typeof DEFAULTS;
+type SettingKey = keyof typeof DEFAULTS;
 const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
 export type AuthSettings = { [K in SettingKey]: Setting<(typeof DEFAULTS)[K]> };
 export type SettingsPatch = Partial<{ [K in SettingKey]: (typeof DEFAULTS)[K] }>;

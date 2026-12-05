@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { Seat } from '@skat/engine';
   import { FADE_MS, FLY_MS, type FlyFrom, flyIn, TRICK_PAUSE_MS } from '../../lib/cardMotion';
   import { TONE_VAR } from '../../lib/seats';
   import { settings } from '../../lib/settings.svelte';
@@ -45,7 +44,7 @@
     <div class="slot bottom" aria-hidden="true"><span></span><b>{msg.seat_you()}</b></div>
   {/if}
   {#each cards as tc, i (tc.card)}
-    {@const place = m.placeOf(tc.seat as Seat)}
+    {@const place = m.placeOf(tc.seat)}
     <div
       class="tc {place}"
       class:win={winner === tc.seat}
@@ -55,11 +54,9 @@
       <span class="bar" style="background:{TONE_VAR[m.seatToneOf(tc.seat)]}"></span>
     </div>
   {/each}
-  {#if collecting && h.lastTrick}
+  {#if winner !== null}
     <span class="took">
-      {h.lastTrick.winner === m.you
-        ? msg.trick_you_take()
-        : msg.trick_player_takes({ name: m.seatName(h.lastTrick.winner) })}
+      {winner === m.you ? msg.trick_you_take() : msg.trick_player_takes({ name: m.seatName(winner) })}
     </span>
   {/if}
 </div>

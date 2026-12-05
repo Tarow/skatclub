@@ -15,7 +15,7 @@
     onLogout,
   }: {
     me: Me;
-    variant?: 'desk' | 'light' | 'phone';
+    variant?: 'desk' | 'phone';
     open?: boolean;
     /** false: opened from elsewhere (the phone table menu), without its own disc button */
     trigger?: boolean;
@@ -137,9 +137,6 @@
   }
   .trigger :global(.disc) {
     border-width: var(--bw-thin);
-  }
-  .trigger.light {
-    border-color: var(--onTable);
   }
   .trigger.phone {
     padding: 0;

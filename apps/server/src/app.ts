@@ -6,16 +6,17 @@ import {
   archivedList,
   authConfig,
   clientMessage,
+  codeParams,
   created,
   createTable,
   hand,
   handParams,
-  codeParams,
   idParams,
   stats,
   tableList,
 } from '@skat/api';
 import { type ClientMessage, type ServerMessage, DEFAULT_SETTINGS, errorBody } from '@skat/engine';
+import { fromNodeHeaders } from 'better-auth/node';
 import Fastify, { type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import {
@@ -36,7 +37,6 @@ import { oidcActive, resolveAuthSettings } from './settings.ts';
 import { type Table, TableError, TableManager } from './table.ts';
 import { registerUserRoutes } from './users.ts';
 import { type ZodTypeProvider, responds, serializerCompiler, validatorCompiler } from './zod.ts';
-import { fromNodeHeaders } from 'better-auth/node';
 
 interface Conn {
   user: User;
@@ -133,11 +133,9 @@ export async function buildApp(opts: AppOptions) {
     db,
     env,
     settings,
-    auth,
     authChanged() {
       cached = null;
     },
-    currentUser,
     async requireUser(req, reply, o) {
       const u = await currentUser(req);
       if (!u) {
@@ -166,7 +164,7 @@ export async function buildApp(opts: AppOptions) {
     userChanged(userId) {
       const row = db.prepare('SELECT display_name FROM users WHERE id = ?').get(userId) as
         { display_name: string } | undefined;
-      for (const c of conns) if (c.user.id === userId && row) c.user.displayName = row.display_name;
+      if (row) for (const c of conns) if (c.user.id === userId) c.user.displayName = row.display_name;
       for (const t of manager.refreshName(userId)) refresh(t);
     },
     redirectUri(req) {
@@ -174,8 +172,6 @@ export async function buildApp(opts: AppOptions) {
     },
   };
   const requireUser = ctx.requireUser;
-
-  const perIp = (max: number, timeWindow: string) => ({ max, timeWindow });
 
   app.get('/api/health', async () => {
     db.prepare('SELECT 1').get();
@@ -218,7 +214,7 @@ export async function buildApp(opts: AppOptions) {
   );
 
   const tableRoute = {
-    config: { rateLimit: perIp(30, '1 hour') },
+    config: { rateLimit: { max: 30, timeWindow: '1 hour' } },
     schema: { body: createTable, response: responds(created) },
   } as const;
   app.post('/api/tables', tableRoute, async (req, reply) => {
@@ -245,7 +241,6 @@ export async function buildApp(opts: AppOptions) {
     },
   );
 
-  // tableId 0 = every table the player sat at
   const statsFor = (id: number, viewerId: number): Stats | null => {
     const user = db
       .prepare(

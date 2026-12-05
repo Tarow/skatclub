@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { type Account, type AdminAuth, type Me, ago, api, describeError } from '../../lib/api';
+  import { type Account, type AdminAuth, type Me, ago, api, describeError, oidcLinkText } from '../../lib/api';
   import { collator, dateFmt, genitive } from '../../lib/i18n.svelte';
   import { m } from '../../paraglide/messages.js';
   import { copyText, reportError, toasts } from '../../lib/toast.svelte';
@@ -52,12 +52,15 @@
   const admins = $derived(users.filter((u) => u.isAdmin).length);
   const selected = $derived(users.find((u) => u.id === selectedId) ?? null);
   const roleLocked = $derived(!!selected && (selected.id === me.id || selected.isEnvAdmin));
-  const dirty = $derived(
-    !!selected &&
-      (editName.trim() !== selected.displayName ||
-        editEmail.trim().toLowerCase() !== selected.email ||
-        (editRole === 'admin') !== selected.isAdmin),
-  );
+  const patch = $derived.by(() => {
+    const p: { displayName?: string; email?: string; isAdmin?: boolean } = {};
+    if (!selected) return p;
+    if (editName.trim() !== selected.displayName) p.displayName = editName;
+    if (editEmail.trim().toLowerCase() !== selected.email) p.email = editEmail;
+    if ((editRole === 'admin') !== selected.isAdmin) p.isAdmin = editRole === 'admin';
+    return p;
+  });
+  const dirty = $derived(Object.keys(patch).length > 0);
 
   function select(u: Account | undefined) {
     if (!u) return;
@@ -72,23 +75,32 @@
   }
 
   function ways(u: Account) {
-    return [u.hasPassword ? m.field_password() : null, u.oidc.linked ? provider : null];
+    const list: { label: string; oidc: boolean }[] = [];
+    if (u.hasPassword) list.push({ label: m.field_password(), oidc: false });
+    if (u.oidc.linked) list.push({ label: provider, oidc: true });
+    return list;
+  }
+
+  function passwordText(u: Account): string {
+    if (u.mustChangePassword) return m.adm_pw_otp_unchanged();
+    return u.hasPassword ? m.adm_pw_set() : m.acc_pw_not_set();
+  }
+
+  function showOtp(r: { user: Account; oneTimePassword: string }) {
+    otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
+    otpOpen = true;
   }
 
   async function save() {
     if (!selected) return;
     saving = true;
     try {
-      const patch: Record<string, unknown> = {};
-      if (editName.trim() !== selected.displayName) patch.displayName = editName;
-      if (editEmail.trim().toLowerCase() !== selected.email) patch.email = editEmail;
-      if ((editRole === 'admin') !== selected.isAdmin) patch.isAdmin = editRole === 'admin';
       const u = await api('PATCH /api/admin/users/:id', { id: selected.id }, patch);
       replace(u);
       select(u);
       toasts.push('success', m.adm_saved());
     } catch (err) {
-      toasts.push('error', (err as Error).message);
+      reportError(err);
     } finally {
       saving = false;
     }
@@ -107,8 +119,7 @@
       users = [...users, r.user].sort((a, b) => collator().compare(a.displayName, b.displayName));
       select(r.user);
       createOpen = false;
-      otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
-      otpOpen = true;
+      showOtp(r);
       newName = newUsername = newEmail = '';
       newRole = 'member';
     } catch (err) {
@@ -121,10 +132,9 @@
     try {
       const r = await api('POST /api/admin/users/:id/reset-password', { id: selected.id });
       replace(r.user);
-      otp = { name: r.user.displayName, username: r.user.username, password: r.oneTimePassword };
-      otpOpen = true;
+      showOtp(r);
     } catch (err) {
-      toasts.push('error', (err as Error).message);
+      reportError(err);
     }
   }
 
@@ -138,7 +148,7 @@
       deleteOpen = false;
       deleteConfirm = '';
     } catch (err) {
-      toasts.push('error', (err as Error).message);
+      reportError(err);
     }
   }
 </script>
@@ -187,9 +197,9 @@
             {#if u.mustChangePassword}<span class="chip outline">{m.adm_invited()}</span>{/if}
           </span>
           <span class="ways">
-            {#each ways(u).filter(Boolean) as w, i (w)}
+            {#each ways(u) as w, i (w.label)}
               {#if i > 0}<span aria-hidden="true">·</span>{/if}
-              {#if w === provider && u.oidc.linked}<span class="key"><KeyIcon size={14} />{w}</span>{:else}{w}{/if}
+              {#if w.oidc}<span class="key"><KeyIcon size={14} />{w.label}</span>{:else}{w.label}{/if}
             {/each}
           </span>
           <span class="chev" aria-hidden="true">›</span>
@@ -250,13 +260,7 @@
             <div class="way">
               <div>
                 <strong>{m.field_password()}</strong>
-                <small>
-                  {selected.mustChangePassword
-                    ? m.adm_pw_otp_unchanged()
-                    : selected.hasPassword
-                      ? m.adm_pw_set()
-                      : m.acc_pw_not_set()}
-                </small>
+                <small>{passwordText(selected)}</small>
               </div>
               {#if !selected.isEnvAdmin}
                 <Button size="sm" onclick={resetPassword}>
@@ -270,13 +274,7 @@
                   <KeyIcon size={18} />
                   <div>
                     <strong>{provider}</strong>
-                    <small>
-                      {selected.oidc.linked
-                        ? selected.oidc.email
-                          ? m.acc_linked_email({ email: selected.oidc.email })
-                          : m.acc_linked()
-                        : m.acc_not_linked()}
-                    </small>
+                    <small>{oidcLinkText(selected.oidc)}</small>
                   </div>
                 </div>
               </div>
@@ -390,8 +388,6 @@
   }
   h1 {
     font-size: 2.5rem;
-
-    font-family: var(--font-display);
     line-height: 1;
   }
   .tools {

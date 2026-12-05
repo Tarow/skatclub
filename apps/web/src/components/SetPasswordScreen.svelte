@@ -38,8 +38,6 @@
   }
   h1 {
     font-size: var(--fs-3xl);
-
-    font-family: var(--font-display);
   }
   p {
     color: var(--muted);

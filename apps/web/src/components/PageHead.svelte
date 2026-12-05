@@ -1,19 +1,7 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
   import { m } from '../paraglide/messages.js';
 
-  let {
-    title,
-    href,
-    back,
-    children,
-  }: {
-    title: string;
-    /** where the back link goes; without it the link returns to the previous screen */
-    href?: string;
-    back?: string;
-    children?: Snippet;
-  } = $props();
+  let { title }: { title: string } = $props();
 
   function goBack(e: MouseEvent) {
     // opened straight from a link or bookmark: there is no app screen to go back to
@@ -25,13 +13,8 @@
 </script>
 
 <div class="page-head">
-  {#if href}
-    <a class="back" {href}>{back}</a>
-  {:else}
-    <a class="back" href="#/" onclick={goBack}>{back ?? m.nav_back()}</a>
-  {/if}
+  <a class="back" href="#/" onclick={goBack}>{m.nav_back()}</a>
   <h1 class="display">{title}</h1>
-  {#if children}<div class="extra">{@render children()}</div>{/if}
 </div>
 
 <style>
@@ -59,11 +42,7 @@
   h1 {
     min-width: 0;
     font-size: 2.5rem;
-    font-family: var(--font-display);
     line-height: 1;
-  }
-  .extra {
-    margin-left: auto;
   }
   @media (max-width: 760px) {
     .page-head {
@@ -75,7 +54,6 @@
       order: 1;
       padding: 0 2px;
       font-size: var(--fs-3xl);
-      font-family: var(--font-display);
     }
   }
 </style>

@@ -95,7 +95,6 @@
   h3 {
     font-size: var(--fs-xl);
     font-weight: 900;
-    font-family: var(--font-display);
     font-stretch: 105%;
     line-height: 1.15;
     overflow-wrap: anywhere;

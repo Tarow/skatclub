@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Stats } from '@skat/api';
-  import type { Suit } from '@skat/engine';
+  import { type GameKey, type Suit, SUITS, gameOfKey } from '@skat/engine';
   import { api, describeError, type Me } from '../lib/api';
   import { gameName } from '../lib/deck';
   import { dateFmt, numFmt, rich } from '../lib/i18n.svelte';
@@ -25,14 +25,8 @@
       .catch((e) => (error = e));
   });
 
-  const isSuit = (g: string | null): g is Suit => !!g && ['C', 'S', 'H', 'D'].includes(g);
+  const isSuit = (g: GameKey): g is Suit => SUITS.includes(g as Suit);
   const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
-  const label = (game: string | null) => {
-    if (!game) return '–';
-    if (game === 'ramsch') return 'Ramsch';
-    if (isSuit(game)) return gameName({ kind: 'suit', trump: game }, settings.deck);
-    return gameName({ kind: game as 'grand' }, settings.deck);
-  };
   const own = $derived(data ? data.user.id === me.id : false);
   const maxLoss = $derived(Math.max(1, ...(data?.perTable.map((p) => lossPoints(p.delta)) ?? [])));
   const day = (ts: number) =>
@@ -41,7 +35,7 @@
       : dateFmt({ day: '2-digit', month: '2-digit' }).format(ts);
 </script>
 
-{#snippet suit(game: string)}
+{#snippet suit(game: GameKey)}
   {#if isSuit(game)}<span class="glyph">
       <SuitIcon suit={game} deck={settings.deckId} size="1em" cut="var(--surface)" />
     </span>{/if}
@@ -95,7 +89,7 @@
             <ul class="bars">
               {#each data.byGame as g (g.game)}
                 <li>
-                  <span class="name">{@render suit(g.game)}{label(g.game)}</span>
+                  <span class="name">{@render suit(g.game)}{gameName(gameOfKey(g.game), settings.deck)}</span>
                   <span class="track">
                     <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"></span>
                   </span>
@@ -249,7 +243,6 @@
   h2 {
     font-size: 1rem;
     font-weight: 900;
-    font-family: var(--font-display);
   }
   .head {
     display: flex;
@@ -464,8 +457,6 @@
     }
     .kpis dd {
       font-size: 1.75rem;
-
-      font-family: var(--font-display);
     }
     .chart {
       gap: 8px;

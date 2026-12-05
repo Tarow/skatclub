@@ -5,13 +5,11 @@
   let {
     open = $bindable(false),
     title,
-    width = '28rem',
     children,
     footer,
   }: {
     open?: boolean;
     title: string;
-    width?: string;
     children: Snippet;
     footer?: Snippet;
   } = $props();
@@ -27,7 +25,6 @@
 <!-- a bottom sheet on phones, a centred card on larger screens -->
 <dialog
   bind:this={el}
-  style="--w:{width}"
   onclose={() => (open = false)}
   onclick={(e) => e.target === el && (open = false)}
   aria-labelledby="{uid}-title">
@@ -47,7 +44,7 @@
 
 <style>
   dialog {
-    width: min(var(--w), calc(100vw - 2rem));
+    width: min(28rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
     border: var(--bw) solid var(--line);
@@ -82,8 +79,6 @@
   }
   h2 {
     font-size: var(--fs-2xl);
-
-    font-family: var(--font-display);
     font-stretch: var(--wdth-title);
   }
   .x {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { scoringName } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
-  import { copyText } from '../../lib/toast.svelte';
+  import { CopyFeedback } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
@@ -13,11 +13,10 @@
   type Slot = (typeof m.t.members)[number] | null;
 
   const t = $derived(m.t);
-  const capacity = $derived(t.settings.seats ?? Math.max(3, t.members.length));
   // null is a free seat; you sit at the bottom, so you are not among them
   const slots = $derived<Slot[]>([
     ...t.members.filter((x) => x.userId !== m.me.id),
-    ...Array<null>(Math.max(0, capacity - t.members.length)).fill(null),
+    ...Array<null>(Math.max(0, m.capacity - t.members.length)).fill(null),
   ]);
   // desktop: left, right, the rest across the top; phone: the same seats in one row from left to right
   const row = $derived([slots[0], ...slots.slice(2), slots[1]].filter((x) => x !== undefined));
@@ -31,13 +30,8 @@
     ].filter(Boolean) as string[],
   );
 
-  let codeCopied = $state(false);
+  const code = new CopyFeedback();
   let archiveOpen = $state(false);
-  async function copyCode() {
-    if (!(await copyText(t.inviteCode))) return;
-    codeCopied = true;
-    setTimeout(() => (codeCopied = false), 1800);
-  }
 </script>
 
 {#snippet seat(x: Slot, size: number)}
@@ -62,8 +56,8 @@
         <Button variant="light" size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share()}</Button>
       </span>
       <span class="actions desk-only">
-        <Button variant="light" size="sm" onclick={copyCode}>
-          {codeCopied ? msg.wr_code_copied() : msg.wr_copy_code()}
+        <Button variant="light" size="sm" onclick={() => code.copy(t.inviteCode)}>
+          {code.copied ? msg.wr_code_copied() : msg.wr_copy_code()}
         </Button>
         <button class="outline" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share_link()}</button>
       </span>

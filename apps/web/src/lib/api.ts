@@ -4,12 +4,12 @@ import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
 import { relTime } from './i18n.svelte';
 
-export type { Account, AccountWithPassword, AdminAuth, AuthConfig, Setting } from '@skat/api';
+export type { Account, AdminAuth, AuthConfig, Setting } from '@skat/api';
 
 /** the signed-in user, as /api/me returns it */
 export type Me = Account;
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(
     readonly code: string | undefined,
     readonly status: number,
@@ -24,8 +24,11 @@ export class ApiError extends Error {
 }
 
 /** current-language text for anything a request threw */
-export const describeError = (e: unknown) =>
-  e instanceof ApiError ? e.text : e instanceof Error ? e.message : String(e);
+export function describeError(e: unknown): string {
+  if (e instanceof ApiError) return e.text;
+  if (e instanceof Error) return e.message;
+  return String(e);
+}
 
 /** calls a route of the shared contract, e.g. api('PATCH /api/admin/users/:id', { id }, patch) */
 export async function api<R extends Route>(route: R, ...args: RouteArgs<R>): Promise<Routes[R]['res']> {
@@ -83,6 +86,11 @@ export function takeHashFlags(): { authError: string | null; linked: boolean } {
 
 export const authErrorText = (code: string) =>
   (Object.hasOwn(AUTH_ERRORS, code) ? AUTH_ERRORS[code]! : m.auth_error_unknown)();
+
+export function oidcLinkText(oidc: Account['oidc']): string {
+  if (!oidc.linked) return m.acc_not_linked();
+  return oidc.email ? m.acc_linked_email({ email: oidc.email }) : m.acc_linked();
+}
 
 /** "gerade eben", "heute", "gestern", "vor 3 Monaten", "noch nie" */
 export function ago(ts: number | null | undefined): string {

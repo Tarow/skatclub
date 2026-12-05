@@ -67,7 +67,7 @@
       load(await api('PUT /api/admin/auth', patch));
       return true;
     } catch (err) {
-      toasts.push('error', (err as Error).message, 7000);
+      toasts.push('error', describeError(err), 7000);
       return false;
     }
   }
@@ -247,8 +247,6 @@
   }
   h1 {
     font-size: 2.5rem;
-
-    font-family: var(--font-display);
     line-height: 1;
   }
   .envnote,
@@ -294,22 +292,21 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .chip.ok {
-    padding: 3px 10px;
-    background: var(--table);
-    color: var(--onTable);
-    font-size: var(--fs-xs);
-    font-weight: 800;
-  }
+  .chip.ok,
   .chip.bad {
     padding: 3px 10px;
-    background: var(--alert-tint);
-    color: var(--alert);
     font-size: var(--fs-xs);
     font-weight: 800;
   }
-  .tested,
-  small {
+  .chip.ok {
+    background: var(--table);
+    color: var(--onTable);
+  }
+  .chip.bad {
+    background: var(--alert-tint);
+    color: var(--alert);
+  }
+  .tested {
     font-size: var(--fs-xs);
     color: var(--muted);
   }
