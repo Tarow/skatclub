@@ -179,10 +179,61 @@
   ],
   "gr_back": "‹ Liste",
   "gr_prev": "Vorheriges Spiel",
-  "gr_durchmarsch": "Durchmarsch {name}",
+  "gr_durchmarsch": "{name} gewinnt (Durchmarsch)",
   "gr_all_tricks": "Alle Stiche",
   "gr_trick_split": "{name} {a} · Gegner {b}",
   "gr_trick_no": "Stich {n}",
+  "gr_ramsch_loses": [
+    {
+      "declarations": ["input names", "input count", "local p = count: plural"],
+      "selectors": ["p"],
+      "match": {
+        "p=one": "{names} verliert",
+        "p=*": "{names} verlieren"
+      }
+    }
+  ],
+  "gr_ramsch_sub": "Ramsch · die meisten Augen verlieren",
+  "gr_all_passed": "alle gepasst",
+  "gr_points_measure": "Augen · 61 zum Gewinnen",
+  "gr_null_measure": "Stiche · keiner erlaubt",
+  "gr_null_bar_label": "{name}: {a} Stiche, Gegner: {b} Stiche",
+  "gr_ramsch_tricks": [
+    {
+      "declarations": ["input name", "input n", "local p = n: plural"],
+      "selectors": ["p"],
+      "match": {
+        "p=one": "{name} · {n} Stich",
+        "p=*": "{name} · {n} Stiche"
+      }
+    }
+  ],
+  "gr_ramsch_row_label": [
+    {
+      "declarations": ["input name", "input points", "input n", "local p = n: plural"],
+      "selectors": ["p"],
+      "match": {
+        "p=one": "{name}, {points} Augen, {n} Stich",
+        "p=*": "{name}, {points} Augen, {n} Stiche"
+      }
+    }
+  ],
+  "gr_loses": "verliert",
+  "gr_trick_aria": "Stich {n}, {name} nimmt",
+  "gr_trick_aria_points": "Stich {n}, {name} nimmt {points} Augen",
+  "gr_open_played": "Offen gespielt",
+  "gr_skat_points": "Im Skat · {points} Augen",
+  "gr_skat_to": "an {name}",
+  "gr_last_trick": "letzter Stich",
+  "rb_bid": "Gereizt {bid}",
+  "rb_covered": "gedeckt",
+  "rb_overbid": "überreizt",
+  "rb_won": "Gewonnen",
+  "rb_lost": "Verloren",
+  "rb_no_trick": "kein Stich",
+  "rb_most_points": "{name} · meiste Augen",
+  "rb_skat_last": "Skat an den letzten Stich",
+  "rb_nobody": "niemand",
   "li_filter_all": "Alle",
   "li_filter_lost": "Verloren",
   "li_filter_bock": "Bock",

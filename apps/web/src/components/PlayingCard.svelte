@@ -312,11 +312,9 @@
   button.face {
     cursor: pointer;
   }
-  /* playable: thin --you ring, no lift */
+  /* ringed cards drop the hard base shadow, or it paints over the bottom of the ring */
   .playable .surface {
-    box-shadow:
-      0 max(2px, 3.5cqw) 0 var(--card-ink),
-      0 0 0 max(2px, 2.5cqw) var(--you);
+    box-shadow: 0 0 0 max(2px, 2.5cqw) var(--you);
   }
   /* selected: lifted above its neighbours, --you ring inside an outline in the container's focus colour */
   .selected {
@@ -325,9 +323,9 @@
   }
   .selected .surface {
     box-shadow:
-      0 max(2px, 3.5cqw) 0 var(--card-ink),
       0 0 0 max(2px, 3.5cqw) var(--you),
-      0 0 0 max(4px, 7cqw) var(--card-focus, var(--ink));
+      0 0 0 max(4px, 7cqw) var(--card-focus, var(--ink)),
+      0 10px 18px rgb(0 0 0 / 0.28);
   }
   .picking {
     z-index: 4;
@@ -358,5 +356,8 @@
   button.face:focus-visible .surface {
     outline: 3px solid var(--card-focus, var(--ink));
     outline-offset: 4px;
+  }
+  button.face.playable:focus-visible:not(.selected) .surface {
+    box-shadow: 0 0 0 max(2px, 3.5cqw) var(--you);
   }
 </style>

@@ -179,10 +179,61 @@
   ],
   "gr_back": "‹ Score sheet",
   "gr_prev": "Previous game",
-  "gr_durchmarsch": "Durchmarsch {name}",
+  "gr_durchmarsch": "{name} wins (Durchmarsch)",
   "gr_all_tricks": "All tricks",
   "gr_trick_split": "{name} {a} · defenders {b}",
   "gr_trick_no": "Trick {n}",
+  "gr_ramsch_loses": [
+    {
+      "declarations": ["input names", "input count", "local p = count: plural"],
+      "selectors": ["p"],
+      "match": {
+        "p=one": "{names} loses",
+        "p=*": "{names} lose"
+      }
+    }
+  ],
+  "gr_ramsch_sub": "Ramsch · most card points lose",
+  "gr_all_passed": "all passed",
+  "gr_points_measure": "card points · 61 to win",
+  "gr_null_measure": "tricks · none allowed",
+  "gr_null_bar_label": "{name}: {a} tricks, defenders: {b} tricks",
+  "gr_ramsch_tricks": [
+    {
+      "declarations": ["input name", "input n", "local p = n: plural"],
+      "selectors": ["p"],
+      "match": {
+        "p=one": "{name} · {n} trick",
+        "p=*": "{name} · {n} tricks"
+      }
+    }
+  ],
+  "gr_ramsch_row_label": [
+    {
+      "declarations": ["input name", "input points", "input n", "local p = n: plural"],
+      "selectors": ["p"],
+      "match": {
+        "p=one": "{name}, {points} card points, {n} trick",
+        "p=*": "{name}, {points} card points, {n} tricks"
+      }
+    }
+  ],
+  "gr_loses": "loses",
+  "gr_trick_aria": "Trick {n}, {name} takes it",
+  "gr_trick_aria_points": "Trick {n}, {name} takes {points} card points",
+  "gr_open_played": "Played open",
+  "gr_skat_points": "In the skat · {points} card points",
+  "gr_skat_to": "to {name}",
+  "gr_last_trick": "last trick",
+  "rb_bid": "Bid {bid}",
+  "rb_covered": "covered",
+  "rb_overbid": "overbid",
+  "rb_won": "Won",
+  "rb_lost": "Lost",
+  "rb_no_trick": "no trick",
+  "rb_most_points": "{name} · most card points",
+  "rb_skat_last": "Skat to the last trick",
+  "rb_nobody": "nobody",
   "li_filter_all": "All",
   "li_filter_lost": "Lost",
   "li_filter_bock": "Bock",

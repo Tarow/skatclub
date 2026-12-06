@@ -30,4 +30,18 @@ export const TONE_TEXT: Record<Tone, string> = {
   fill: 'var(--onFill)',
 };
 
+/** Bar fills; a white seat is hatched, or its fill vanishes into the white track. */
+export const TONE_FILL: Record<Tone, string> = {
+  ...TONE_VAR,
+  surface: 'repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--surface) 2px 6px)',
+};
+
+/** Light background for tricks a seat took (Spielbericht); white seats get a grey tint against the white rows. */
+export const TONE_TINT: Record<Tone, string> = {
+  you: 'color-mix(in srgb, var(--you) 30%, var(--surface))',
+  seat2: 'color-mix(in srgb, var(--seat2) 16%, var(--surface))',
+  surface: 'color-mix(in srgb, var(--ink) 8%, var(--surface))',
+  fill: 'color-mix(in srgb, var(--fill) 12%, var(--surface))',
+};
+
 export const initial = (name: string) => name.slice(0, 1).toUpperCase();
