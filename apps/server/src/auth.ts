@@ -1,7 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { NodeSqliteDialect } from '@better-auth/kysely-adapter/node-sqlite-dialect';
-import { DISPLAY_NAME_MAX, USERNAME_MAX, USERNAME_RE, registration } from '@skat/api';
-import { DELETED_MARK } from '@skat/engine';
+import { DISPLAY_NAME_MAX, USERNAME_MAX, USERNAME_RE, registration, DELETED_MARK } from '@skat/api';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
@@ -137,7 +136,7 @@ export async function ensureEnvAdmin(db: DB, username: string, password: string,
 }
 
 function sanitizeUsername(raw: string) {
-  const s = [...raw.normalize('NFC')]
+  const s = Array.from(raw.normalize('NFC'))
     .filter((ch) => USERNAME_RE.test(ch))
     .join('')
     // leaves room for the _N suffix that makes it unique
@@ -223,10 +222,12 @@ export function createAuth(deps: AuthDeps) {
                   const res = await fetch(endpoint, { headers: { authorization: `Bearer ${tokens.accessToken}` } });
                   if (res.ok) {
                     const info = (await res.json()) as Record<string, unknown>;
+                    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- `sub` is a string per OIDC Core
                     if (info.sub === undefined || String(info.sub) === String(claims.sub)) Object.assign(claims, info);
                   }
                 }
                 if (claims.sub === undefined) return null;
+                // eslint-disable-next-line @typescript-eslint/no-base-to-string -- `sub` is a string per OIDC Core
                 const sub = String(claims.sub);
                 deps.claims.set(sub, { claims, at: Date.now() });
                 // Better Auth wants an address on every login; a linked identity is found by its subject anyway

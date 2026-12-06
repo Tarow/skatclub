@@ -5,13 +5,14 @@ import { openDb } from './db.ts';
 import { sessionCookie } from './testing.ts';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
-let app: App;
+let app: App | undefined;
 let base: string;
 
 async function start() {
-  app = await buildApp({ dbPath: ':memory:' });
-  await app.listen({ port: 0, host: '127.0.0.1' });
-  base = `127.0.0.1:${(app.server.address() as { port: number }).port}`;
+  const a = await buildApp({ dbPath: ':memory:' });
+  app = a;
+  await a.listen({ port: 0, host: '127.0.0.1' });
+  base = `127.0.0.1:${(a.server.address() as { port: number }).port}`;
 }
 afterEach(() => app?.close());
 

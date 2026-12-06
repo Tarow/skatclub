@@ -1,13 +1,6 @@
-import {
-  type ErrorCode,
-  type ErrorParams,
-  type HandResult,
-  type HandState,
-  type TableSummary,
-  ERROR_CODES,
-  GAME_KEYS,
-  LOCALES,
-} from '@skat/engine';
+import { type HandResult, type HandState, GAME_KEYS } from '@skat/engine';
+import { type ErrorCode, type ErrorParams, ERROR_CODES } from './errors.ts';
+import { type TableSummary, LOCALES } from './protocol.ts';
 import { z } from 'zod';
 
 const timestamp = z.number();

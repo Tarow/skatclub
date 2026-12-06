@@ -1,4 +1,3 @@
-import type { ErrorCode } from '@skat/engine';
 import type {
   FastifyBaseLogger,
   FastifyInstance,
@@ -9,7 +8,7 @@ import type {
   RawRequestDefaultExpression,
   RawServerDefault,
 } from 'fastify';
-import { apiError } from '@skat/api';
+import { apiError, type ErrorCode } from '@skat/api';
 import type { z } from 'zod';
 
 declare module 'fastify' {

@@ -1,28 +1,35 @@
 import { randomInt } from 'node:crypto';
 import {
   type Action,
-  type ArchiveReason,
-  type HandResult,
+  type Deal,
   type HandState,
-  type ScoreRow,
   type Seat,
   type TableSettings,
-  type TableSummary,
-  type TableView,
   apply,
+  bockFactor,
+  bockRemainingAfter,
   bockTriggered,
-  gameKey,
+  deal,
+  deltasByUser,
+  handConfigFor,
   handView,
-  newHand,
-  CodedError,
+  newHandFromDeal,
+  nextDealer,
   RuleError,
   rotation,
-  SCORING_MODES,
   toAct,
 } from '@skat/engine';
-import type { ArchivedTable } from '@skat/api';
+import {
+  type ArchivedTable,
+  type ArchiveReason,
+  type ScoreRow,
+  type TableSummary,
+  type TableView,
+  CodedError,
+} from '@skat/api';
 import { nameSql } from './auth.ts';
 import { type DB, tx, uniqueViolation } from './db.ts';
+import { insertHand, loadScores } from './handRecords.ts';
 
 interface Member {
   userId: number;
@@ -39,6 +46,14 @@ interface CurrentHand {
 }
 
 export class TableError extends CodedError {}
+
+/** Where each hand's cards come from: a fresh random seed in production, scripted deals in E2E runs. */
+export type DealSource = (table: { id: number; name: string; handNo: number }) => { deal: Deal; seed: number };
+
+export const randomDeals: DealSource = () => {
+  const seed = randomInt(2 ** 31);
+  return { deal: deal(seed), seed };
+};
 
 interface TableRow {
   id: number;
@@ -78,6 +93,7 @@ export class Table {
   constructor(
     private db: DB,
     row: TableRow,
+    private nextDeal: DealSource = randomDeals,
   ) {
     this.id = row.id;
     this.name = row.name;
@@ -97,39 +113,7 @@ export class Table {
         )
         .all(this.id) as { user_id: number; username: string; seat_order: number; active: number }[]
     ).map((r) => ({ userId: r.user_id, name: r.username, seatOrder: r.seat_order, active: !!r.active }));
-    this.loadScores();
-  }
-
-  private loadScores() {
-    const hands = this.db
-      .prepare(
-        `SELECT id, hand_no, dealer_id, vh_id, mh_id, hh_id, bock, result_json FROM hands WHERE table_id = ? ORDER BY hand_no`,
-      )
-      .all(this.id) as {
-      id: number;
-      hand_no: number;
-      dealer_id: number;
-      vh_id: number;
-      mh_id: number;
-      hh_id: number;
-      bock: number;
-      result_json: string;
-    }[];
-    const deltaStmt = this.db.prepare('SELECT user_id, delta FROM hand_players WHERE hand_id = ? AND delta != 0');
-    for (const h of hands) {
-      const players = [h.vh_id, h.mh_id, h.hh_id];
-      const deltas: Record<number, number> = {};
-      for (const d of deltaStmt.all(h.id) as { user_id: number; delta: number }[]) deltas[d.user_id] = d.delta;
-      const result = JSON.parse(h.result_json) as HandResult;
-      this.scores.push({
-        handNo: h.hand_no,
-        dealer: h.dealer_id,
-        players,
-        bock: h.bock > 1,
-        result,
-        deltas,
-      });
-    }
+    this.scores = loadScores(db, this.id);
   }
 
   nameOf(userId: number): string {
@@ -270,36 +254,34 @@ export class Table {
     this.deal();
   }
 
+  /** also for a dealer who has left the table since */
+  private seatOrderOf(userId: number): number {
+    return (
+      this.members.find((m) => m.userId === userId)?.seatOrder ??
+      (
+        this.db
+          .prepare('SELECT seat_order FROM table_members WHERE table_id = ? AND user_id = ?')
+          .get(this.id, userId) as { seat_order: number } | undefined
+      )?.seat_order ??
+      0
+    );
+  }
+
   private deal() {
     const active = this.available();
     if (active.length < 3) throw new TableError('need_three_players');
     this.redealAt = null;
     this.previousDealer = this.dealerId;
-    let dealerIdx = 0;
-    if (this.dealerId !== null) {
-      // next active member after the previous dealer in seat order, even if that dealer has left
-      const prevOrder =
-        this.members.find((m) => m.userId === this.dealerId)?.seatOrder ??
-        (
-          this.db
-            .prepare('SELECT seat_order FROM table_members WHERE table_id = ? AND user_id = ?')
-            .get(this.id, this.dealerId) as { seat_order: number } | undefined
-        )?.seat_order ??
-        0;
-      const after = active.findIndex((m) => m.seatOrder > prevOrder);
-      dealerIdx = after === -1 ? 0 : after;
-    }
+    const dealerIdx = nextDealer(
+      active.map((m) => m.seatOrder),
+      this.dealerId === null ? null : this.seatOrderOf(this.dealerId),
+    );
     const { players, sittingOut } = rotation(active.length, dealerIdx);
     this.dealerId = active[dealerIdx]!.userId;
-    const bock = this.settings.bock && this.bockRemaining > 0 ? 2 : 1;
+    const bock = bockFactor(this.settings, this.bockRemaining);
+    const dealt = this.nextDeal({ id: this.id, name: this.name, handNo: this.handNo + 1 });
     this.current = {
-      state: newHand(randomInt(2 ** 31), {
-        kontra: this.settings.kontra,
-        ramsch: this.settings.ramsch,
-        jungfrau: this.settings.jungfrau !== false,
-        durchmarsch: this.settings.durchmarsch !== false,
-        bock,
-      }),
+      state: newHandFromDeal(dealt.deal, handConfigFor(this.settings, bock), Date.now(), dealt.seed),
       players: players.map((i) => active[i]!.userId),
       sittingOut: sittingOut.map((i) => active[i]!.userId),
       dealerId: this.dealerId,
@@ -315,7 +297,7 @@ export class Table {
     try {
       cur.state = apply(cur.state, seat as Seat, action);
     } catch (e) {
-      if (e instanceof RuleError) throw new TableError(e.code, e.params);
+      if (e instanceof RuleError) throw new TableError(e.code);
       throw e;
     }
     if (cur.state.phase === 'done') this.finishHand();
@@ -325,84 +307,23 @@ export class Table {
     const cur = this.current!;
     const s = cur.state;
     const r = s.result!;
-    const mode = SCORING_MODES[this.settings.scoringMode];
-    const deltas: Record<number, number> = {};
-    for (const { seat, delta } of mode.score(r)) {
-      const uid = cur.players[seat]!;
-      deltas[uid] = (deltas[uid] ?? 0) + delta;
-    }
+    const deltas = deltasByUser(this.settings.scoringMode, r, cur.players);
     const triggered = bockTriggered(r, this.settings);
-    if (this.bockRemaining > 0) this.bockRemaining--;
-    if (triggered) this.bockRemaining += cur.players.length + cur.sittingOut.length;
+    this.bockRemaining = bockRemainingAfter(this.bockRemaining, triggered, cur.players.length + cur.sittingOut.length);
     this.handNo++;
 
-    const g = r.kind === 'game' ? r : null;
-    const game = s.game ? gameKey(s.game) : null;
-    const roleOf = (seat: number) => {
-      if (!g) return r.kind;
-      return seat === g.declarer ? 'declarer' : 'defender';
-    };
-    const seatPoints = [0, 0, 0];
-    const seatTricks = [0, 0, 0];
-    for (const t of s.tricks) {
-      seatPoints[t.winner]! += t.points;
-      seatTricks[t.winner]!++;
-    }
-    if (g) seatPoints[g.declarer] = g.declarerPoints;
-    if (r.kind === 'ramsch') r.points.forEach((p, i) => (seatPoints[i] = p));
-
     tx(this.db, () => {
-      const res = this.db
-        .prepare(
-          `INSERT INTO hands (table_id, hand_no, seed, dealer_id, vh_id, mh_id, hh_id, kind, game, declarer_id, bid,
-            hand_game, schneider_announced, schwarz_announced, ouvert, matadors, won, declarer_points, schneider, schwarz,
-            overbid, game_value, final_value, kontra_id, re, bock, sixty_sixty, bock_triggered, scoring_mode,
-            started_at, ended_at, result_json, record_json)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        )
-        .run(
-          this.id,
-          this.handNo,
-          s.seed,
-          cur.dealerId,
-          cur.players[0]!,
-          cur.players[1]!,
-          cur.players[2]!,
-          r.kind,
-          game,
-          g ? cur.players[g.declarer]! : null,
-          g ? g.bid : null,
-          g ? +g.announcements.hand : null,
-          g ? +g.announcements.schneider : null,
-          g ? +g.announcements.schwarz : null,
-          g ? +g.announcements.ouvert : null,
-          g ? g.matadors : null,
-          g ? +g.won : null,
-          g ? g.declarerPoints : null,
-          g ? +g.schneider : null,
-          g ? +g.schwarz : null,
-          g ? +g.overbid : null,
-          g ? g.gameValue : null,
-          g ? g.finalValue : null,
-          g && g.kontra !== null ? cur.players[g.kontra]! : null,
-          g ? +g.re : null,
-          s.config.bock,
-          g ? +g.sixtySixty : null,
-          +triggered,
-          this.settings.scoringMode,
-          s.startedAt,
-          s.endedAt ?? Date.now(),
-          JSON.stringify(r),
-          JSON.stringify({ ...s, players: cur.players, sittingOut: cur.sittingOut, dealerId: cur.dealerId }),
-        );
-      const handId = Number(res.lastInsertRowid);
-      const ins = this.db.prepare(
-        'INSERT INTO hand_players (hand_id, user_id, seat, role, card_points, tricks, delta) VALUES (?,?,?,?,?,?,?)',
-      );
-      cur.players.forEach((uid, seat) =>
-        ins.run(handId, uid, seat, roleOf(seat), seatPoints[seat]!, seatTricks[seat]!, deltas[uid] ?? 0),
-      );
-      for (const uid of cur.sittingOut) ins.run(handId, uid, null, 'out', null, null, 0);
+      insertHand(this.db, {
+        tableId: this.id,
+        handNo: this.handNo,
+        state: s,
+        players: cur.players,
+        sittingOut: cur.sittingOut,
+        dealerId: cur.dealerId,
+        deltas,
+        bockTriggered: triggered,
+        scoringMode: this.settings.scoringMode,
+      });
       this.db
         .prepare('UPDATE tables SET hand_no = ?, bock_remaining = ?, dealer_id = ? WHERE id = ?')
         .run(this.handNo, this.bockRemaining, cur.dealerId, this.id);
@@ -502,9 +423,12 @@ function assignInviteCode(db: DB, tableId: number): string {
 export class TableManager {
   tables = new Map<number, Table>();
 
-  constructor(private db: DB) {
+  constructor(
+    private db: DB,
+    private nextDeal: DealSource = randomDeals,
+  ) {
     const rows = db.prepare(`SELECT * FROM tables WHERE status = 'active'`).all() as unknown as TableRow[];
-    for (const r of rows) this.tables.set(r.id, new Table(db, r));
+    for (const r of rows) this.tables.set(r.id, new Table(db, r, nextDeal));
   }
 
   create(hostId: number, hostName: string, name: string, settings: TableSettings): Table {
@@ -514,7 +438,7 @@ export class TableManager {
         .run(name, hostId, JSON.stringify(settings), settings.scoringMode, Date.now());
       assignInviteCode(this.db, Number(res.lastInsertRowid));
       const row = this.db.prepare('SELECT * FROM tables WHERE id = ?').get(res.lastInsertRowid) as unknown as TableRow;
-      const table = new Table(this.db, row);
+      const table = new Table(this.db, row, this.nextDeal);
       table.join(hostId, hostName);
       return table;
     });
@@ -528,7 +452,7 @@ export class TableManager {
     if (t) return t;
     const row = this.db.prepare(`SELECT * FROM tables WHERE id = ? AND status = 'archived'`).get(id) as unknown as
       TableRow | undefined;
-    return row && new Table(this.db, row);
+    return row && new Table(this.db, row, this.nextDeal);
   }
 
   /** archived tables the user was ever a member of, newest first */

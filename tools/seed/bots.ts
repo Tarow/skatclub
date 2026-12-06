@@ -1,14 +1,5 @@
-import {
-  BID_VALUES,
-  type Card,
-  type ClientMessage,
-  type GameType,
-  type HandView,
-  SUITS,
-  type Suit,
-  type TableView,
-  suitOf,
-} from '@skat/engine';
+import { BID_VALUES, type Card, type GameType, type HandView, SUITS, type Suit, suitOf } from '@skat/engine';
+import type { ClientMessage, TableView } from '@skat/api';
 import type { Client } from './client.ts';
 
 const isJack = (c: Card) => c.endsWith('J');

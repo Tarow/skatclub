@@ -1,14 +1,6 @@
-import {
-  type Card,
-  type ClientMessage,
-  type ScoringModeId,
-  type TableSettings,
-  DELETED_MARK,
-  isCard,
-  LOCALES,
-  SCORING_MODES,
-  SUITS,
-} from '@skat/engine';
+import { type Card, type ScoringModeId, type TableSettings, isCard, SCORING_MODES, SUITS } from '@skat/engine';
+import { type ClientMessage, LOCALES } from './protocol.ts';
+import { DELETED_MARK } from './errors.ts';
 import { z } from 'zod';
 
 export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;

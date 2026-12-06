@@ -1,4 +1,4 @@
-import { type HandResult, type Seat, SEATS } from './hand.ts';
+import { type HandConfig, type HandResult, type Seat, DEFAULT_VARIANTS, SEATS } from './hand.ts';
 
 export interface BockTriggers {
   sixtySixty: boolean;
@@ -33,6 +33,18 @@ export const DEFAULT_SETTINGS: TableSettings = {
   seats: 4,
 };
 
+/** The rules a table's next hand is played with; `bock` is the Bock factor for that hand. */
+export function handConfigFor(settings: TableSettings, bock: number): HandConfig {
+  return {
+    ...DEFAULT_VARIANTS,
+    kontra: settings.kontra,
+    ramsch: settings.ramsch,
+    jungfrau: settings.jungfrau !== false,
+    durchmarsch: settings.durchmarsch !== false,
+    bock,
+  };
+}
+
 /** Member indices for one hand: players[0..2] = Vorhand, Mittelhand, Hinterhand. */
 export function rotation(memberCount: number, dealer: number): { players: number[]; sittingOut: number[] } {
   if (memberCount < 3) throw new Error('Need at least 3 members');
@@ -51,6 +63,24 @@ export function bockTriggered(r: HandResult, settings: TableSettings): boolean {
     (t.kontraLost && r.kontra !== null && !r.won) ||
     (t.value100 && r.gameValue >= 100)
   );
+}
+
+/** Index into the active members (in seat order) of the next dealer: the first one seated after the previous dealer. */
+export function nextDealer(activeSeatOrders: readonly number[], previousSeatOrder: number | null): number {
+  if (previousSeatOrder === null) return 0;
+  const after = activeSeatOrders.findIndex((o) => o > previousSeatOrder);
+  return after === -1 ? 0 : after;
+}
+
+export const BOCK_FACTOR = 2;
+
+export function bockFactor(settings: TableSettings, bockRemaining: number): number {
+  return settings.bock && bockRemaining > 0 ? BOCK_FACTOR : 1;
+}
+
+/** A hand uses up one Bock hand; a trigger adds a Bockrunde of one hand per member. Rounds queue up. */
+export function bockRemainingAfter(bockRemaining: number, triggered: boolean, members: number): number {
+  return Math.max(0, bockRemaining - 1) + (triggered ? members : 0);
 }
 
 export interface SeatDelta {
@@ -81,3 +111,13 @@ export const opponentsPay: ScoringMode = {
 };
 
 export const SCORING_MODES: Record<ScoringModeId, ScoringMode> = { lossesOnly, opponentsPay };
+
+/** Score changes keyed by user id; `players` are the user ids in seat order. */
+export function deltasByUser(mode: ScoringModeId, r: HandResult, players: readonly number[]): Record<number, number> {
+  const deltas: Record<number, number> = {};
+  for (const { seat, delta } of SCORING_MODES[mode].score(r)) {
+    const uid = players[seat]!;
+    deltas[uid] = (deltas[uid] ?? 0) + delta;
+  }
+  return deltas;
+}

@@ -15,11 +15,12 @@ export default ts.config(
       '.playwright-mcp/',
       'test-results/',
       'playwright-report/',
+      '**/coverage/',
       'apps/web/src/paraglide/',
     ],
   },
   js.configs.recommended,
-  ...ts.configs.recommended,
+  ...ts.configs.strict,
   ...svelte.configs.recommended,
   prettier,
   ...svelte.configs.prettier,
@@ -27,6 +28,8 @@ export default ts.config(
     languageOptions: { globals: { ...globals.node } },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      // with noUncheckedIndexedAccess, `xs[i]!` is the deliberate way to say "this index exists"
+      '@typescript-eslint/no-non-null-assertion': 'off',
     },
   },
   {
@@ -36,6 +39,22 @@ export default ts.config(
   {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: ['.svelte'], svelteConfig } },
+  },
+  {
+    // type-aware rules that catch real bugs; the stylistic and `any`-tracking ones cost more than they find here
+    files: ['**/*.ts'],
+    ignores: ['**/*.svelte.ts', '*.config.ts', 'apps/*/*.config.ts', 'packages/*/*.config.ts', 'e2e/**'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      // no-unnecessary-type-assertion is left out: ESLint checks with TS 6, the packages with TS 7, and they infer differently
+      '@typescript-eslint/no-base-to-string': 'error',
+      '@typescript-eslint/no-misused-spread': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
+    },
   },
   {
     files: ['**/*.test.ts'],

@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage, TableView } from '@skat/engine';
+import type { ClientMessage, ServerMessage, TableView } from '@skat/api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
@@ -34,8 +34,8 @@ class Client {
   constructor(public user: { id: number; cookie: string }) {}
   open() {
     this.ws = new WebSocket(`ws://${base}/ws`, { headers: { cookie: this.user.cookie } });
-    this.ws.on('message', (raw) => {
-      const m = JSON.parse(String(raw)) as ServerMessage;
+    this.ws.on('message', (raw: Buffer) => {
+      const m = JSON.parse(raw.toString()) as ServerMessage;
       if (m.type === 'table') this.view = m.table;
       if (m.type === 'error') this.errors.push(m.code);
       this.waiters.splice(0).forEach((w) => w());
@@ -54,7 +54,7 @@ class Client {
         setTimeout(r, 50);
       });
     }
-    return this.view!;
+    return this.view;
   }
 }
 
@@ -64,7 +64,7 @@ async function api(path: string, cookie: string, body?: unknown) {
     headers: { cookie, ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return { status: res.status, body: (await res.json()) as any };
+  return { status: res.status, body: await res.json() };
 }
 
 /** Drives one hand with simple bots: Mittelhand bids 18, everyone else passes; cards = first legal. */

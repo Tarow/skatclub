@@ -1,4 +1,4 @@
-import { DELETED_MARK, type ErrorCode, type ErrorParams } from '@skat/engine';
+import { DELETED_MARK, type ErrorCode, type ErrorParams } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 
 type Text = (p: ErrorParams) => string;

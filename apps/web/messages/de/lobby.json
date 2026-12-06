@@ -41,7 +41,7 @@
   "new_name": "Name des Tisches",
   "new_rules": "Regeln",
   "new_bock_after": "Bockrunde nach",
-  "new_trigger_kontra_lost": "verlorenes Kontra",
+  "new_trigger_kontra_lost": "Kontra-Spiel verloren",
   "new_trigger_value100": "Spielwert ab 100",
   "new_scoring": "Wertung",
   "new_seats": "Plätze"

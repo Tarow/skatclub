@@ -14,8 +14,11 @@ import {
   idParams,
   stats,
   tableList,
+  type ClientMessage,
+  type ServerMessage,
+  errorBody,
 } from '@skat/api';
-import { type ClientMessage, type ServerMessage, DEFAULT_SETTINGS, errorBody } from '@skat/engine';
+import { DEFAULT_SETTINGS } from '@skat/engine';
 import { fromNodeHeaders } from 'better-auth/node';
 import Fastify, { type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
@@ -34,7 +37,7 @@ import { type AuthEnv, DEFAULT_AUTH_ENV, type TrustProxy } from './config.ts';
 import type { Ctx } from './context.ts';
 import { openDb } from './db.ts';
 import { oidcActive, resolveAuthSettings } from './settings.ts';
-import { type Table, TableError, TableManager } from './table.ts';
+import { type DealSource, type Table, TableError, TableManager } from './table.ts';
 import { registerUserRoutes } from './users.ts';
 import { type ZodTypeProvider, responds, serializerCompiler, validatorCompiler } from './zod.ts';
 
@@ -67,6 +70,8 @@ export interface AppOptions {
   auth?: AuthEnv;
   /** Fastify trustProxy: true, a hop count or trusted addresses; needed behind a reverse proxy */
   trustProxy?: TrustProxy;
+  /** defaults to random deals; E2E runs inject scripted ones */
+  dealSource?: DealSource;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -74,7 +79,7 @@ export async function buildApp(opts: AppOptions) {
   const db = openDb(opts.dbPath);
   if (env.adminUsername && env.adminPassword)
     await ensureEnvAdmin(db, env.adminUsername, env.adminPassword, env.adminEmail);
-  const manager = new TableManager(db);
+  const manager = new TableManager(db, opts.dealSource);
   const conns = new Set<Conn>();
   const app = Fastify({
     logger: opts.logger ?? false,
@@ -404,6 +409,7 @@ export async function buildApp(opts: AppOptions) {
             o.table = null;
             send(o, { type: 'left' });
           }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- leave() archives the table when its last member goes
         if (t.archived) manager.drop(t);
         break;
       case 'archive':

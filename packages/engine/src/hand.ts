@@ -1,11 +1,14 @@
-import { type Card, type Deal, deal, sumPoints } from './cards.ts';
-import { CodedError, type ErrorCode } from './errors.ts';
+import { type Card, type Deal, HAND_SIZE, SKAT_SIZE, TOTAL_POINTS, deal, isCard, sumPoints } from './cards.ts';
+import { RuleError, type RuleErrorCode } from './errors.ts';
 import {
   type Announcements,
   type GameType,
   BID_VALUES,
+  SCHNEIDER_POINTS,
+  WIN_POINTS,
   baseValue,
   legalCards,
+  levelsOf,
   matadors,
   nullValue,
   trickWinner,
@@ -14,8 +17,32 @@ import {
 /** 0 = Vorhand, 1 = Mittelhand, 2 = Hinterhand */
 export type Seat = 0 | 1 | 2;
 export const SEATS: readonly Seat[] = [0, 1, 2];
+export const FOREHAND: Seat = 0;
+export const MIDDLEHAND: Seat = 1;
+export const REARHAND: Seat = 2;
 
-export interface HandConfig {
+const KONTRA_FACTOR = 2;
+const JUNGFRAU_FACTOR = 2;
+
+/** House-rule details that tables play differently; each can later become a table option. */
+export interface RuleVariants {
+  /** last moment for Kontra: before any card of the hand, or before the defender's own first card */
+  kontraUntil: 'firstCard' | 'ownFirstCard';
+  /** last moment for Re: before any card, or (old rule) while the declarer hasn't played since the Kontra and at most once */
+  reUntil: 'firstCard' | 'ownSecondCard';
+  kontraInNull: boolean;
+  /** Schwarz announced (incl. Ouvert): the hand ends, lost, at the first trick the defenders take */
+  announcedSchwarzEndsEarly: boolean;
+}
+
+export const DEFAULT_VARIANTS: RuleVariants = {
+  kontraUntil: 'firstCard',
+  reUntil: 'firstCard',
+  kontraInNull: false,
+  announcedSchwarzEndsEarly: true,
+};
+
+export interface HandConfig extends RuleVariants {
   kontra: boolean;
   ramsch: boolean;
   /** Ramsch: each player without a trick doubles the loss */
@@ -139,12 +166,16 @@ export interface HandState {
   endedAt: number | null;
 }
 
-export class RuleError extends CodedError {}
-
 const NO_ANN: Announcements = { hand: false, schneider: false, schwarz: false, ouvert: false };
 
 export function newHand(seed: number, config: HandConfig, at = Date.now()): HandState {
-  const d = deal(seed);
+  return newHandFromDeal(deal(seed), config, at, seed);
+}
+
+/** `seed` is only recorded; pass the one that produced the deal, if any. */
+export function newHandFromDeal(d: Deal, config: HandConfig, at = Date.now(), seed = 0): HandState {
+  assertValidDeal(d);
+  d = structuredClone(d);
   return {
     seed,
     config,
@@ -152,7 +183,7 @@ export function newHand(seed: number, config: HandConfig, at = Date.now()): Hand
     hands: d.hands,
     skat: [...d.skat],
     phase: 'bidding',
-    bidding: { step: 1, bidder: 1, listener: 0, awaiting: 'bidder', value: 0 },
+    bidding: { step: 1, bidder: MIDDLEHAND, listener: FOREHAND, awaiting: 'bidder', value: 0 },
     declarer: null,
     bid: 0,
     skatTaken: null,
@@ -171,12 +202,19 @@ export function newHand(seed: number, config: HandConfig, at = Date.now()): Hand
   };
 }
 
+function assertValidDeal(d: Deal) {
+  const all = [...d.hands.flat(), ...d.skat];
+  // deals can come from outside the type system (scripted E2E deals), so the shape is checked at runtime
+  const sizesOk = d.hands.every((h) => h.length === HAND_SIZE) && all.length === 3 * HAND_SIZE + SKAT_SIZE;
+  if (!sizesOk || new Set(all).size !== all.length || !all.every(isCard)) throw new Error('Invalid deal');
+}
+
 function cardsPlayed(s: HandState): number {
   return s.tricks.length * 3 + s.trick.length;
 }
 
 function playLeader(s: HandState): Seat {
-  return s.tricks.at(-1)?.winner ?? 0;
+  return s.tricks.at(-1)?.winner ?? FOREHAND;
 }
 
 /** Seat whose move it is (Kontra/Re are out-of-turn and not covered). */
@@ -201,18 +239,15 @@ function playedBy(s: HandState, seat: Seat): number {
 }
 
 export function canKontra(s: HandState, seat: Seat): boolean {
-  return (
-    s.config.kontra &&
-    s.phase === 'playing' &&
-    s.declarer !== null &&
-    seat !== s.declarer &&
-    s.kontra === null &&
-    playedBy(s, seat) === 0
-  );
+  if (!s.config.kontra || s.phase !== 'playing' || s.declarer === null || seat === s.declarer || s.kontra !== null)
+    return false;
+  if (s.game?.kind === 'null' && !s.config.kontraInNull) return false;
+  return s.config.kontraUntil === 'firstCard' ? cardsPlayed(s) === 0 : playedBy(s, seat) === 0;
 }
 
 export function canRe(s: HandState, seat: Seat): boolean {
   if (s.phase !== 'playing' || seat !== s.declarer || s.kontra === null || s.re) return false;
+  if (s.config.reUntil === 'firstCard') return cardsPlayed(s) === 0;
   const sinceKontra = [...s.tricks.flatMap((t) => t.cards), ...s.trick]
     .slice(s.kontraAtCard)
     .some((c) => c.seat === seat);
@@ -228,12 +263,14 @@ export function legalMoves(s: HandState, seat: Seat): Card[] {
   );
 }
 
-function fail(code: ErrorCode): never {
+function fail(code: RuleErrorCode): never {
   throw new RuleError(code);
 }
 
 /** Applies an action, returning a new state. Throws RuleError on illegal actions. */
 export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now()): HandState {
+  const phase = prev.phase;
+  if (phase === 'done') fail('hand_over');
   const s: HandState = structuredClone(prev);
   if (action.type === 'kontra') {
     if (!canKontra(s, seat)) fail('kontra_not_allowed');
@@ -244,7 +281,7 @@ export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now
     s.re = true;
   } else {
     if (toAct(s) !== seat) fail('not_your_turn');
-    switch (s.phase) {
+    switch (phase) {
       case 'bidding':
         doBidding(s, seat, action);
         break;
@@ -257,8 +294,6 @@ export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now
       case 'playing':
         doPlay(s, seat, action);
         break;
-      default:
-        fail('hand_over');
     }
   }
   s.log.push({ seat, action, at });
@@ -266,31 +301,43 @@ export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now
   return s;
 }
 
+/**
+ * Reizen in up to three rounds: 1. Middlehand bids to Forehand, 2. Rearhand bids to the survivor,
+ * 3. if nobody has bid yet, the survivor may open at 18 or pass.
+ */
 function doBidding(s: HandState, seat: Seat, a: Action) {
   const b = s.bidding;
   const asBidder = b.awaiting === 'bidder';
-  if (a.type === 'bid') {
-    if (!asBidder) fail('must_hold_or_pass');
-    if (!BID_VALUES.includes(a.value) || a.value <= b.value) fail('invalid_bid');
-    b.value = a.value;
-    if (b.step === 3) return becomeDeclarer(s, seat);
-    b.awaiting = 'listener';
-  } else if (a.type === 'hold') {
-    if (asBidder) fail('must_bid_or_pass');
-    b.awaiting = 'bidder';
-  } else if (a.type === 'pass') {
-    if (b.step === 3) return allPassed(s);
-    const survivor = asBidder ? b.listener! : b.bidder;
-    if (b.step === 1) {
-      Object.assign(b, { step: 2, bidder: 2, listener: survivor, awaiting: 'bidder' });
-    } else if (b.value > 0) {
-      becomeDeclarer(s, survivor);
-    } else {
-      Object.assign(b, { step: 3, bidder: survivor, listener: null, awaiting: 'bidder' });
-    }
-  } else {
-    fail('still_bidding');
+  switch (a.type) {
+    case 'bid':
+      if (!asBidder) fail('must_hold_or_pass');
+      if (!BID_VALUES.includes(a.value) || a.value <= b.value) fail('invalid_bid');
+      b.value = a.value;
+      if (b.step === 3) becomeDeclarer(s, seat);
+      else b.awaiting = 'listener';
+      return;
+    case 'hold':
+      if (asBidder) fail('must_bid_or_pass');
+      b.awaiting = 'bidder';
+      return;
+    case 'pass':
+      return pass(s);
+    default:
+      fail('still_bidding');
   }
+}
+
+function pass(s: HandState) {
+  const b = s.bidding;
+  if (b.step === 3) return allPassed(s);
+  const survivor = b.awaiting === 'bidder' ? b.listener! : b.bidder;
+  if (b.step === 1) startRound(b, 2, REARHAND, survivor);
+  else if (b.value > 0) becomeDeclarer(s, survivor);
+  else startRound(b, 3, survivor, null);
+}
+
+function startRound(b: Bidding, step: Bidding['step'], bidder: Seat, listener: Seat | null) {
+  Object.assign(b, { step, bidder, listener, awaiting: 'bidder' });
 }
 
 function becomeDeclarer(s: HandState, seat: Seat) {
@@ -373,11 +420,18 @@ function doPlay(s: HandState, seat: Seat, a: Action) {
   };
   s.tricks.push(rec);
   s.trick = [];
-  const nullLost = s.game!.kind === 'null' && rec.winner === s.declarer;
-  if (s.tricks.length === 10 || nullLost) {
+  if (s.tricks.length === HAND_SIZE || decidedEarly(s, rec)) {
     s.phase = 'done';
     s.result = s.game!.kind === 'ramsch' ? ramschResult(s) : gameResult(s);
   }
+}
+
+/** Null: the declarer took a trick. Announced Schwarz: the defenders took one. */
+function decidedEarly(s: HandState, last: TrickRecord): boolean {
+  const g = s.game!;
+  if (g.kind === 'null') return last.winner === s.declarer;
+  if (g.kind === 'ramsch') return false;
+  return s.config.announcedSchwarzEndsEarly && s.announcements.schwarz && last.winner !== s.declarer;
 }
 
 function gameResult(s: HandState): GameResult {
@@ -390,7 +444,7 @@ function gameResult(s: HandState): GameResult {
   const declarerPoints = ownTrickPoints + sumPoints(skatCards);
   const defenderPoints = s.tricks.reduce((n, t) => n + t.points, 0) - ownTrickPoints;
   const declarerTricks = own.length;
-  const kontraFactor = (s.kontra !== null ? 2 : 1) * (s.re ? 2 : 1);
+  const kontraFactor = (s.kontra !== null ? KONTRA_FACTOR : 1) * (s.re ? KONTRA_FACTOR : 1);
 
   let won: boolean;
   let mat = 0;
@@ -407,17 +461,14 @@ function gameResult(s: HandState): GameResult {
   } else {
     mat = matadors([...s.initial.hands[d], ...s.initial.skat], g);
     base = baseValue(g);
-    schneider = declarerPoints >= 90 || declarerPoints <= 30;
-    schwarz = declarerTricks === 10 || declarerTricks === 0;
-    won = declarerPoints >= 61;
-    if (ann.schneider && declarerPoints < 90) won = false;
-    if (ann.schwarz && declarerTricks < 10) won = false;
-    multiplier =
-      Math.abs(mat) +
-      1 +
-      [ann.hand, schneider || ann.schneider, ann.schneider, schwarz || ann.schwarz, ann.schwarz, ann.ouvert].filter(
-        Boolean,
-      ).length;
+    // after an early end the unplayed cards decide nothing, and the announced levels are counted anyway
+    const complete = s.tricks.length === HAND_SIZE;
+    schneider = complete && (declarerPoints >= SCHNEIDER_POINTS || declarerPoints <= TOTAL_POINTS - SCHNEIDER_POINTS);
+    schwarz = complete && (declarerTricks === HAND_SIZE || declarerTricks === 0);
+    won = declarerPoints >= WIN_POINTS;
+    if (ann.schneider && declarerPoints < SCHNEIDER_POINTS) won = false;
+    if (ann.schwarz && declarerTricks < HAND_SIZE) won = false;
+    multiplier = Math.abs(mat) + 1 + levelsOf(ann, schneider, schwarz).length;
     gameValue = base * multiplier;
     if (gameValue < s.bid) {
       overbid = true;
@@ -447,7 +498,7 @@ function gameResult(s: HandState): GameResult {
     re: s.re,
     bock: s.config.bock,
     finalValue: gameValue * kontraFactor * s.config.bock,
-    sixtySixty: g.kind !== 'null' && declarerPoints === 60,
+    sixtySixty: g.kind !== 'null' && s.tricks.length === HAND_SIZE && declarerPoints === TOTAL_POINTS / 2,
     tricksPlayed: s.tricks.length,
   };
 }
@@ -459,10 +510,10 @@ function ramschResult(s: HandState): RamschResult {
     points[t.winner] += t.points;
     tricks[t.winner]++;
   }
-  const skatTo = s.tricks[9]!.winner;
+  const skatTo = s.tricks.at(-1)!.winner;
   points[skatTo] += sumPoints(s.skat);
   const bock = s.config.bock;
-  const durch = s.config.durchmarsch ? (SEATS.find((p) => tricks[p] === 10) ?? null) : null;
+  const durch = s.config.durchmarsch ? (SEATS.find((p) => tricks[p] === HAND_SIZE) ?? null) : null;
   if (durch !== null) {
     return {
       kind: 'ramsch',
@@ -473,7 +524,7 @@ function ramschResult(s: HandState): RamschResult {
       jungfrau: 0,
       durchmarsch: durch,
       bock,
-      loss: 120 * bock,
+      loss: TOTAL_POINTS * bock,
     };
   }
   const max = Math.max(...points);
@@ -487,6 +538,6 @@ function ramschResult(s: HandState): RamschResult {
     jungfrau,
     durchmarsch: null,
     bock,
-    loss: max * 2 ** jungfrau * bock,
+    loss: max * JUNGFRAU_FACTOR ** jungfrau * bock,
   };
 }

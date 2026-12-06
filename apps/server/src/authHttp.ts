@@ -1,4 +1,4 @@
-import { ERROR_CODES, type ErrorCode, errorBody } from '@skat/engine';
+import { ERROR_CODES, type ErrorCode, errorBody } from '@skat/api';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { type Auth, emailTaken, usernameTaken } from './auth.ts';

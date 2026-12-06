@@ -1,4 +1,4 @@
-import { CodedError } from '@skat/engine';
+import { CodedError } from '@skat/api';
 import type { AuthEnv } from './config.ts';
 import type { DB } from './db.ts';
 

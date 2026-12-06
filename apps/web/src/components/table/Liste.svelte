@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ScoreRow } from '@skat/engine';
+  import type { ScoreRow } from '@skat/api';
   import { dateFmt } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
   import { lossEntry, lossPoints, scoringName } from '../../lib/scoring';

@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage, TableView } from '@skat/engine';
+import type { ClientMessage, ServerMessage, TableView } from '@skat/api';
 import WebSocket from 'ws';
 
 export interface Account {
@@ -75,8 +75,8 @@ export class Client {
     const url = new URL('/ws', this.server.url);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     this.ws = new WebSocket(url, { headers: { cookie: this.account.cookie, origin: this.server.url } });
-    this.ws.on('message', (raw) => {
-      const m = JSON.parse(String(raw)) as ServerMessage;
+    this.ws.on('message', (raw: Buffer) => {
+      const m = JSON.parse(raw.toString()) as ServerMessage;
       if (m.type === 'table') this.view = m.table;
       if (m.type === 'error') this.errors.push(m.code);
       this.seq++;

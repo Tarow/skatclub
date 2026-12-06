@@ -2,11 +2,13 @@ import {
   type GameResult,
   type GameType,
   type HandView,
+  type Level,
   type RamschResult,
   type Seat,
-  type TableView,
   SEATS,
+  levelsOf,
 } from '@skat/engine';
+import type { TableView } from '@skat/api';
 import { listNames } from '../../lib/i18n.svelte';
 import type { Me } from '../../lib/api';
 import { m as msg } from '../../paraglide/messages.js';
@@ -80,15 +82,15 @@ export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) =>
     let level = Math.abs(r.matadors) + 1;
     const levels: string[] = [msg.act_level({ n: level })];
     const ann = msg.rb_announced();
-    for (const [on, label] of [
-      [a.hand, 'Hand'],
-      [r.schneider || a.schneider, 'Schneider'],
-      [a.schneider, `Schneider ${ann}`],
-      [r.schwarz || a.schwarz, 'Schwarz'],
-      [a.schwarz, `Schwarz ${ann}`],
-      [a.ouvert, 'Ouvert'],
-    ] as const)
-      if (on) levels.push(`${label} ${++level}`);
+    const label: Record<Level, string> = {
+      hand: 'Hand',
+      schneider: 'Schneider',
+      schneiderAnnounced: `Schneider ${ann}`,
+      schwarz: 'Schwarz',
+      schwarzAnnounced: `Schwarz ${ann}`,
+      ouvert: 'Ouvert',
+    };
+    for (const l of levelsOf(a, r.schneider, r.schwarz)) levels.push(`${label[l]} ${++level}`);
     v = r.baseValue * r.multiplier;
     rows.push({
       label: `${gameName(r.game, settings.deck)} · ${matadorText(r.matadors)}, ${levels.join(', ')}`,
@@ -113,7 +115,7 @@ export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) =>
 export function tableModel(t: TableView, me: Me) {
   const h: HandView | null = t.hand;
   const you = h?.you ?? null;
-  const base = (you ?? 0) as Seat;
+  const base = you ?? 0;
   const seatAt = (offset: number) => ((base + offset) % 3) as Seat;
   const memberIds = t.members.map((m) => m.userId);
   const member = (id: number | undefined) => t.members.find((m) => m.userId === id);

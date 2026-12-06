@@ -5,3 +5,4 @@ flake.lock
 .playwright-mcp/
 apps/web/src/paraglide/
 apps/web/project.inlang/cache/
+**/coverage/

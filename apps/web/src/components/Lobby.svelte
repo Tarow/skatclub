@@ -1,7 +1,6 @@
 <script lang="ts">
-  import type { TableSummary } from '@skat/engine';
   import { onMount } from 'svelte';
-  import type { ArchivedTable } from '@skat/api';
+  import type { ArchivedTable, TableSummary } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
   import { dateFmt } from '../lib/format';
   import { logout } from '../lib/session';

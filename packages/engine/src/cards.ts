@@ -4,6 +4,11 @@ export type Suit = (typeof SUITS)[number];
 export type Rank = (typeof RANKS)[number];
 export type Card = `${Suit}${Rank}`;
 
+export const HAND_SIZE = 10;
+export const SKAT_SIZE = 2;
+/** card points in the whole deck */
+export const TOTAL_POINTS = 120;
+
 const POINTS: Record<Rank, number> = { '7': 0, '8': 0, '9': 0, Q: 3, K: 4, '10': 10, A: 11, J: 2 };
 
 export function suitOf(card: Card): Suit {

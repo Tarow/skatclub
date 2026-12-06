@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { HandRecord } from '@skat/api';
-  import { sumPoints, type ScoreRow } from '@skat/engine';
+  import type { HandRecord, ScoreRow } from '@skat/api';
+  import { sumPoints } from '@skat/engine';
   import { api } from '../../lib/api';
   import { TONE_TEXT, TONE_TINT, TONE_VAR, initial } from '../../lib/seats';
   import { displayHand } from '../../lib/settings.svelte';

@@ -1,5 +1,4 @@
-import type { Account, Route, RouteArgs, Routes } from '@skat/api';
-import type { ErrorParams } from '@skat/engine';
+import type { Account, Route, RouteArgs, Routes, ErrorParams } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
 import { relTime } from './i18n.svelte';
@@ -49,7 +48,7 @@ export async function api<R extends Route>(route: R, ...args: RouteArgs<R>): Pro
     /* non-JSON error page */
   }
   if (!res.ok) throw new ApiError(data.error, res.status, data.params);
-  return data as Routes[R]['res'];
+  return data;
 }
 
 const AUTH_ERRORS: Record<string, () => string> = {

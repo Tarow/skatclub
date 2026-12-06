@@ -1,4 +1,5 @@
-import { GAME_KEYS, type GameKey, type GameResult, type TableView, bockTriggered, gameKey } from '@skat/engine';
+import { GAME_KEYS, type GameKey, type GameResult, bockTriggered, gameKey } from '@skat/engine';
+import type { TableView } from '@skat/api';
 import { lossPoints } from '../../lib/scoring';
 
 interface PlayerAtTable {

@@ -1,4 +1,5 @@
-import type { Action, ClientMessage, ServerMessage, TableView } from '@skat/engine';
+import type { Action } from '@skat/engine';
+import type { ClientMessage, ServerMessage, TableView } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
 import { listNames } from './i18n.svelte';

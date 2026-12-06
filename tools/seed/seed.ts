@@ -1,4 +1,5 @@
-import { type TableSettings, type TableView, rng } from '@skat/engine';
+import { type TableSettings, rng } from '@skat/engine';
+import type { TableView } from '@skat/api';
 import { Bots, play, send } from './bots.ts';
 import { type Account, Client, Server } from './client.ts';
 

@@ -13,8 +13,9 @@ import {
   oidcTestResult,
   passwordChange,
   userPatch,
+  type LocaleId,
+  errorBody,
 } from '@skat/api';
-import { type LocaleId, errorBody } from '@skat/engine';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {

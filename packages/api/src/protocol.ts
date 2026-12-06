@@ -1,7 +1,5 @@
+import type { Action, HandResult, HandView, TableSettings } from '@skat/engine';
 import type { ErrorCode, ErrorParams } from './errors.ts';
-import type { Action, HandResult } from './hand.ts';
-import type { TableSettings } from './table.ts';
-import type { HandView } from './view.ts';
 
 export interface MemberView {
   userId: number;
