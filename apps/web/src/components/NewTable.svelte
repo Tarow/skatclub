@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DEFAULT_SETTINGS, SCORING_MODES, type TableSettings } from '@skat/engine';
+  import { DEFAULT_SETTINGS, SCORING_MODES, type ScoringModeId, type TableSettings } from '@skat/engine';
   import { api, describeError, type Me } from '../lib/api';
   import { scoringName } from '../lib/scoring';
   import { m } from '../paraglide/messages.js';
@@ -89,36 +89,39 @@
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.bock} />
       </label>
       {#if settings.bock}
-        <div class="triggers" role="group" aria-label={m.new_bock_after()}>
-          <span class="field-hint">{m.new_bock_after()}</span>
+        <fieldset class="sub triggers">
+          <legend>{m.new_bock_after()}</legend>
           <div class="chips">
             {#each triggers as t (t.key)}
-              <label class="pick" class:on={settings.bockTriggers[t.key]}>
-                <input type="checkbox" class="sr-only" bind:checked={settings.bockTriggers[t.key]} />
+              <button
+                type="button"
+                class="pick"
+                class:on={settings.bockTriggers[t.key]}
+                aria-pressed={settings.bockTriggers[t.key]}
+                onclick={() => (settings.bockTriggers[t.key] = !settings.bockTriggers[t.key])}>
                 {t.label()}
-              </label>
+              </button>
             {/each}
           </div>
-        </div>
+        </fieldset>
       {/if}
       <label class="opt">
         <strong>Kontra & Re</strong>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.kontra} />
       </label>
     </fieldset>
-  </div>
-
-  <fieldset class="field scoring">
-    <legend class="field-label">{m.new_scoring()}</legend>
-    <div class="chips">
-      {#each Object.values(SCORING_MODES) as s (s.id)}
-        <label class="pick" class:on={settings.scoringMode === s.id}>
-          <input type="radio" class="sr-only" name="scoring" value={s.id} bind:group={settings.scoringMode} />
-          {scoringName(s.id)}
-        </label>
-      {/each}
+    <div class="field scoring">
+      <span class="field-label" aria-hidden="true">{m.new_scoring()}</span>
+      <Segmented
+        bind:value={settings.scoringMode}
+        label={m.new_scoring()}
+        height={52}
+        options={Object.keys(SCORING_MODES).map((id) => ({
+          value: id as ScoringModeId,
+          label: scoringName(id as ScoringModeId),
+        }))} />
     </div>
-  </fieldset>
+  </div>
 
   <div class="submit">
     {#if error}<p class="field-error" role="alert">{describeError(error)}</p>{/if}
@@ -186,8 +189,7 @@
     cursor: pointer;
   }
   .opt + .opt,
-  .sub + .opt,
-  .triggers + .opt {
+  .sub + .opt {
     border-top: var(--bw-hair) solid var(--divider);
   }
   .opt strong {
@@ -197,7 +199,8 @@
   /* the Ramsch options hang off the Ramsch switch */
   .sub {
     margin: -2px 0 10px 6px;
-    padding-left: 16px;
+    padding: 0 0 0 16px;
+    border: 0;
     border-left: var(--bw) solid var(--line);
   }
   .sub .opt {
@@ -206,19 +209,42 @@
   .sub .opt strong {
     font-size: 0.9375rem;
   }
-  .triggers {
+  .triggers legend {
+    float: left;
+    width: 100%;
+    padding: 4px 0 8px;
+    font-size: 0.8125rem;
+    font-weight: 800;
+  }
+  .triggers .chips {
+    clear: both;
+    padding-bottom: 2px;
+  }
+  .scoring {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 0 0 12px;
+    margin-top: 8px;
   }
-  .scoring {
+  .scoring :global(.seg) {
+    padding: 0;
+    gap: 8px;
     border: 0;
-    padding: 0;
+    box-shadow: none;
+    background: none;
   }
-  .scoring legend {
-    padding: 0;
-    margin-bottom: 6px;
+  .scoring :global(.seg button) {
+    border: var(--bw) solid var(--line);
+    border-radius: calc(26px * var(--radius-scale));
+    background: var(--surface);
+    font-size: 1rem;
+  }
+  .scoring :global(.seg button.on) {
+    background: var(--fill);
+  }
+  .scoring :global(.seg button:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
   }
   .chips {
     display: flex;
@@ -228,12 +254,14 @@
   .pick {
     display: inline-flex;
     align-items: center;
-    height: var(--tap);
+    min-height: 40px;
     padding: 0 16px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
-    border-radius: calc(22px * var(--radius-scale));
+    border-radius: calc(20px * var(--radius-scale));
     background: var(--surface);
+    color: var(--ink);
+    font: inherit;
     font-size: 0.875rem;
     font-weight: 800;
     cursor: pointer;
@@ -242,7 +270,7 @@
     background: var(--fill);
     color: var(--onFill);
   }
-  .pick:has(:focus-visible) {
+  .pick:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 4px;
   }
@@ -261,7 +289,6 @@
         'head head'
         'name rules'
         'seats rules'
-        'scoring rules'
         '. rules'
         'submit submit';
       gap: 18px 40px;
@@ -287,10 +314,6 @@
       grid-area: rules;
       align-self: start;
     }
-    .scoring {
-      grid-area: scoring;
-      align-self: start;
-    }
     .desk-only {
       display: block;
     }
@@ -309,6 +332,10 @@
   @media (max-width: 760px) {
     .new {
       flex: 1;
+    }
+    .pick {
+      min-height: 44px;
+      border-radius: calc(22px * var(--radius-scale));
     }
     .submit {
       position: sticky;

@@ -7,26 +7,27 @@
   let { settings, variant = 'card' }: { settings: TableSettings; variant?: 'card' | 'sheet' } = $props();
 
   const uid = $props.id();
-  const onOff = (b: boolean) => (b ? msg.rule_on() : msg.rule_off());
-  const rows = $derived([
-    { label: 'Ramsch', value: onOff(settings.ramsch) },
+  const onOff = (b: boolean) => ({ value: b ? msg.rule_on() : msg.rule_off(), off: !b });
+  type Row = { label: string; value: string; off?: boolean; sub?: boolean; total?: boolean };
+  const rows: Row[] = $derived([
+    { label: 'Ramsch', ...onOff(settings.ramsch) },
     // tables from before these options played with both
     ...(settings.ramsch
       ? [
-          { label: 'Jungfrau', value: onOff(settings.jungfrau !== false), sub: true },
-          { label: 'Durchmarsch', value: onOff(settings.durchmarsch !== false), sub: true },
+          { label: 'Jungfrau', ...onOff(settings.jungfrau !== false), sub: true },
+          { label: 'Durchmarsch', ...onOff(settings.durchmarsch !== false), sub: true },
         ]
       : []),
-    { label: msg.rule_bock_rounds(), value: onOff(settings.bock) },
+    { label: msg.rule_bock_rounds(), ...onOff(settings.bock) },
     ...(settings.bock
       ? [
-          { label: '60 : 60', value: onOff(settings.bockTriggers.sixtySixty), sub: true },
-          { label: msg.new_trigger_kontra_lost(), value: onOff(settings.bockTriggers.kontraLost), sub: true },
-          { label: msg.new_trigger_value100(), value: onOff(settings.bockTriggers.value100), sub: true },
+          { label: '60 : 60', ...onOff(settings.bockTriggers.sixtySixty), sub: true },
+          { label: msg.new_trigger_kontra_lost(), ...onOff(settings.bockTriggers.kontraLost), sub: true },
+          { label: msg.new_trigger_value100(), ...onOff(settings.bockTriggers.value100), sub: true },
         ]
       : []),
-    { label: 'Kontra & Re', value: onOff(settings.kontra) },
-    { label: msg.new_scoring(), value: scoringName(settings.scoringMode) },
+    { label: 'Kontra & Re', ...onOff(settings.kontra) },
+    { label: msg.new_scoring(), value: scoringName(settings.scoringMode), total: true },
   ]);
 </script>
 
@@ -37,7 +38,9 @@
   {#if variant === 'card'}<h2 id={uid} class="kicker">{msg.wr_rules()}</h2>{/if}
   <ul>
     {#each rows as r (r.label)}
-      <li class:sub={r.sub}><span>{r.label}</span> <strong>{r.value}</strong></li>
+      <li class:sub={r.sub} class:total={r.total}>
+        <span>{r.label}</span> <strong class:off={r.off}>{r.value}</strong>
+      </li>
     {/each}
   </ul>
 </section>
@@ -85,6 +88,9 @@
   li + li {
     border-top: var(--bw-hair) solid var(--divider);
   }
+  li + li.total {
+    border-top: var(--bw) solid var(--line);
+  }
   li.sub span {
     padding-left: 18px;
     font-weight: 600;
@@ -93,6 +99,9 @@
     flex-shrink: 0;
     font-weight: 700;
     text-align: right;
+  }
+  strong.off {
+    color: var(--muted);
   }
   @media (max-width: 760px) {
     li {

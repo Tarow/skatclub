@@ -26,13 +26,7 @@
   const seatName = (s: number) => m.nameOf(players[s]);
   // the viewer was the declarer: the value disc is theirs, so it is yellow
   const mine = $derived(r.kind === 'game' && players[r.declarer] === m.me.id);
-  const listed = $derived.by(() => {
-    const rows = Object.entries(deltas).map(([id, delta]) => ({ id: +id, entry: lossEntry(delta), tone: true }));
-    // a won Null books nothing; it still shows as "Anna 0"
-    if (!rows.length && r.kind === 'game' && r.game.kind === 'null' && r.won)
-      return [{ id: players[r.declarer]!, entry: '0', tone: false }];
-    return rows;
-  });
+  const listed = $derived(Object.entries(deltas).map(([id, delta]) => ({ id: +id, entry: lossEntry(delta) })));
   const calc = $derived(r.kind === 'passed' ? [] : calcRows(r, seatName));
 </script>
 
@@ -51,14 +45,11 @@
           <dd>
             {#each listed as l (l.id)}
               {@const tone = m.toneOf(l.id)}
-              <span
-                class="chip"
-                style:background={l.tone ? TONE_VAR[tone] : 'var(--surface)'}
-                style:color={l.tone ? TONE_TEXT[tone] : 'var(--ink)'}>
+              <span class="chip" style:background={TONE_VAR[tone]} style:color={TONE_TEXT[tone]}>
                 {m.nameOf(l.id)}
                 {l.entry}
               </span>
-            {:else}<span class="none">{msg.rb_nothing()}</span>{/each}
+            {:else}<span class="none" role="img" aria-label={msg.rb_nothing()}>–</span>{/each}
           </dd>
         </div>
       {/if}
@@ -250,6 +241,8 @@
     font-family: var(--font-display);
   }
   .none {
+    font-size: 1rem;
+    font-weight: 700;
     color: var(--muted);
   }
   .lines .lost dt {
