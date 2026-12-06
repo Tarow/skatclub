@@ -10,6 +10,10 @@ export type ScoringModeId = 'lossesOnly' | 'opponentsPay';
 
 export interface TableSettings {
   ramsch: boolean;
+  /** absent on tables from before the option, which played with it */
+  jungfrau?: boolean;
+  /** absent on tables from before the option, which played with it */
+  durchmarsch?: boolean;
   kontra: boolean;
   bock: boolean;
   bockTriggers: BockTriggers;
@@ -20,6 +24,8 @@ export interface TableSettings {
 
 export const DEFAULT_SETTINGS: TableSettings = {
   ramsch: true,
+  jungfrau: true,
+  durchmarsch: true,
   kontra: true,
   bock: true,
   bockTriggers: { sixtySixty: true, kontraLost: false, value100: false },

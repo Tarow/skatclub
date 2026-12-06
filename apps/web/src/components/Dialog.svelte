@@ -7,19 +7,42 @@
     title,
     children,
     footer,
+    sheet = false,
   }: {
     open?: boolean;
     title: string;
     children: Snippet;
     footer?: Snippet;
+    /** read-only content: focus lands on the title, and on phones a grabber drags the sheet down to close */
+    sheet?: boolean;
   } = $props();
 
   const uid = $props.id();
   let el: HTMLDialogElement;
+  let titleEl: HTMLHeadingElement;
   $effect(() => {
-    if (open && !el.open) el.showModal();
-    else if (!open && el.open) el.close();
+    if (open && !el.open) {
+      el.showModal();
+      if (sheet) titleEl.focus();
+    } else if (!open && el.open) el.close();
   });
+
+  let dragFrom: number | null = null;
+  let dragY = $state(0);
+  function dragStart(e: PointerEvent) {
+    if (!sheet || (e.target as Element).closest('button')) return;
+    dragFrom = e.clientY;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  }
+  function dragMove(e: PointerEvent) {
+    if (dragFrom !== null) dragY = Math.max(0, e.clientY - dragFrom);
+  }
+  function dragEnd() {
+    if (dragFrom === null) return;
+    if (dragY > 80) open = false;
+    dragFrom = null;
+    dragY = 0;
+  }
 </script>
 
 <!-- a bottom sheet on phones, a centred card on larger screens -->
@@ -27,10 +50,19 @@
   bind:this={el}
   onclose={() => (open = false)}
   onclick={(e) => e.target === el && (open = false)}
-  aria-labelledby="{uid}-title">
+  aria-labelledby="{uid}-title"
+  style:translate={dragY ? `0 ${dragY}px` : undefined}>
   <div class="inner">
-    <header>
-      <h2 id="{uid}-title">{title}</h2>
+    <!-- dragging is a touch shortcut; the close button and Esc do the same -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <header
+      class:grab={sheet}
+      onpointerdown={dragStart}
+      onpointermove={dragMove}
+      onpointerup={dragEnd}
+      onpointercancel={dragEnd}>
+      {#if sheet}<span class="grabber" aria-hidden="true"></span>{/if}
+      <h2 id="{uid}-title" bind:this={titleEl} tabindex="-1">{title}</h2>
       <button class="x" aria-label={m.close()} onclick={() => (open = false)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
@@ -81,6 +113,12 @@
     font-size: var(--fs-2xl);
     font-stretch: var(--wdth-title);
   }
+  h2:focus {
+    outline: none;
+  }
+  .grabber {
+    display: none;
+  }
   .x {
     display: grid;
     place-items: center;
@@ -112,6 +150,22 @@
       border-width: var(--bw) 0 0;
       border-radius: var(--r-sheet) var(--r-sheet) 0 0;
       box-shadow: none;
+    }
+    header.grab {
+      position: relative;
+      padding-top: calc(var(--sp-5) + 6px);
+      touch-action: none;
+    }
+    .grabber {
+      display: block;
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      width: 44px;
+      height: 5px;
+      margin-left: -22px;
+      border-radius: 3px;
+      background: var(--line-soft);
     }
   }
 </style>

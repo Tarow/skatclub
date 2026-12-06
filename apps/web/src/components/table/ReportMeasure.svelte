@@ -17,10 +17,15 @@
           .join(' & ')
       : '',
   );
-  // a lost Null ends at the declarer's first trick, which is always the last one played
+  // a lost Null ends at the declarer's first trick, which is always the last one played; the rest were never played
   const slots = $derived(
-    r.kind === 'game' ? Array.from({ length: r.tricksPlayed }, (_, i) => !r.won && i === r.tricksPlayed - 1) : [],
+    r.kind === 'game'
+      ? Array.from({ length: 10 }, (_, i) =>
+          i >= r.tricksPlayed ? 'open' : !r.won && i === r.tricksPlayed - 1 ? 'decl' : 'def',
+        )
+      : [],
   );
+  const jungfrau = (s: Seat) => r.kind === 'ramsch' && r.jungfrau > 0 && r.tricks[s] === 0;
   const rows = $derived(
     r.kind === 'ramsch'
       ? ([0, 1, 2] as Seat[])
@@ -45,7 +50,10 @@
     class="bar slots"
     role="img"
     aria-label={msg.gr_null_bar_label({ name: nameAt(r.declarer), a: r.declarerTricks, b: opp })}>
-    {#each slots as taken, i (i)}<span style:background={taken ? TONE_FILL[tone(r.declarer)] : undefined}></span>{/each}
+    {#each slots as slot, i (i)}<span
+        class={slot}
+        style:background={slot === 'decl' ? TONE_FILL[tone(r.declarer)] : undefined}></span
+      >{/each}
   </div>
   {@render names()}
 {:else if r.kind === 'game'}
@@ -74,8 +82,8 @@
         </span>
         <div class="col" aria-hidden="true">
           <span class="label" class:loses={row.loses}>
-            <span class="who">{msg.gr_ramsch_tricks({ name, n: row.tricks })}</span>
-            {#if row.loses}<span class="pill">{msg.gr_loses()}</span>{/if}
+            <span class="who">{name}</span>
+            {#if jungfrau(row.s)}<span class="pill">Jungfrau</span>{/if}
           </span>
           <div class="rbar">
             <span style:width="{(row.points / 120) * 100}%" style:background={TONE_FILL[tone(row.s)]}></span>
@@ -101,11 +109,14 @@
     font-family: var(--font-display);
     line-height: 1;
   }
+  .score strong:last-child {
+    color: var(--mark);
+  }
   .score span,
   .names {
     font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--tableMuted);
+    color: var(--muted);
   }
   .bar {
     position: relative;
@@ -113,8 +124,8 @@
     height: 16px;
     overflow: hidden;
     border: 2px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
+    border-radius: calc(8px * var(--radius-scale));
+    background: var(--mark);
   }
   .mark {
     position: absolute;
@@ -122,10 +133,13 @@
     top: 0;
     bottom: 0;
     width: 3px;
-    background: var(--line);
+    background: var(--surface);
   }
   .slots span {
     flex: 1;
+  }
+  .slots .open {
+    background: repeating-linear-gradient(135deg, var(--tableMuted) 0 3px, var(--surface) 3px 6px);
   }
   .slots span + span {
     border-left: 2px solid var(--line);
@@ -196,8 +210,8 @@
     flex: none;
     margin-left: 8px;
     padding: 2px 8px;
-    border-radius: 10px;
-    background: var(--surface);
+    border-radius: calc(10px * var(--radius-scale));
+    background: var(--selected);
     color: var(--ink);
     font-size: var(--fs-xs);
     font-weight: 800;
@@ -222,5 +236,10 @@
   }
   .ramsch strong.loses {
     font-size: 1.625rem;
+  }
+  @media (min-width: 1024px) {
+    .names {
+      display: none;
+    }
   }
 </style>

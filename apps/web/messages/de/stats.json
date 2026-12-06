@@ -18,8 +18,6 @@
   "st_none_link": "Tisch",
   "st_mine": "Meine Statistik",
   "st_overall": "Insgesamt",
-  "st_per_table_own": "Deine Verlustpunkte pro Tisch",
-  "st_per_table": "Verlustpunkte pro Tisch",
-  "st_per_table_hint": "letzte {n} Tische · weniger ist besser",
-  "st_versus": "Du gegen …"
+  "st_per_table": "Punkte pro Tisch",
+  "st_per_table_hint": "letzte {n} Tische"
 }

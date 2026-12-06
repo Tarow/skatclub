@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { TableSettings, TableSummary } from '@skat/engine';
+  import type { TableSummary } from '@skat/engine';
   import { onMount } from 'svelte';
   import type { ArchivedTable } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
@@ -62,11 +62,10 @@
     ].filter((g) => g.list.length);
   });
 
-  const rules = (s: TableSettings) => [s.ramsch && 'Ramsch', s.bock && 'Bock', s.kontra && 'Kontra/Re'].filter(Boolean);
   const presence = (t: TableSummary) => m.lobby_present_of({ n: t.members, min: capacity(t) });
 
   function meta(t: TableSummary) {
-    if (t.status === 'playing') return [m.table_game_no({ n: t.handNo }), ...rules(t.settings)].join(' · ');
+    if (t.status === 'playing') return m.table_game_no({ n: t.handNo });
     if (seated(t))
       return t.hostId === me.id
         ? m.lobby_you_invite({ presence: presence(t) })

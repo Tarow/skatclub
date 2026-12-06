@@ -28,7 +28,7 @@ import {
   sumPoints,
 } from './index.ts';
 
-const CFG: HandConfig = { kontra: true, ramsch: false, bock: 1 };
+const CFG: HandConfig = { kontra: true, ramsch: false, jungfrau: true, durchmarsch: true, bock: 1 };
 
 function withDeal(hands: Card[][], skat: Card[], config: HandConfig = CFG): HandState {
   const s = newHand(1, config, 0);
@@ -470,6 +470,23 @@ describe('ramsch', () => {
     ]);
     expect(opponentsPay.score(r)).toEqual(lossesOnly.score(r));
   });
+
+  it('without Durchmarsch all tricks just lose the most points', () => {
+    const vh: Card[] = ['CJ', 'SJ', 'HJ', 'DJ', 'CA', 'C10', 'SA', 'S10', 'HA', 'H10'];
+    const rem = others([...vh, 'DA', 'D10']);
+    const cfg = { ...CFG, ramsch: true, durchmarsch: false, jungfrau: false };
+    let s = withDeal([vh, rem.slice(0, 10), rem.slice(10, 20)], ['DA', 'D10'], cfg);
+    s = act(s, 1, { type: 'pass' });
+    s = act(s, 2, { type: 'pass' });
+    s = act(s, 0, { type: 'pass' });
+    s = playOut(s);
+    const r = s.result!;
+    if (r.kind !== 'ramsch') throw new Error();
+    expect(r.durchmarsch).toBeNull();
+    expect(r.jungfrau).toBe(0);
+    expect(r.losers).toEqual([0]);
+    expect(r.loss).toBe(120);
+  });
 });
 
 describe('table rules', () => {
@@ -497,7 +514,7 @@ describe('fuzz: random legal hands', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const r = rng(seed * 7919);
       const pickOf = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)]!;
-      let s = newHand(seed, { kontra: true, ramsch: seed % 2 === 0, bock: 1 }, 0);
+      let s = newHand(seed, { ...CFG, ramsch: seed % 2 === 0 }, 0);
       while (s.phase === 'bidding') {
         const seat = toAct(s)!;
         const b = s.bidding;

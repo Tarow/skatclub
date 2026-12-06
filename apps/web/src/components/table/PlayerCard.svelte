@@ -28,17 +28,11 @@
   const here = $derived(tableStats(m.t).players.get(userId) ?? null);
   const name = $derived(m.nameOf(userId));
   const isMe = $derived(userId === m.me.id);
-  const role = $derived.by(() => {
-    const seat = m.t.players.indexOf(userId);
-    if (!m.h || seat < 0 || m.h.declarer === null) return null;
-    return m.h.declarer === seat ? msg.role_declarer() : msg.role_defender();
-  });
   const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
   const favourite = $derived.by(() => {
     const g = stats?.byGame[0]?.game;
     return g ? gameName(gameOfKey(g), settings.deck) : '–';
   });
-  const vs = $derived(isMe ? null : (stats?.versus.find((v) => v.userId === userId) ?? null));
 
   function close() {
     location.hash = back;
@@ -62,19 +56,16 @@
       <Disc {name} tone={m.toneOf(userId)} size={56} />
       <div>
         <strong>{isMe ? msg.name_you({ name }) : name}</strong>
-        <span>
-          {[stats && `@${stats.user.handle}`, role && msg.pc_role_here({ role })].filter(Boolean).join(' · ')}
-        </span>
+        {#if stats}<span>@{stats.user.handle}</span>{/if}
       </div>
     </div>
     <button class="x" aria-label={msg.close()} onclick={close}>✕</button>
   </div>
 
-  <section class="here on-table">
-    <h2 class="kicker">{msg.pc_here()}</h2>
+  <section class="here on-table" aria-label={m.t.name}>
     <dl>
       <div>
-        <dt>{msg.scoring_losses_only()}</dt>
+        <dt>{msg.aw_col_loss()}</dt>
         <dd>{here?.loss ?? 0}</dd>
       </div>
       <div>
@@ -109,15 +100,6 @@
       </div>
     </dl>
   </section>
-
-  {#if vs && vs.games}
-    <div class="vs">
-      <span>
-        <Disc name={m.me.displayName} tone="you" size={26} />{msg.pc_vs({ name, pct: pct(vs.wins, vs.games) })}
-      </span>
-      <strong>{vs.wins} : {vs.games - vs.wins}</strong>
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -218,7 +200,6 @@
     background: var(--table);
     color: var(--onTable);
   }
-  .here .kicker,
   .here dt {
     color: var(--tableMuted);
   }
@@ -250,25 +231,6 @@
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--muted);
-  }
-  .vs {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 0 4px;
-  }
-  .vs span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  .vs strong {
-    font-size: var(--fs-md);
-    font-weight: 900;
-    font-family: var(--font-display);
   }
 
   @media (max-width: 760px) {

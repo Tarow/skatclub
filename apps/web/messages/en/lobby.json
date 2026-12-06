@@ -40,12 +40,9 @@
   "new_title": "New table",
   "new_name": "Table name",
   "new_rules": "Rules",
-  "new_ramsch_hint": "when everyone passes",
-  "new_bock_hint": "a round with double values after special games",
   "new_bock_after": "Bock round after",
   "new_trigger_kontra_lost": "lost Kontra",
   "new_trigger_value100": "game value of 100 or more",
-  "new_kontra_hint": "double, before your own first card",
   "new_scoring": "Scoring",
   "new_seats": "Seats"
 }

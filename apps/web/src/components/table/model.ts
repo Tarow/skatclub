@@ -1,4 +1,13 @@
-import type { GameResult, GameType, HandView, Seat, TableView } from '@skat/engine';
+import {
+  type GameResult,
+  type GameType,
+  type HandView,
+  type RamschResult,
+  type Seat,
+  type TableView,
+  SEATS,
+} from '@skat/engine';
+import { listNames } from '../../lib/i18n.svelte';
 import type { Me } from '../../lib/api';
 import { m as msg } from '../../paraglide/messages.js';
 import { gameName } from '../../lib/deck';
@@ -34,6 +43,70 @@ export const matadorText = (matadors: number) =>
 export function contractWithMatadors(r: GameResult): string {
   const contract = contractName(r.game, r.announcements);
   return r.game.kind === 'null' ? contract : `${contract} ${matadorText(r.matadors)}`;
+}
+
+export interface CalcRow {
+  label: string;
+  op: string;
+}
+
+/** How a hand's value came about, one row per factor that actually happened: "Bockrunde | × 2 = 48". */
+export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) => string): CalcRow[] {
+  const rows: CalcRow[] = [];
+  let v: number;
+  const times = (label: string, f: number) => rows.push({ label, op: `× ${f} = ${(v *= f)}` });
+
+  if (r.kind === 'ramsch') {
+    if (r.durchmarsch !== null) {
+      v = 120;
+      rows.push({ label: 'Durchmarsch', op: '120' });
+    } else {
+      v = r.points[r.losers[0]!]!;
+      rows.push({ label: listNames(r.losers.map(nameAt)), op: String(v) });
+      if (r.jungfrau > 0)
+        for (const s of SEATS.filter((s) => r.tricks[s] === 0)) times(msg.rb_jungfrau({ name: nameAt(s) }), 2);
+    }
+    if (r.bock > 1) times(msg.table_bock_round(), r.bock);
+    // the Punkte row already says who loses how much
+    return r.durchmarsch === null && rows.length === 1 ? [] : rows;
+  }
+
+  const a = r.announcements;
+  if (r.game.kind === 'null') {
+    v = r.gameValue;
+    rows.push({ label: contractName(r.game, a), op: String(v) });
+  } else {
+    // the multiplier counted up the way players say it: "mit 2, Spiel 3, Hand 4"
+    let level = Math.abs(r.matadors) + 1;
+    const levels: string[] = [msg.act_level({ n: level })];
+    const ann = msg.rb_announced();
+    for (const [on, label] of [
+      [a.hand, 'Hand'],
+      [r.schneider || a.schneider, 'Schneider'],
+      [a.schneider, `Schneider ${ann}`],
+      [r.schwarz || a.schwarz, 'Schwarz'],
+      [a.schwarz, `Schwarz ${ann}`],
+      [a.ouvert, 'Ouvert'],
+    ] as const)
+      if (on) levels.push(`${label} ${++level}`);
+    v = r.baseValue * r.multiplier;
+    rows.push({
+      label: `${gameName(r.game, settings.deck)} · ${matadorText(r.matadors)}, ${levels.join(', ')}`,
+      op: `${r.baseValue} × ${r.multiplier} = ${v}`,
+    });
+    if (r.overbid) {
+      v = r.gameValue;
+      rows.push({
+        label: msg.rb_overbid_row({ bid: r.bid }),
+        op: `${r.baseValue} × ${r.gameValue / r.baseValue} = ${v}`,
+      });
+    }
+  }
+  if (r.kontra !== null) times('Kontra', 2);
+  if (r.re) times('Re', 2);
+  if (r.bock > 1) times(msg.table_bock_round(), r.bock);
+  if (!r.won) times(msg.rb_lost(), 2);
+  return rows;
 }
 
 /** Read-only helpers derived from the server's table view; no game logic lives here. */

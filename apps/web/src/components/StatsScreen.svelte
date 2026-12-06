@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Stats } from '@skat/api';
-  import { type GameKey, type Suit, SUITS, gameOfKey } from '@skat/engine';
+  import { gameOfKey } from '@skat/engine';
   import { api, describeError, type Me } from '../lib/api';
   import { gameName } from '../lib/deck';
   import { dateFmt, numFmt, rich } from '../lib/i18n.svelte';
@@ -10,7 +10,6 @@
   import { m } from '../paraglide/messages.js';
   import Disc from './Disc.svelte';
   import PageHead from './PageHead.svelte';
-  import SuitIcon from './SuitIcon.svelte';
 
   let { userId, me }: { userId: number; me: Me } = $props();
 
@@ -25,7 +24,6 @@
       .catch((e) => (error = e));
   });
 
-  const isSuit = (g: GameKey): g is Suit => SUITS.includes(g as Suit);
   const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
   const own = $derived(data ? data.user.id === me.id : false);
   const maxLoss = $derived(Math.max(1, ...(data?.perTable.map((p) => lossPoints(p.delta)) ?? [])));
@@ -34,12 +32,6 @@
       ? m.time_today()
       : dateFmt({ day: '2-digit', month: '2-digit' }).format(ts);
 </script>
-
-{#snippet suit(game: GameKey)}
-  {#if isSuit(game)}<span class="glyph">
-      <SuitIcon suit={game} deck={settings.deckId} size="1em" cut="var(--surface)" />
-    </span>{/if}
-{/snippet}
 
 <section class="stats">
   <PageHead title={own || !data ? m.st_mine() : data.user.username} />
@@ -58,7 +50,7 @@
     {@const s = data.summary}
     <div class="grid">
       <div class="col">
-        <section class="panel card">
+        <section class="panel card overall">
           <h2 class="kicker">{m.st_overall()}</h2>
           <dl class="kpis">
             <div>
@@ -80,28 +72,6 @@
           </dl>
         </section>
 
-        <section class="panel card favourites">
-          <div class="head">
-            <h2>{m.st_favorites()}</h2>
-            <span>{m.st_share_won()}</span>
-          </div>
-          {#if data.byGame.length}
-            <ul class="bars">
-              {#each data.byGame as g (g.game)}
-                <li>
-                  <span class="name">{@render suit(g.game)}{gameName(gameOfKey(g.game), settings.deck)}</span>
-                  <span class="track">
-                    <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"></span>
-                  </span>
-                  <span class="num">{pct(g.wins, g.games)}</span>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="muted">{m.st_no_decl()}</p>
-          {/if}
-        </section>
-
         <section class="panel card last10">
           <div class="head">
             <h2>{m.st_last10()}</h2>
@@ -121,13 +91,35 @@
             <p class="muted">{m.st_no_own()}</p>
           {/if}
         </section>
+
+        <section class="panel card favourites">
+          <div class="head">
+            <h2>{m.st_favorites()}</h2>
+            <span>{m.st_share_won()}</span>
+          </div>
+          {#if data.byGame.length}
+            <ul class="bars">
+              {#each data.byGame as g (g.game)}
+                <li>
+                  <span class="name">{gameName(gameOfKey(g.game), settings.deck)}</span>
+                  <span class="track">
+                    <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"></span>
+                  </span>
+                  <span class="num">{pct(g.wins, g.games)}</span>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="muted">{m.st_no_decl()}</p>
+          {/if}
+        </section>
       </div>
 
       <div class="wide">
         {#if data.perTable.length}
           <section class="panel card chart-card">
             <div class="head">
-              <h2>{own ? m.st_per_table_own() : m.st_per_table()}</h2>
+              <h2>{m.st_per_table()}</h2>
               <span>{m.st_per_table_hint({ n: data.perTable.length })}</span>
             </div>
             <ol class="chart" style="--n:{data.perTable.length}">
@@ -147,20 +139,20 @@
 
         <div class="pair">
           {#if data.versus.length}
-            <section class="panel card">
-              <h2>{m.st_versus()}</h2>
+            <section class="panel card versus-card">
+              <h2>{m.st_def_won()}</h2>
               <ul class="versus">
                 {#each data.versus as v (v.userId)}
                   <li>
                     <Disc name={v.name} tone={userTone(me.id, v.userId)} size={36} />
-                    <span>{m.pc_vs({ name: v.name, pct: pct(v.wins, v.games) })}</span>
-                    <strong>{v.wins} : {v.games - v.wins}</strong>
+                    <span>{v.name}</span>
+                    <strong>{pct(v.wins, v.games)}</strong>
                   </li>
                 {/each}
               </ul>
             </section>
           {/if}
-          <section class="panel card">
+          <section class="panel card more">
             <h2>{m.st_more()}</h2>
             <dl class="facts">
               <div>
@@ -298,9 +290,6 @@
     gap: 3px;
     font-size: 0.875rem;
     font-weight: 700;
-  }
-  .glyph {
-    display: inline-flex;
   }
   .track {
     height: 14px;
@@ -451,15 +440,35 @@
       grid-template-columns: 1fr;
       gap: 12px;
     }
+    /* one column in the desktop reading order */
     .col,
-    .wide {
-      gap: 12px;
+    .wide,
+    .pair {
+      display: contents;
+    }
+    .overall {
+      order: 1;
+    }
+    .last10 {
+      order: 2;
+    }
+    .chart-card {
+      order: 3;
+    }
+    .favourites {
+      order: 4;
+    }
+    .versus-card {
+      order: 5;
+    }
+    .more {
+      order: 6;
     }
     .kpis dd {
       font-size: 1.75rem;
     }
     .chart {
-      gap: 8px;
+      gap: 6px;
       height: 160px;
     }
     .chart .d {

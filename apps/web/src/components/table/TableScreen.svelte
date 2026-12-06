@@ -115,9 +115,7 @@
   );
   const meLine = $derived.by(() => {
     if (!m || !h || m.you === null) return '';
-    if (h.phase === 'playing' || h.phase === 'done') return m.myTurn ? msg.act_your_turn() : msg.seat_you();
-    const role = m.roleOf(m.you);
-    return m.myTurn ? msg.table_me_turn({ role }) : msg.table_me_role({ role });
+    return m.myTurn ? msg.act_your_turn() : msg.seat_you();
   });
   let menuOpen = $state(false);
 </script>
@@ -225,13 +223,13 @@
       <aside class="side" class:merge={h.phase === 'playing' && !!m.contractLine && !!h.game}>
         {#if m.contractLine && h.game}
           <div class="panel game-card">
-            <span class="kicker">{msg.table_the_game()}</span>
             <strong>{m.contractLine}</strong>
-            <div class="chips">
-              <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
-              {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
-              {#if m.kontraText}<span class="chip seat2">{m.kontraText}</span>{/if}
-            </div>
+            {#if t.currentBock || m.kontraText}
+              <div class="chips">
+                {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
+                {#if m.kontraText}<span class="chip seat2">{m.kontraText}</span>{/if}
+              </div>
+            {/if}
           </div>
         {/if}
         <div class="sheet">
@@ -738,12 +736,6 @@
       flex-direction: column;
       gap: 8px;
       padding: 18px 20px;
-    }
-    .kicker {
-      font-size: var(--fs-xs);
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--muted);
     }
     .game-card strong {
       font-size: var(--fs-2xl);

@@ -18,8 +18,6 @@
   "st_none_link": "table",
   "st_mine": "My statistics",
   "st_overall": "Overall",
-  "st_per_table_own": "Your loss points per table",
-  "st_per_table": "Loss points per table",
-  "st_per_table_hint": "last {n} tables · less is better",
-  "st_versus": "You against …"
+  "st_per_table": "Points per table",
+  "st_per_table_hint": "last {n} tables"
 }

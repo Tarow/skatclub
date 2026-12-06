@@ -191,15 +191,15 @@
             {@render field('oidcClientId', m.aa_client_id(), true)}
             {@render field('oidcIssuerUrl', m.aa_issuer(), true)}
             {@render field('oidcClientSecret', m.aa_secret(), true, 'password')}
-          </div>
-          <div class="field small">
-            <span class="field-label" id="redir">{m.aa_redirect()}</span>
-            <span class="ro copy mono" aria-labelledby="redir">
-              <span>{a.redirectUri}</span>
-              <button type="button" onclick={() => copyText(a!.redirectUri, m.aa_redirect_copied())}>
-                {m.aa_copy()}
-              </button>
-            </span>
+            <div class="field small wide">
+              <span class="field-label" id="redir">{m.aa_redirect()}</span>
+              <span class="ro copy mono" aria-labelledby="redir">
+                <span>{a.redirectUri}</span>
+                <button type="button" onclick={() => copyText(a!.redirectUri, m.aa_redirect_copied())}>
+                  {m.aa_copy()}
+                </button>
+              </span>
+            </div>
           </div>
           {@render sw('oidcAutoCreate', m.aa_autocreate())}
           {#if a.oidcAdminClaim}
@@ -312,8 +312,14 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+  .grid .field {
+    min-width: 0;
+  }
+  .grid .wide {
+    grid-column: 1 / -1;
   }
   .field.small :global(.field-label) {
     font-size: var(--fs-xs);
@@ -342,6 +348,8 @@
     white-space: nowrap;
   }
   .ro > span:first-child {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }

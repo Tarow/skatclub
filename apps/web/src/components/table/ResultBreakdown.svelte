@@ -1,12 +1,10 @@
 <script lang="ts">
   import type { HandResult, Seat } from '@skat/engine';
-  import { gameName } from '../../lib/deck';
-  import { settings } from '../../lib/settings.svelte';
   import { lossEntry } from '../../lib/scoring';
   import { TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { m as msg } from '../../paraglide/messages.js';
 
-  import { matadorText, type TableModel } from './model';
+  import { calcRows, type TableModel } from './model';
 
   let {
     m,
@@ -14,17 +12,15 @@
     players,
     deltas,
     measure = true,
-    skatPoints,
   }: {
     m: TableModel;
     r: HandResult;
     players: number[];
     // what went onto the score sheet for this hand
     deltas: Record<number, number>;
-    /** the points block above the rows; the Spielbericht shows it in its hero instead */
+    /** Abrechnung: the points block above the rows, and no Punkte row since the standings below show it.
+     * The Spielbericht shows the points in its summary card instead. */
     measure?: boolean;
-    /** Ramsch: Augen in the Skat, which go to the last trick */
-    skatPoints?: number;
   } = $props();
 
   const seatName = (s: number) => m.nameOf(players[s]);
@@ -37,28 +33,37 @@
       return [{ id: players[r.declarer]!, entry: '0', tone: false }];
     return rows;
   });
-  const yn = (b: boolean) => (b ? msg.rb_yes() : msg.rb_no());
-  const jungfrauen = $derived(
-    r.kind === 'ramsch' && r.durchmarsch === null ? ([0, 1, 2] as Seat[]).filter((s) => r.tricks[s] === 0) : [],
-  );
+  const calc = $derived(r.kind === 'passed' ? [] : calcRows(r, seatName));
 </script>
 
-{#snippet list()}
-  <div class="listed">
-    <dt>{msg.rb_listed()}</dt>
-    <dd>
-      {#each listed as l (l.id)}
-        {@const tone = m.toneOf(l.id)}
-        <span
-          class="chip"
-          style:background={l.tone ? TONE_VAR[tone] : 'var(--surface)'}
-          style:color={l.tone ? TONE_TEXT[tone] : 'var(--ink)'}>
-          {m.nameOf(l.id)}
-          {l.entry}
-        </span>
-      {:else}<span class="none">{msg.rb_nothing()}</span>{/each}
-    </dd>
-  </div>
+{#snippet lines()}
+  {#if calc.length || !measure}
+    <dl class="panel lines" class:flush={!measure}>
+      {#each calc as c, i (i)}
+        <div>
+          <dt>{c.label}</dt>
+          <dd>{c.op}</dd>
+        </div>
+      {/each}
+      {#if !measure}
+        <div class="listed">
+          <dt>{msg.rb_listed()}</dt>
+          <dd>
+            {#each listed as l (l.id)}
+              {@const tone = m.toneOf(l.id)}
+              <span
+                class="chip"
+                style:background={l.tone ? TONE_VAR[tone] : 'var(--surface)'}
+                style:color={l.tone ? TONE_TEXT[tone] : 'var(--ink)'}>
+                {m.nameOf(l.id)}
+                {l.entry}
+              </span>
+            {:else}<span class="none">{msg.rb_nothing()}</span>{/each}
+          </dd>
+        </div>
+      {/if}
+    </dl>
+  {/if}
 {/snippet}
 
 {#if r.kind === 'game'}
@@ -90,82 +95,19 @@
       {/if}
     </div>{/if}
 
-  <dl class="panel lines" class:flush={!measure}>
-    <div>
-      <dt>
-        {gameName(r.game, settings.deck)}
-        {#if isNull}{r.announcements.hand ? 'Hand' : ''} {r.announcements.ouvert ? 'Ouvert' : ''}
-        {:else}{r.baseValue} × {r.multiplier} ({matadorText(r.matadors)}, {msg.rb_game()}{r.announcements.hand
-            ? ', Hand'
-            : ''}{r.schneider ? ', Schneider' : ''}{r.schwarz ? ', Schwarz' : ''}{r.announcements.schneider
-            ? `, ${msg.rb_announced()}`
-            : ''}){/if}{r.bock > 1 ? ` · Bock × ${r.bock}` : ''}
-      </dt>
-      <dd>{r.gameValue * r.bock}</dd>
-    </div>
-    {#if isNull}
-      <div>
-        <dt>{msg.rb_bid({ bid: r.bid })}</dt>
-        <dd>{r.overbid ? msg.rb_overbid() : msg.rb_covered()}</dd>
-      </div>
-      <div>
-        <dt>{r.won ? msg.rb_won() : msg.rb_lost()}</dt>
-        <dd>{r.won ? msg.rb_no_trick() : msg.gr_trick_no({ n: r.tricksPlayed })}</dd>
-      </div>
-    {:else}
-      <div>
-        <dt>{msg.rb_bid_overbid({ bid: r.bid })}</dt>
-        <dd>{yn(r.overbid)}</dd>
-      </div>
-      <div>
-        <dt>Schneider · Schwarz</dt>
-        <dd>{yn(r.schneider)} · {yn(r.schwarz)}</dd>
-      </div>
-    {/if}
-    {#if r.kontra !== null}<div>
-        <dt>{r.re ? msg.rb_kontra_re() : 'Kontra'}</dt>
-        <dd>× {r.re ? 4 : 2}</dd>
-      </div>{/if}
-    {@render list()}
-  </dl>
+  {@render lines()}
 {:else if r.kind === 'ramsch'}
-  {@const most = Math.max(...r.points)}
-  <dl class="panel lines" class:flush={!measure}>
-    {#if measure}
+  {#if measure}
+    <dl class="panel lines">
       {#each r.points as p, i (i)}
         <div class:lost={r.losers.includes(i as Seat)}>
           <dt>{r.losers.includes(i as Seat) ? msg.rb_loses({ name: seatName(i) }) : seatName(i)}</dt>
           <dd>{msg.rb_ramsch_line({ points: p, n: r.tricks[i] ?? 0 })}</dd>
         </div>
       {/each}
-    {:else if r.durchmarsch === null}
-      <div>
-        <dt>{msg.rb_most_points({ name: r.losers.map(seatName).join(' & ') })}</dt>
-        <dd>{most}</dd>
-      </div>
-    {/if}
-    <div>
-      <dt>{msg.rb_skat_last()}</dt>
-      <dd>{seatName(r.skatTo)}{skatPoints === undefined ? '' : ` +${skatPoints}`}</dd>
-    </div>
-    <div>
-      <dt>Jungfrau</dt>
-      <dd>
-        {jungfrauen.length ? jungfrauen.map(seatName).join(', ') : msg.rb_nobody()}{r.jungfrau && r.durchmarsch === null
-          ? ` × ${2 ** r.jungfrau} = ${most * 2 ** r.jungfrau}`
-          : ''}
-      </dd>
-    </div>
-    <div>
-      <dt>Durchmarsch</dt>
-      <dd>{yn(r.durchmarsch !== null)}</dd>
-    </div>
-    {#if r.bock > 1}<div>
-        <dt>{msg.table_bock_round()}</dt>
-        <dd>× {r.bock}</dd>
-      </div>{/if}
-    {@render list()}
-  </dl>
+    </dl>
+  {/if}
+  {@render lines()}
 {/if}
 
 <style>
@@ -283,11 +225,15 @@
   }
   .lines .listed {
     align-items: center;
-    padding-top: 12px;
+    padding: 12px 0 10px;
+    border-top: var(--bw) solid var(--line);
+  }
+  .lines .listed:first-child {
+    border-top: 0;
   }
   .listed dt {
     white-space: nowrap;
-    font-size: var(--fs-lg);
+    font-size: 1.0625rem;
     font-weight: 900;
     font-family: var(--font-display);
   }
@@ -299,7 +245,7 @@
   }
   .listed .chip {
     border: var(--bw-thin) solid var(--line);
-    font-size: var(--fs-md);
+    font-size: 1rem;
     font-weight: 900;
     font-family: var(--font-display);
   }

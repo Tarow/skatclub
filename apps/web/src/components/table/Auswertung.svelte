@@ -6,8 +6,8 @@
   import { m as msg } from '../../paraglide/messages.js';
   import Disc from '../Disc.svelte';
   import ProfileMenu from '../ProfileMenu.svelte';
-  import SuitIcon from '../SuitIcon.svelte';
   import { contractWithMatadors, type TableModel } from './model';
+  import RulesList from './RulesList.svelte';
   import { tableStats } from './tableStats';
 
   let { m }: { m: TableModel } = $props();
@@ -39,8 +39,7 @@
     <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
   </header>
 
-  <section class="summary on-table" aria-labelledby="aw-sum">
-    <h2 id="aw-sum" class="kicker">{msg.aw_at_table()}</h2>
+  <section class="summary on-table" aria-label={msg.aw_title()}>
     <dl>
       <div>
         <dt>{msg.aw_games()}</dt>
@@ -75,11 +74,7 @@
       <div class="table" role="table" aria-labelledby="aw-players">
         <div class="tr th" role="row">
           <span role="columnheader">{msg.aw_col_player()}</span>
-          <span role="columnheader" class="r">
-            <span class="desk-only">{msg.scoring_losses_only()}</span><span class="phone-only">
-              {msg.aw_col_loss()}
-            </span>
-          </span>
+          <span role="columnheader" class="r">{msg.aw_col_loss()}</span>
           <span role="columnheader" class="r">{msg.aw_col_solo()}</span>
         </div>
         {#each players as p (p.id)}
@@ -95,25 +90,21 @@
       </div>
     </section>
 
-    <section class="panel card" aria-labelledby="aw-games">
-      <h2 id="aw-games" class="kicker">{msg.aw_games_kinds()}</h2>
-      <dl class="bars">
-        {#each games as g (g.key)}
-          <div>
-            <dt>
-              {#if g.game.kind === 'suit'}<SuitIcon
-                  suit={g.game.trump}
-                  deck={settings.deckId}
-                  size="0.95em"
-                  cut="var(--surface)" />{/if}
-              {gameName(g.game, settings.deck)}
-            </dt>
-            <span class="track" aria-hidden="true"><span style="width:{(g.count / maxGames) * 100}%"></span></span>
-            <dd>{g.count}</dd>
-          </div>
-        {/each}
-      </dl>
-    </section>
+    <div class="side">
+      <section class="panel card" aria-labelledby="aw-games">
+        <h2 id="aw-games" class="kicker">{msg.aw_games_kinds()}</h2>
+        <dl class="bars">
+          {#each games as g (g.key)}
+            <div>
+              <dt>{gameName(g.game, settings.deck)}</dt>
+              <span class="track" aria-hidden="true"><span style="width:{(g.count / maxGames) * 100}%"></span></span>
+              <dd>{g.count}</dd>
+            </div>
+          {/each}
+        </dl>
+      </section>
+      <RulesList settings={t.settings} />
+    </div>
   </div>
 </div>
 
@@ -197,9 +188,6 @@
     background: var(--table);
     color: var(--onTable);
   }
-  .summary .kicker {
-    color: var(--tableMuted);
-  }
   .summary dl {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr 2fr;
@@ -228,7 +216,12 @@
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     gap: 20px;
-    align-items: stretch;
+    align-items: start;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
   .card {
     display: flex;
@@ -297,9 +290,6 @@
     display: contents;
   }
   .bars dt {
-    display: flex;
-    align-items: center;
-    gap: 4px;
     font-size: 0.875rem;
     font-weight: 700;
   }
@@ -387,7 +377,8 @@
       font-weight: 800;
       text-align: right;
     }
-    .cards {
+    .cards,
+    .side {
       grid-template-columns: 1fr;
       gap: 12px;
     }

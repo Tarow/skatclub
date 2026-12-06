@@ -18,30 +18,33 @@
     if (h.kontra === seat) return msg.seat_says_kontra();
     return h.re && h.declarer === seat ? msg.seat_says_re() : null;
   });
-  const role = $derived(m.roleOf(seat));
   const passed = $derived(m.passed(seat));
   const offline = $derived(m.offline(seat));
   const playing = $derived(h.phase === 'playing' || h.phase === 'done');
-  const line = $derived.by(() => {
+  const role = $derived(m.roleOf(seat));
+  // the role stays in the label for screen readers; on screen only offline and passing show
+  const srLine = $derived.by(() => {
     if (offline) return msg.seat_offline();
+    if (passed) return msg.seat_passed({ position: position(seat) });
     if (playing) return role;
-    if (turn) return msg.seat_to_act({ role });
-    return msg.seat_waiting({ role });
+    return turn ? msg.seat_to_act({ role }) : msg.seat_waiting({ role });
   });
+  const line = $derived(offline ? msg.seat_offline() : passed ? msg.bid_passes() : '');
 </script>
 
-<div class="seat" role="group" aria-label={turn ? msg.seat_label_turn({ name, line }) : msg.seat_label({ name, line })}>
+<div
+  class="seat"
+  role="group"
+  aria-label={turn ? msg.seat_label_turn({ name, line: srLine }) : msg.seat_label({ name, line: srLine })}>
   <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} {offline} />
   <span class="name">{name}</span>
   {#if kontra}
     <span class="chip seat2 kontra">{kontra}</span>
   {:else if say && !passed}
     {#key say}<span class="say">{say}</span>{/key}
-  {:else if offline || !playing}
-    <!-- the role line is desktop-only; the phone seat shows the name alone -->
-    <span class="line" class:keep={offline}>
-      {passed ? msg.seat_passed({ position: position(seat) }) : line}
-    </span>
+  {:else if line}
+    <!-- desktop-only, except offline; the phone seat shows the name alone -->
+    <span class="line" class:keep={offline}>{line}</span>
   {/if}
   {#if open}
     <div class="open" aria-label={msg.seat_open_cards({ name })}>

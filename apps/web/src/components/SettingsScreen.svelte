@@ -518,9 +518,6 @@
     .all {
       align-self: stretch;
     }
-    .group h2 {
-      display: none;
-    }
     .list {
       margin-top: 4px;
       padding: 4px 16px;

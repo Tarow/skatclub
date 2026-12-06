@@ -69,11 +69,23 @@
     <fieldset class="panel rules">
       <legend class="sr-only">{m.new_rules()}</legend>
       <label class="opt">
-        <span><strong>Ramsch</strong><small>{m.new_ramsch_hint()}</small></span>
+        <strong>Ramsch</strong>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.ramsch} />
       </label>
+      {#if settings.ramsch}
+        <div class="sub" role="group" aria-label="Ramsch">
+          <label class="opt">
+            <strong>Jungfrau</strong>
+            <input class="switch" type="checkbox" role="switch" bind:checked={settings.jungfrau} />
+          </label>
+          <label class="opt">
+            <strong>Durchmarsch</strong>
+            <input class="switch" type="checkbox" role="switch" bind:checked={settings.durchmarsch} />
+          </label>
+        </div>
+      {/if}
       <label class="opt">
-        <span><strong>{m.rule_bock_rounds()}</strong><small>{m.new_bock_hint()}</small></span>
+        <strong>{m.rule_bock_rounds()}</strong>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.bock} />
       </label>
       {#if settings.bock}
@@ -90,7 +102,7 @@
         </div>
       {/if}
       <label class="opt">
-        <span><strong>Kontra & Re</strong><small>{m.new_kontra_hint()}</small></span>
+        <strong>Kontra & Re</strong>
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.kontra} />
       </label>
     </fieldset>
@@ -174,21 +186,25 @@
     cursor: pointer;
   }
   .opt + .opt,
+  .sub + .opt,
   .triggers + .opt {
     border-top: var(--bw-hair) solid var(--divider);
-  }
-  .opt span {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
   .opt strong {
     font-size: 1rem;
     font-weight: 800;
   }
-  .opt small {
-    font-size: var(--fs-xs);
-    color: var(--muted);
+  /* the Ramsch options hang off the Ramsch switch */
+  .sub {
+    margin: -2px 0 10px 6px;
+    padding-left: 16px;
+    border-left: var(--bw) solid var(--line);
+  }
+  .sub .opt {
+    padding: 8px 0;
+  }
+  .sub .opt strong {
+    font-size: 0.9375rem;
   }
   .triggers {
     display: flex;

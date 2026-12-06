@@ -54,5 +54,7 @@
   "deck_title": "Karten",
   "deck_index": "Index: {list}.",
   "nav_back": "‹ Zurück",
-  "menu_label": "Dein Menü"
+  "menu_label": "Dein Menü",
+  "rule_on": "an",
+  "rule_off": "aus"
 }

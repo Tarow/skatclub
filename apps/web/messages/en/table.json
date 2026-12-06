@@ -48,9 +48,6 @@
   "table_you_play": "You're playing!",
   "table_won_bidding": "Won the bidding at {bid}",
   "table_stage_label": "Game table",
-  "table_me_turn": "Your turn · {role}",
-  "table_me_role": "You · {role}",
-  "table_the_game": "THE GAME",
   "table_bock_round": "Bock round",
   "table_last_trick": "Last trick",
   "table_last_trick_of": "Trick {n} · {name}",
@@ -82,7 +79,6 @@
   "act_watching_next": "You're watching and will play in one of the next rounds.",
   "act_watching_break": "You're watching and taking a break.",
   "act_kontra_said": "{name} says Kontra · ×2",
-  "act_re_note": "With Re ×4",
   "act_re_skip": "Continue without Re",
   "act_bidder_says": "{name} bids {value}",
   "act_pass": "Pass",
@@ -149,9 +145,7 @@
   "res_after_game": "after game {n}",
   "res_next_game": "Next game",
   "res_group_starts": "The group starts the next game.",
-  "rb_yes": "yes",
-  "rb_no": "no",
-  "rb_listed": "Onto the score sheet",
+  "rb_listed": "Points",
   "rb_nothing": "nothing",
   "rb_points_of": "{name}'s card points",
   "rb_game_value": "Game value",
@@ -162,10 +156,7 @@
   "rb_null_none": "no",
   "rb_null_one": "one",
   "rb_null_allowed": "trick allowed",
-  "rb_game": "game",
   "rb_announced": "announced",
-  "rb_bid_overbid": "Bid {bid} · overbid",
-  "rb_kontra_re": "Kontra and Re",
   "rb_loses": "{name} loses",
   "rb_ramsch_line": [
     {
@@ -179,7 +170,6 @@
   ],
   "gr_back": "‹ Score sheet",
   "gr_prev": "Previous game",
-  "gr_durchmarsch": "{name} wins (Durchmarsch)",
   "gr_all_tricks": "All tricks",
   "gr_trick_split": "{name} {a} · defenders {b}",
   "gr_trick_no": "Trick {n}",
@@ -193,21 +183,9 @@
       }
     }
   ],
-  "gr_ramsch_sub": "Ramsch · most card points lose",
-  "gr_all_passed": "all passed",
-  "gr_points_measure": "card points · 61 to win",
-  "gr_null_measure": "tricks · none allowed",
+  "gr_points_measure": "Points",
+  "gr_null_measure": "Tricks",
   "gr_null_bar_label": "{name}: {a} tricks, defenders: {b} tricks",
-  "gr_ramsch_tricks": [
-    {
-      "declarations": ["input name", "input n", "local p = n: plural"],
-      "selectors": ["p"],
-      "match": {
-        "p=one": "{name} · {n} trick",
-        "p=*": "{name} · {n} tricks"
-      }
-    }
-  ],
   "gr_ramsch_row_label": [
     {
       "declarations": ["input name", "input points", "input n", "local p = n: plural"],
@@ -223,36 +201,15 @@
   "gr_trick_aria_points": "Trick {n}, {name} takes {points} card points",
   "gr_open_played": "Played open",
   "gr_skat_points": "In the skat · {points} card points",
-  "gr_skat_to": "to {name}",
-  "gr_last_trick": "last trick",
-  "rb_bid": "Bid {bid}",
-  "rb_covered": "covered",
-  "rb_overbid": "overbid",
-  "rb_won": "Won",
   "rb_lost": "Lost",
-  "rb_no_trick": "no trick",
-  "rb_most_points": "{name} · most card points",
-  "rb_skat_last": "Skat to the last trick",
-  "rb_nobody": "nobody",
   "li_filter_all": "All",
   "li_filter_lost": "Lost",
   "li_filter_bock": "Bock",
   "li_filter_mine": "My games",
   "li_all_passed_meta": "everyone passed",
-  "li_ramsch_meta": [
-    {
-      "declarations": ["input count", "input names", "input points", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{names} loses with {points} card points",
-        "countPlural=*": "{names} lose with {points} card points"
-      }
-    }
-  ],
   "li_lost": "lost",
   "li_won": "won",
   "li_overbid": "overbid",
-  "li_versus": "vs {names}",
   "li_role_deals": "deals",
   "li_role_plays": "plays",
   "li_role_watching": "watching",
@@ -298,27 +255,21 @@
   "li_archived_manual": "Closed on {date} · read-only",
   "li_archived_auto": "Archived automatically on {date} · read-only",
   "aw_title": "Analysis",
-  "aw_at_table": "At this table",
   "aw_games": "Games",
   "aw_top": "Highest game",
   "aw_top_desk": "Highest game · {name}, {contract}",
-  "aw_players": "Players at this table",
+  "aw_players": "Players",
   "aw_col_player": "Player",
-  "aw_col_loss": "Loss",
+  "aw_col_loss": "Points",
   "aw_col_solo": "Solo games",
   "aw_of": "{a} of {b}",
-  "aw_games_kinds": "Games at this table",
+  "aw_games_kinds": "Game types",
   "pc_label": "Player card {name}",
-  "pc_role_here": "{role} at this table",
-  "pc_here": "Here at the table",
   "pc_solo_won": "Solo games won",
   "pc_best": "best game",
-  "pc_all": "Overall · all tables",
+  "pc_all": "Overall",
   "pc_favourite": "Favourite game",
   "pc_avg_bid": "Ø bid",
-  "pc_vs": "When {name} plays, you win {pct}",
-  "li_summary_more": "{ramsch} Ramsch",
-  "li_summary_top": "highest game {name} {value}",
   "li_auswertung": "Analysis ›",
   "li_bock_rounds": [
     {
@@ -338,5 +289,7 @@
   "card_playable": "{card}, playable",
   "card_not_playable": "{card}, not playable",
   "live_kontra": "{name} says Kontra",
-  "live_trick": "Trick to {name}"
+  "live_trick": "Trick to {name}",
+  "rb_jungfrau": "Jungfrau {name}",
+  "rb_overbid_row": "Overbid · bid {bid}"
 }

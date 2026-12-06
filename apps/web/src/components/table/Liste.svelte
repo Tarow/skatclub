@@ -22,15 +22,6 @@
     return t.archived.reason === 'manual' ? msg.li_archived_manual({ date }) : msg.li_archived_auto({ date });
   });
   const ts = $derived(tableStats(t));
-  const summaryMore = $derived(
-    [
-      '',
-      msg.li_summary_more({ ramsch: ts.ramsch }),
-      ts.top && msg.li_summary_top({ name: m.nameOf(ts.top.declarerId), value: ts.top.result.finalValue }),
-    ]
-      .filter((x) => x !== null)
-      .join(' · '),
-  );
   type Filter = 'all' | 'lost' | 'bock' | 'mine';
   let filter = $state<Filter>('all');
   const FILTERS: { id: Filter; label: () => string }[] = [
@@ -68,7 +59,6 @@
 
   function describe(row: ScoreRow) {
     const r = row.result;
-    const others = (ex: number | null) => row.players.filter((p) => p !== ex).map((p) => m.nameOf(p));
     if (r.kind === 'passed')
       return {
         who: null,
@@ -84,11 +74,10 @@
       return {
         who: null,
         title: 'Ramsch',
-        meta: msg.li_ramsch_meta({
-          names: listNames(losers),
-          count: losers.length,
-          points: r.points[r.losers[0]!] ?? 0,
-        }),
+        meta:
+          r.durchmarsch !== null
+            ? msg.res_player_wins({ name: m.nameOf(row.players[r.durchmarsch]) })
+            : msg.gr_ramsch_loses({ names: listNames(losers), count: losers.length }),
         ann: r.durchmarsch !== null ? 'Durchmarsch' : '–',
         value: r.loss,
         res: msg.li_lost(),
@@ -102,7 +91,7 @@
     return {
       who: d,
       title: `${m.nameOf(d)} · ${contractWithMatadors(r)}`,
-      meta: `${msg.li_versus({ names: listNames(others(d)) })}${ann ? ` · ${ann}` : ''}`,
+      meta: ann,
       ann: ann || '–',
       value: r.finalValue,
       res: r.won ? msg.li_won() : msg.li_lost(),
@@ -177,12 +166,7 @@
     </ul>
 
     <a class="aw" href="#/table/{t.id}/auswertung">
-      <span class="k desk-only">{msg.aw_at_table()}</span>
-      <span class="line">
-        {msg.table_games_count({ n: ts.games })} · {msg.li_bock_rounds({ n: ts.bockRounds })}<span class="desk-only">
-          {summaryMore}
-        </span>
-      </span>
+      <span class="line">{msg.table_games_count({ n: ts.games })} · {msg.li_bock_rounds({ n: ts.bockRounds })}</span>
       <span class="go">{msg.li_auswertung()}</span>
     </a>
 
@@ -202,7 +186,11 @@
           <a href="#/table/{t.id}/liste/{row.handNo}" class:sel={shown?.handNo === row.handNo} class="row">
             <span class="n">{row.handNo}</span>
             {@render ini(d.who, 40)}
-            <span class="txt"><strong>{d.title}</strong><small>{d.meta}{row.bock ? ' · Bock' : ''}</small></span>
+            <span class="txt">
+              <strong>{d.title}</strong>{#if d.meta || row.bock}<small>
+                  {[row.bock && 'Bock', d.meta].filter(Boolean).join(' · ')}
+                </small>{/if}
+            </span>
             <span class="val"><strong>{d.value}</strong><small class:lost={d.lost}>{d.res}</small></span>
           </a>
         </li>
@@ -626,7 +614,7 @@
     color: var(--ink);
   }
   tbody tr.sel .res.lost {
-    color: var(--onAccent);
+    color: var(--alert);
   }
 
   .people {
@@ -685,13 +673,6 @@
       border-radius: calc(18px * var(--radius-scale));
       background: var(--table);
       color: var(--onTable);
-    }
-    .aw .k {
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--tableMuted);
     }
     .aw .line {
       font-size: 0.875rem;

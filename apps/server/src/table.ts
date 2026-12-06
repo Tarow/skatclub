@@ -293,7 +293,13 @@ export class Table {
     this.dealerId = active[dealerIdx]!.userId;
     const bock = this.settings.bock && this.bockRemaining > 0 ? 2 : 1;
     this.current = {
-      state: newHand(randomInt(2 ** 31), { kontra: this.settings.kontra, ramsch: this.settings.ramsch, bock }),
+      state: newHand(randomInt(2 ** 31), {
+        kontra: this.settings.kontra,
+        ramsch: this.settings.ramsch,
+        jungfrau: this.settings.jungfrau !== false,
+        durchmarsch: this.settings.durchmarsch !== false,
+        bock,
+      }),
       players: players.map((i) => active[i]!.userId),
       sittingOut: sittingOut.map((i) => active[i]!.userId),
       dealerId: this.dealerId,

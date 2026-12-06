@@ -48,6 +48,8 @@ export const credentials = z.object({
 
 const tableSettings: z.ZodType<TableSettings> = z.object({
   ramsch: z.boolean(),
+  jungfrau: z.boolean().optional(),
+  durchmarsch: z.boolean().optional(),
   kontra: z.boolean(),
   bock: z.boolean(),
   bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),

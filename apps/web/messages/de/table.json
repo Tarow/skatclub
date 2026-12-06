@@ -48,9 +48,6 @@
   "table_you_play": "Du spielst!",
   "table_won_bidding": "Reizen gewonnen bei {bid}",
   "table_stage_label": "Spieltisch",
-  "table_me_turn": "Du bist dran · {role}",
-  "table_me_role": "Du · {role}",
-  "table_the_game": "DAS SPIEL",
   "table_bock_round": "Bockrunde",
   "table_last_trick": "Letzter Stich",
   "table_last_trick_of": "Stich {n} · {name}",
@@ -82,7 +79,6 @@
   "act_watching_next": "Du schaust zu und spielst in einer der nächsten Runden mit.",
   "act_watching_break": "Du schaust zu und machst gerade Pause.",
   "act_kontra_said": "{name} sagt Kontra · ×2",
-  "act_re_note": "Mit Re ×4",
   "act_re_skip": "Ohne Re weiter",
   "act_bidder_says": "{name} sagt {value}",
   "act_pass": "Passe",
@@ -149,9 +145,7 @@
   "res_after_game": "nach Spiel {n}",
   "res_next_game": "Nächstes Spiel",
   "res_group_starts": "Die Runde startet das nächste Spiel.",
-  "rb_yes": "ja",
-  "rb_no": "nein",
-  "rb_listed": "Auf die Liste",
+  "rb_listed": "Punkte",
   "rb_nothing": "nichts",
   "rb_points_of": "Augen {name}",
   "rb_game_value": "Spielwert",
@@ -162,10 +156,7 @@
   "rb_null_none": "kein",
   "rb_null_one": "ein",
   "rb_null_allowed": "Stich ist erlaubt",
-  "rb_game": "Spiel",
   "rb_announced": "angesagt",
-  "rb_bid_overbid": "Gereizt {bid} · überreizt",
-  "rb_kontra_re": "Kontra und Re",
   "rb_loses": "{name} verliert",
   "rb_ramsch_line": [
     {
@@ -179,7 +170,6 @@
   ],
   "gr_back": "‹ Liste",
   "gr_prev": "Vorheriges Spiel",
-  "gr_durchmarsch": "{name} gewinnt (Durchmarsch)",
   "gr_all_tricks": "Alle Stiche",
   "gr_trick_split": "{name} {a} · Gegner {b}",
   "gr_trick_no": "Stich {n}",
@@ -193,21 +183,9 @@
       }
     }
   ],
-  "gr_ramsch_sub": "Ramsch · die meisten Augen verlieren",
-  "gr_all_passed": "alle gepasst",
-  "gr_points_measure": "Augen · 61 zum Gewinnen",
-  "gr_null_measure": "Stiche · keiner erlaubt",
+  "gr_points_measure": "Augen",
+  "gr_null_measure": "Stiche",
   "gr_null_bar_label": "{name}: {a} Stiche, Gegner: {b} Stiche",
-  "gr_ramsch_tricks": [
-    {
-      "declarations": ["input name", "input n", "local p = n: plural"],
-      "selectors": ["p"],
-      "match": {
-        "p=one": "{name} · {n} Stich",
-        "p=*": "{name} · {n} Stiche"
-      }
-    }
-  ],
   "gr_ramsch_row_label": [
     {
       "declarations": ["input name", "input points", "input n", "local p = n: plural"],
@@ -223,36 +201,15 @@
   "gr_trick_aria_points": "Stich {n}, {name} nimmt {points} Augen",
   "gr_open_played": "Offen gespielt",
   "gr_skat_points": "Im Skat · {points} Augen",
-  "gr_skat_to": "an {name}",
-  "gr_last_trick": "letzter Stich",
-  "rb_bid": "Gereizt {bid}",
-  "rb_covered": "gedeckt",
-  "rb_overbid": "überreizt",
-  "rb_won": "Gewonnen",
   "rb_lost": "Verloren",
-  "rb_no_trick": "kein Stich",
-  "rb_most_points": "{name} · meiste Augen",
-  "rb_skat_last": "Skat an den letzten Stich",
-  "rb_nobody": "niemand",
   "li_filter_all": "Alle",
   "li_filter_lost": "Verloren",
   "li_filter_bock": "Bock",
   "li_filter_mine": "Meine Spiele",
   "li_all_passed_meta": "alle haben gepasst",
-  "li_ramsch_meta": [
-    {
-      "declarations": ["input count", "input names", "input points", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{names} verliert mit {points} Augen",
-        "countPlural=*": "{names} verlieren mit {points} Augen"
-      }
-    }
-  ],
   "li_lost": "verloren",
   "li_won": "gewonnen",
   "li_overbid": "überreizt",
-  "li_versus": "gegen {names}",
   "li_role_deals": "gibt",
   "li_role_plays": "spielt",
   "li_role_watching": "schaut zu",
@@ -298,27 +255,21 @@
   "li_archived_manual": "Abgeschlossen am {date} · nur lesen",
   "li_archived_auto": "Automatisch archiviert am {date} · nur lesen",
   "aw_title": "Auswertung",
-  "aw_at_table": "An diesem Tisch",
   "aw_games": "Spiele",
   "aw_top": "Höchstes Spiel",
   "aw_top_desk": "Höchstes Spiel · {name}, {contract}",
-  "aw_players": "Spieler an diesem Tisch",
+  "aw_players": "Spieler",
   "aw_col_player": "Spieler",
-  "aw_col_loss": "Verlust",
+  "aw_col_loss": "Punkte",
   "aw_col_solo": "Alleinspiele",
   "aw_of": "{a} von {b}",
-  "aw_games_kinds": "Spielarten an diesem Tisch",
+  "aw_games_kinds": "Spielarten",
   "pc_label": "Spielerkarte {name}",
-  "pc_role_here": "{role} an diesem Tisch",
-  "pc_here": "Hier am Tisch",
   "pc_solo_won": "Alleinspiele gewonnen",
   "pc_best": "bestes Spiel",
-  "pc_all": "Insgesamt · alle Tische",
+  "pc_all": "Insgesamt",
   "pc_favourite": "Lieblingsspiel",
   "pc_avg_bid": "Ø Reizwert",
-  "pc_vs": "Spielt {name}, gewinnst du {pct}",
-  "li_summary_more": "{ramsch} Ramsch",
-  "li_summary_top": "höchstes Spiel {name} {value}",
   "li_auswertung": "Auswertung ›",
   "li_bock_rounds": [
     {
@@ -338,5 +289,7 @@
   "card_playable": "{card}, spielbar",
   "card_not_playable": "{card}, nicht spielbar",
   "live_kontra": "{name} sagt Kontra",
-  "live_trick": "Stich an {name}"
+  "live_trick": "Stich an {name}",
+  "rb_jungfrau": "Jungfrau {name}",
+  "rb_overbid_row": "Überreizt · gereizt {bid}"
 }

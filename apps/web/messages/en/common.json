@@ -54,5 +54,7 @@
   "deck_title": "Cards",
   "deck_index": "Index: {list}.",
   "nav_back": "‹ Back",
-  "menu_label": "Your menu"
+  "menu_label": "Your menu",
+  "rule_on": "on",
+  "rule_off": "off"
 }

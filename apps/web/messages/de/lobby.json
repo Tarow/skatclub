@@ -40,12 +40,9 @@
   "new_title": "Neuer Tisch",
   "new_name": "Name des Tisches",
   "new_rules": "Regeln",
-  "new_ramsch_hint": "wenn alle passen",
-  "new_bock_hint": "eine Runde mit doppelten Werten nach besonderen Spielen",
   "new_bock_after": "Bockrunde nach",
   "new_trigger_kontra_lost": "verlorenes Kontra",
   "new_trigger_value100": "Spielwert ab 100",
-  "new_kontra_hint": "verdoppeln, vor der eigenen ersten Karte",
   "new_scoring": "Wertung",
   "new_seats": "Plätze"
 }

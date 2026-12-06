@@ -18,6 +18,10 @@ export const SEATS: readonly Seat[] = [0, 1, 2];
 export interface HandConfig {
   kontra: boolean;
   ramsch: boolean;
+  /** Ramsch: each player without a trick doubles the loss */
+  jungfrau: boolean;
+  /** Ramsch: taking all tricks wins and costs the others 120 */
+  durchmarsch: boolean;
   /** 1 normally, 2 during a Bockrunde */
   bock: number;
 }
@@ -458,7 +462,7 @@ function ramschResult(s: HandState): RamschResult {
   const skatTo = s.tricks[9]!.winner;
   points[skatTo] += sumPoints(s.skat);
   const bock = s.config.bock;
-  const durch = SEATS.find((p) => tricks[p] === 10) ?? null;
+  const durch = s.config.durchmarsch ? (SEATS.find((p) => tricks[p] === 10) ?? null) : null;
   if (durch !== null) {
     return {
       kind: 'ramsch',
@@ -473,7 +477,7 @@ function ramschResult(s: HandState): RamschResult {
     };
   }
   const max = Math.max(...points);
-  const jungfrau = tricks.filter((n) => n === 0).length;
+  const jungfrau = s.config.jungfrau ? tricks.filter((n) => n === 0).length : 0;
   return {
     kind: 'ramsch',
     points,

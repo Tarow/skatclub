@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { scoringName } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
   import { CopyFeedback } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
+  import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
   import type { TableModel } from './model';
+  import RulesList from './RulesList.svelte';
 
   let { m, oninvite, copied }: { m: TableModel; oninvite: () => void; copied: boolean } = $props();
 
@@ -21,17 +22,10 @@
   // desktop: left, right, the rest across the top; phone: the same seats in one row from left to right
   const row = $derived([slots[0], ...slots.slice(2), slots[1]].filter((x) => x !== undefined));
   const canStart = $derived(t.members.filter((x) => x.active && x.online).length >= 3);
-  const rules = $derived(
-    [
-      t.settings.ramsch && 'Ramsch',
-      t.settings.bock && msg.rule_bock_rounds(),
-      t.settings.kontra && 'Kontra & Re',
-      scoringName(t.settings.scoringMode),
-    ].filter(Boolean) as string[],
-  );
 
   const code = new CopyFeedback();
   let archiveOpen = $state(false);
+  let rulesOpen = $state(false);
 </script>
 
 {#snippet seat(x: Slot, size: number)}
@@ -62,6 +56,9 @@
         <button class="outline" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share_link()}</button>
       </span>
     </div>
+    <button class="outline rules-btn phone-only" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
+      {msg.wr_rules()} ›
+    </button>
     {#if slots[0] !== undefined}<div class="at left">{@render seat(slots[0], 84)}</div>{/if}
     {#if slots[1] !== undefined}<div class="at right">{@render seat(slots[1], 84)}</div>{/if}
     {#if slots.length > 2}
@@ -79,14 +76,7 @@
 </section>
 
 <aside class="side">
-  {#if rules.length}
-    <section class="panel rules">
-      <h2>{msg.wr_rules()}</h2>
-      <div class="chips">
-        {#each rules as r (r)}<span class="chip">{r}</span>{/each}
-      </div>
-    </section>
-  {/if}
+  <RulesList settings={t.settings} />
   <!-- the phone reaches these through the table menu -->
   {#if m.myMember}
     <div class="links">
@@ -107,6 +97,9 @@
 </div>
 
 <ArchiveDialog bind:open={archiveOpen} />
+<Dialog bind:open={rulesOpen} title={msg.wr_rules()} sheet>
+  <RulesList settings={t.settings} variant="sheet" />
+</Dialog>
 
 <style>
   /* ---------- phone (default): a row of seats over the felt, the start in the bottom sheet ---------- */
@@ -150,8 +143,11 @@
   }
   .ring {
     flex: 1;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
     padding: 18px 0;
   }
   .circle {
@@ -200,6 +196,10 @@
     font-size: 0.875rem;
     font-weight: 800;
     cursor: pointer;
+  }
+  .rules-btn {
+    border-color: var(--tableMuted);
+    font-weight: 700;
   }
   .start {
     grid-area: sheet;
@@ -303,6 +303,7 @@
       padding: 4px 12px 4px 4px;
       border-radius: calc(22px * var(--radius-scale));
       background: var(--paper);
+      color: var(--ink);
       white-space: nowrap;
     }
     .pill .name,
@@ -341,22 +342,6 @@
       flex-direction: column;
       gap: 14px;
       padding: 10px 28px 16px 0;
-    }
-    .rules {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 18px 20px;
-    }
-    h2 {
-      font-size: var(--fs-lg);
-      font-weight: 900;
-      font-family: var(--font-display);
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
     }
     .links {
       display: flex;

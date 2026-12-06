@@ -112,7 +112,6 @@
     <p class="msg">
       <span class="dot" aria-hidden="true"></span><span>
         <strong>{msg.act_kontra_said({ name: m.seatName(h.kontra ?? 0) })}</strong>
-        <span class="re-note">{msg.act_re_note()}</span>
       </span>
     </p>
     <div class="row re">
@@ -322,9 +321,6 @@
   .desk {
     display: none;
   }
-  .re-note::before {
-    content: ' ';
-  }
   .jump {
     display: flex;
     gap: 8px;
@@ -522,16 +518,6 @@
     }
     .desk {
       display: block;
-    }
-    .re-note {
-      display: block;
-      margin-top: 6px;
-      font-size: var(--fs-md);
-      font-weight: 700;
-      color: var(--muted2);
-    }
-    .re-note::before {
-      content: none;
     }
     .row.bid > :global(:last-child) {
       height: var(--btn-h-main);
