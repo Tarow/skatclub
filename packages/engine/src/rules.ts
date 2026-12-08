@@ -121,17 +121,10 @@ export function matadors(cards: readonly Card[], g: GameType): number {
   return has ? n : -n;
 }
 
-// Alternating colours where possible; the trump suit sits right after the Buben.
-const SORT_SUITS: Record<Suit, Suit[]> = {
-  C: ['C', 'H', 'S', 'D'],
-  S: ['S', 'H', 'C', 'D'],
-  H: ['H', 'C', 'D', 'S'],
-  D: ['D', 'C', 'H', 'S'],
-};
-
 /** Highest card first; without a game (before the Ansage) the hand is sorted as for Grand. */
 export function sortHand(cards: readonly Card[], game: GameType = { kind: 'grand' }): Card[] {
-  const order = SORT_SUITS[game.kind === 'suit' ? game.trump : 'C'];
+  // the trump suit sits right after the Buben, the others follow in rank order
+  const order: Suit[] = game.kind === 'suit' ? [game.trump, ...SUITS.filter((s) => s !== game.trump)] : [...SUITS];
   const suitIdx = (c: Card) => {
     const e = followSuit(c, game);
     return e === TRUMP ? -1 : order.indexOf(e);

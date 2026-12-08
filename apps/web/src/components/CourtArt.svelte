@@ -225,11 +225,7 @@
   {@render half()}
   <g transform="rotate(180 50 85)">{@render half()}</g>
   {#if french}
-    {@render sign('translate(4.5 4.5) scale(0.5)')}
-    {@render sign('rotate(180 50 85) translate(4.5 4.5) scale(0.5)')}
-    <line class="rule" x1="0" y1="85" x2="100" y2="85" />
-    <rect class="frame" x="0.5" y="0.5" width="99" height="169" rx="2" />
-    <rect class="frame inner" x="2.5" y="2.5" width="95" height="165" rx="1" />
+    <line class="rule" x1="-1" y1="85" x2="101" y2="85" />
   {:else}
     <rect class="o gold" x="-1" y="83.2" width="102" height="3.6" />
   {/if}
@@ -287,14 +283,5 @@
   .rule {
     stroke: var(--card-ink);
     stroke-width: 0.9;
-  }
-  .frame {
-    fill: none;
-    stroke: var(--card-ink);
-    stroke-width: 1;
-  }
-  .frame.inner {
-    stroke: var(--court-gold-deep);
-    stroke-width: 0.8;
   }
 </style>

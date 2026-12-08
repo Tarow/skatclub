@@ -154,18 +154,18 @@ describe('sortHand', () => {
   const hand: Card[] = ['D7', 'S8', 'HK', 'CA', 'SA', 'CJ', 'H9', 'HJ', 'CQ', 'S10'];
 
   it('sorts as Grand before the Ansage', () => {
-    expect(sortHand(hand)).toEqual(['CJ', 'HJ', 'CA', 'CQ', 'HK', 'H9', 'SA', 'S10', 'S8', 'D7']);
+    expect(sortHand(hand)).toEqual(['CJ', 'HJ', 'CA', 'CQ', 'SA', 'S10', 'S8', 'HK', 'H9', 'D7']);
     expect(sortHand(hand, GRAND)).toEqual(sortHand(hand));
   });
 
-  it('puts the trump suit after the jacks, alternating colours', () => {
-    expect(sortHand(hand, suit('S'))).toEqual(['CJ', 'HJ', 'SA', 'S10', 'S8', 'HK', 'H9', 'CA', 'CQ', 'D7']);
-    expect(sortHand(hand, suit('H'))).toEqual(['CJ', 'HJ', 'HK', 'H9', 'CA', 'CQ', 'D7', 'SA', 'S10', 'S8']);
-    expect(sortHand(['SJ', 'DJ', 'D7', 'HA', 'S7', 'C8'], suit('D'))).toEqual(['SJ', 'DJ', 'D7', 'C8', 'HA', 'S7']);
+  it('puts the trump suit after the jacks, the others in rank order', () => {
+    expect(sortHand(hand, suit('S'))).toEqual(['CJ', 'HJ', 'SA', 'S10', 'S8', 'CA', 'CQ', 'HK', 'H9', 'D7']);
+    expect(sortHand(hand, suit('H'))).toEqual(['CJ', 'HJ', 'HK', 'H9', 'CA', 'CQ', 'SA', 'S10', 'S8', 'D7']);
+    expect(sortHand(['SJ', 'DJ', 'D7', 'HA', 'S7', 'C8'], suit('D'))).toEqual(['SJ', 'DJ', 'D7', 'C8', 'S7', 'HA']);
   });
 
   it('sorts jacks into their suits in Null', () => {
-    expect(sortHand(hand, NULL)).toEqual(['CA', 'CQ', 'CJ', 'HK', 'HJ', 'H9', 'SA', 'S10', 'S8', 'D7']);
+    expect(sortHand(hand, NULL)).toEqual(['CA', 'CQ', 'CJ', 'SA', 'S10', 'S8', 'HK', 'HJ', 'H9', 'D7']);
   });
 });
 

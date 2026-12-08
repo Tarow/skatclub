@@ -120,7 +120,7 @@
 {#snippet face()}
   <span class="surface">
     {#if court}
-      <span class="art {deck.id}"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
+      <span class="art"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
     {:else if rank === 'A' && deck.id === 'german'}
       <!-- the Daus (from "deuce") carries two signs -->
       <span class="daus">
@@ -295,12 +295,9 @@
     margin-top: -14%;
   }
 
-  /* French: framed panel between the indices; German: the figure fills the card */
+  /* the figure fills the card; the indices sit on top of it */
   .art {
     position: absolute;
-    inset: 11% 24cqw;
-  }
-  .art.german {
     inset: 4% 8%;
   }
 
