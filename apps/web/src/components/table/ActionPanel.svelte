@@ -253,17 +253,12 @@
     {/if}
   {:else if h.phase === 'playing'}
     {@render head(m.myTurn ? msg.act_your_turn() : actor, m.myTurn)}
-    <!-- on desktop only Kontra stays here -->
-    <div class="row" class:desk-empty={!h.canKontra}>
-      {#if h.canKontra}
-        <Button size="lg" onclick={() => socket.act({ type: 'kontra' })}>Kontra</Button>
-      {:else}
-        <!-- desktop shows the last trick in its own panel -->
-        <span class="last-btn">
-          <Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>{msg.table_last_trick()}</Button>
-        </span>
-      {/if}
-      <!-- desktop shows the play button in the hand bar -->
+    <!-- phone only: desktop has the last trick in its own panel and the play button in the hand bar;
+         Kontra is a pill above the hand -->
+    <div class="row desk-empty">
+      <span class="last-btn">
+        <Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>{msg.table_last_trick()}</Button>
+      </span>
       <span class="play-btn"><PlayButton {m} {selected} /></span>
     </div>
   {/if}

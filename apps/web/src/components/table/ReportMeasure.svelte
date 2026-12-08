@@ -43,27 +43,40 @@
 
 {#if r.kind === 'game' && r.game.kind === 'null'}
   {@const opp = r.tricksPlayed - r.declarerTricks}
-  <div class="score">
-    <strong>{r.declarerTricks}</strong><span>{msg.gr_null_measure()}</span><strong>{opp}</strong>
-  </div>
-  <div
-    class="bar slots"
-    role="img"
-    aria-label={msg.gr_null_bar_label({ name: nameAt(r.declarer), a: r.declarerTricks, b: opp })}>
-    {#each slots as slot, i (i)}<span
-        class={slot}
-        style:background={slot === 'decl' ? TONE_FILL[tone(r.declarer)] : undefined}></span
-      >{/each}
+  <div class="measure">
+    <strong aria-hidden="true">{r.declarerTricks}</strong><span aria-hidden="true">{msg.gr_null_measure()}</span><strong
+      class="def"
+      aria-hidden="true">
+      {opp}
+    </strong>
+    <div
+      class="bar slots"
+      role="img"
+      aria-label={msg.gr_null_bar_label({ name: nameAt(r.declarer), a: r.declarerTricks, b: opp })}>
+      {#each slots as slot, i (i)}<span
+          class={slot}
+          class:white={slot === 'decl' && tone(r.declarer) === 'surface'}
+          style:background={slot === 'decl' ? TONE_VAR[tone(r.declarer)] : undefined}></span
+        >{/each}
+    </div>
   </div>
   {@render names()}
 {:else if r.kind === 'game'}
-  <div class="score">
-    <strong>{r.declarerPoints}</strong><span>{msg.gr_points_measure()}</span><strong>{r.defenderPoints}</strong>
-  </div>
-  <div class="bar" role="img" aria-label={msg.rb_bar_label({ a: r.declarerPoints, b: r.defenderPoints })}>
-    <span class="fill" style:width="{(r.declarerPoints / 120) * 100}%" style:background={TONE_FILL[tone(r.declarer)]}
-    ></span
-    ><span class="mark"></span>
+  <div class="measure">
+    <strong aria-hidden="true">{r.declarerPoints}</strong><span aria-hidden="true">
+      {msg.gr_points_measure()}
+    </span><strong class="def" aria-hidden="true">{r.defenderPoints}</strong>
+    <div
+      class="bar"
+      role="img"
+      aria-label={msg.rb_bar_label({ name: nameAt(r.declarer), a: r.declarerPoints, b: r.defenderPoints })}>
+      <span
+        class="fill"
+        class:white={tone(r.declarer) === 'surface'}
+        style:width="{(r.declarerPoints / 120) * 100}%"
+        style:background={TONE_VAR[tone(r.declarer)]}></span
+      ><span class="mark"></span>
+    </div>
   </div>
   {@render names()}
 {:else}
@@ -96,29 +109,39 @@
 {/if}
 
 <style>
-  .score {
-    display: flex;
-    justify-content: space-between;
+  .measure {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'a unit b' 'bar bar bar';
     align-items: baseline;
-    gap: 8px;
+    gap: 6px 8px;
     margin-top: 4px;
   }
-  .score strong {
+  .measure strong {
     font-size: 2.125rem;
     font-weight: 900;
     font-family: var(--font-display);
     line-height: 1;
   }
-  .score strong:last-child {
+  .measure strong:first-child {
+    grid-area: a;
+  }
+  .measure .def {
+    grid-area: b;
     color: var(--mark);
   }
-  .score span,
+  .measure > span {
+    grid-area: unit;
+    text-align: center;
+  }
+  .measure > span,
   .names {
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--muted);
   }
   .bar {
+    grid-area: bar;
     position: relative;
     display: flex;
     height: 16px;
@@ -134,6 +157,9 @@
     bottom: 0;
     width: 3px;
     background: var(--surface);
+  }
+  .fill.white {
+    border-right: 2px solid var(--line);
   }
   .slots span {
     flex: 1;
@@ -237,9 +263,22 @@
   .ramsch strong.loses {
     font-size: 1.625rem;
   }
+  /* desktop: the numbers sit either side of the bar */
   @media (min-width: 1024px) {
+    .measure {
+      grid-template-areas: 'a bar b';
+      align-items: center;
+      gap: 12px;
+    }
+    .measure strong {
+      font-size: 1.625rem;
+    }
+    .measure > span,
     .names {
       display: none;
+    }
+    .bar {
+      height: 14px;
     }
   }
 </style>

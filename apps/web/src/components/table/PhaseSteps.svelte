@@ -1,21 +1,16 @@
 <script lang="ts" generics="P extends string">
   import { m as msg } from '../../paraglide/messages.js';
 
-  let {
-    phases,
-    now,
-    label,
-    mini = false,
-  }: { phases: readonly P[]; now: P | undefined; label: (p: P) => string; mini?: boolean } = $props();
+  let { phases, now, label }: { phases: readonly P[]; now: P | undefined; label: (p: P) => string } = $props();
   const at = $derived(Math.max(0, phases.indexOf(now as P)));
 </script>
 
-<div class="steps" class:mini>
+<div class="steps">
   <ol aria-label={msg.table_phases_label()} style="--n:{phases.length}; --at:{at}">
     {#each phases as p, i (p)}
       <li class:done={i < at} class:now={i === at} aria-current={i === at ? 'step' : undefined}>
         <span class="dot" aria-hidden="true">
-          {#if i < at && !mini}
+          {#if i < at}
             <svg width="8" height="8" viewBox="0 0 10 10">
               <path
                 d="M2 5.2l2 2 4-4.4"
@@ -27,11 +22,10 @@
             </svg>
           {/if}
         </span>
-        <span class="name" class:sr-only={mini}>{label(p)}</span>
+        <span class="name">{label(p)}</span>
       </li>
     {/each}
   </ol>
-  {#if mini}<span class="current" aria-hidden="true">{label(phases[at]!)}</span>{/if}
 </div>
 
 <style>
@@ -107,43 +101,5 @@
     font-size: var(--fs-sm);
     font-weight: 800;
     color: var(--ink);
-  }
-
-  .mini {
-    --w: 14px;
-  }
-  .mini ol::before,
-  .mini ol::after {
-    top: 50%;
-  }
-  .mini ol::before {
-    background: repeating-linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--ink) 45%, transparent) 0 2px,
-      transparent 2px 4px
-    );
-  }
-  .mini li {
-    gap: 0;
-  }
-  .mini .dot {
-    width: 8px;
-    height: 8px;
-    margin: 2px 0;
-    border: var(--bw-hair) solid var(--line);
-  }
-  .mini .done .dot {
-    background: var(--fill);
-  }
-  .mini .now .dot {
-    width: 12px;
-    height: 12px;
-    margin: 0;
-    background: var(--fill);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent);
-  }
-  .current {
-    font-size: var(--fs-sm);
-    font-weight: 800;
   }
 </style>

@@ -1,4 +1,4 @@
-<script lang="ts" generics="P extends string">
+<script lang="ts">
   import { fade, fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
   import { logout } from '../../lib/session';
@@ -11,23 +11,14 @@
   import ArchiveDialog from './ArchiveDialog.svelte';
   import ListeCard from './ListeCard.svelte';
   import type { TableModel } from './model';
-  import PhaseSteps from './PhaseSteps.svelte';
 
   let {
     m,
     open = $bindable(false),
-    meta,
-    phases,
-    now,
-    label,
     onLastTrick,
   }: {
     m: TableModel;
     open?: boolean;
-    meta: string;
-    phases: readonly P[];
-    now: P | undefined;
-    label: (p: P) => string;
     onLastTrick: () => void;
   } = $props();
 
@@ -58,9 +49,8 @@
     <div class="title">
       <div>
         <strong>{t.name}</strong>
-        <span>{meta}</span>
+        {#if h}<span>{msg.table_game_no({ n: m.gameNo })}</span>{/if}
       </div>
-      {#if h}<PhaseSteps {phases} {now} {label} mini />{/if}
     </div>
 
     <ListeCard {m} />
@@ -75,12 +65,6 @@
       <a class="item" href="#/table/{t.id}/auswertung">
         <span>{msg.tm_auswertung()}</span><small aria-hidden="true">›</small>
       </a>
-      {#if h && h.phase !== 'bidding'}
-        <div class="item">
-          <span>{msg.tm_this_game()}</span>
-          <small>{[msg.table_bid_at({ bid: h.bid }), m.kontraText].filter(Boolean).join(' · ')}</small>
-        </div>
-      {/if}
     </div>
 
     <div class="panel list">

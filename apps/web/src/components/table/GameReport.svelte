@@ -8,9 +8,8 @@
   import { m as msg } from '../../paraglide/messages.js';
 
   import PlayingCard from '../PlayingCard.svelte';
-  import { contractWithMatadors, type TableModel } from './model';
-  import ReportMeasure from './ReportMeasure.svelte';
-  import ResultBreakdown from './ResultBreakdown.svelte';
+  import GameSummary from './GameSummary.svelte';
+  import type { TableModel } from './model';
 
   let { m, row, prev, next }: { m: TableModel; row: ScoreRow; prev: number | null; next: number | null } = $props();
 
@@ -30,20 +29,6 @@
 
   const r = $derived(row.result);
   const nameAt = (s: number) => m.nameOf(row.players[s]);
-  const headline = $derived.by(() => {
-    if (r.kind === 'passed') return msg.res_passed();
-    if (r.kind === 'ramsch')
-      return r.durchmarsch !== null
-        ? msg.res_player_wins({ name: nameAt(r.durchmarsch) })
-        : msg.gr_ramsch_loses({ names: r.losers.map(nameAt).join(' & '), count: r.losers.length });
-    const name = nameAt(r.declarer);
-    return r.won ? msg.res_player_wins({ name }) : msg.res_player_loses({ name });
-  });
-  const tag = $derived.by(() => {
-    if (r.kind === 'game') return contractWithMatadors(r);
-    if (r.kind === 'ramsch') return r.durchmarsch !== null ? 'Ramsch · Durchmarsch' : 'Ramsch';
-    return null;
-  });
   const href = (n: number) => `#/table/${m.t.id}/liste/${n}`;
   const declTricks = $derived(
     r.kind === 'game' && record ? record.tricks.filter((t) => t.winner === r.declarer).length : 0,
@@ -74,18 +59,7 @@
     </span>
   </div>
 
-  <header class="panel summary">
-    {#if row.bock}<span class="eyebrow">{msg.table_bock_round()}</span>{/if}
-    <div class="title">
-      {#if tag}<span class="tag">{tag}</span>{/if}
-      <h2 class="display">{headline}</h2>
-    </div>
-    {#if r.kind !== 'passed'}<ReportMeasure {m} {r} players={row.players} />{/if}
-  </header>
-
-  {#if r.kind !== 'passed'}
-    <ResultBreakdown {m} {r} players={row.players} deltas={row.deltas} measure={false} />
-  {/if}
+  <GameSummary {m} {row} />
 
   {#if record}
     {#if r.kind === 'ramsch'}
@@ -219,41 +193,6 @@
     color: var(--disabled);
     background: transparent;
   }
-  .summary {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 18px;
-  }
-  .eyebrow {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .title {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .tag {
-    padding: 4px 12px 5px;
-    border: var(--bw) solid var(--line);
-    border-radius: calc(14px * var(--radius-scale));
-    background: var(--surface);
-    font-size: 1.25rem;
-    font-weight: 900;
-    font-family: var(--font-display);
-    line-height: 1.1;
-  }
-  h2 {
-    font-size: 1.75rem;
-    font-family: var(--font-display);
-    font-stretch: 110%;
-    line-height: 1.05;
-  }
   .skat {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -362,17 +301,6 @@
     .report {
       flex: 1 1 auto;
       min-height: 0;
-    }
-    .title {
-      gap: 8px;
-    }
-    .tag {
-      padding: 3px 12px 4px;
-      border-radius: calc(12px * var(--radius-scale));
-      font-size: 1.125rem;
-    }
-    h2 {
-      font-size: 1.625rem;
     }
     .skat {
       display: flex;

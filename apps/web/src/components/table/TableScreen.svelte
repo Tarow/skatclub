@@ -101,23 +101,30 @@
     if (!h) return msg.wr_present({ n: m.t.members.length, seats: m.capacity });
     return [msg.table_game_no({ n: m.gameNo }), m.t.currentBock && 'Bock'].filter(Boolean).join(' · ');
   });
-  const rulesMeta = $derived(
-    m
-      ? [
-          h && msg.table_game_no({ n: m.gameNo }),
-          m.t.settings.ramsch && 'Ramsch',
-          m.t.settings.bock && 'Bock',
-          m.t.settings.kontra && 'Kontra/Re',
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : '',
-  );
   const meLine = $derived.by(() => {
     if (!m || !h || m.you === null) return '';
     return m.myTurn ? msg.act_your_turn() : msg.seat_you();
   });
   let menuOpen = $state(false);
+
+  const settling = $derived(h?.phase === 'done' && !!t?.lastResult);
+  // after Nächstes Spiel: announce the new hand and move focus to the table
+  let awaitingNext = $state(false);
+  let announce = $state('');
+  let stage = $state<HTMLElement>();
+  $effect(() => {
+    if (!awaitingNext || !m || !h || h.phase === 'done') return;
+    awaitingNext = false;
+    announce = `${msg.table_game_no({ n: m.gameNo })} · ${phaseLabel(h.phase)}`;
+    stage?.focus();
+  });
+  // "Bockrunde 3/3": a Bockrunde is one hand per member dealt in, and rounds queue up
+  const bockLine = $derived.by(() => {
+    if (!m || !t?.currentBock) return null;
+    const n = t.players.length + m.sittingOut.length;
+    if (!n) return msg.table_bock_round();
+    return `${msg.table_bock_round()} ${n - ((t.bockRemaining - 1) % n)}/${n}`;
+  });
 </script>
 
 {#snippet trickCards()}
@@ -146,7 +153,7 @@
 {:else if view === 'auswertung'}
   <Auswertung {m} />
 {:else}
-  <div class="screen on-table" class:playing={h?.phase === 'playing'} class:announcing>
+  <div class="screen on-table" class:playing={h?.phase === 'playing'} class:announcing class:settling>
     <header class="bar">
       <div class="lead">
         <a class="back" href="#/" aria-label={msg.tm_back()}>
@@ -167,17 +174,12 @@
         </svg>
       </button>
     </header>
-    <TableMenu
-      {m}
-      bind:open={menuOpen}
-      meta={rulesMeta}
-      {phases}
-      now={stepNow}
-      label={phaseLabel}
-      onLastTrick={() => (lastOpen = true)} />
+    <TableMenu {m} bind:open={menuOpen} onLastTrick={() => (lastOpen = true)} />
 
     {#if !h}
       <PreStart {m} oninvite={invite} copied={link.copied} />
+    {:else if settling}
+      <Settlement {m} onnext={() => (awaitingNext = true)} />
     {:else}
       {#if t.waitingFor.length}
         <div class="banner" role="status" transition:fly={{ y: -10, duration: motion(220) }}>
@@ -205,7 +207,7 @@
         </div>
       {/if}
 
-      <section class="stage" aria-label={msg.table_stage_label()}>
+      <section class="stage" aria-label={msg.table_stage_label()} tabindex="-1" bind:this={stage}>
         <div class="ring">
           <div class="seat-l"><Seat {m} seat={m.seatAt(1)} winner={winnerSeat === m.seatAt(1)} /></div>
           {#if m.sittingOut.length}<div class="sitout"><SitOut {m} /></div>{/if}
@@ -226,7 +228,7 @@
             <strong>{m.contractLine}</strong>
             {#if t.currentBock || m.kontraText}
               <div class="chips">
-                {#if t.currentBock}<span class="chip">{msg.table_bock_round()}</span>{/if}
+                {#if bockLine}<span class="chip">{bockLine}</span>{/if}
                 {#if m.kontraText}<span class="chip seat2">{m.kontraText}</span>{/if}
               </div>
             {/if}
@@ -248,6 +250,14 @@
 
       {#if m.you !== null}
         <div class="hand-bar">
+          {#if h.canKontra}
+            <button
+              class="kontra-pill"
+              aria-label={msg.kontra_say_label()}
+              onclick={() => socket.act({ type: 'kontra' })}>
+              {msg.kontra_say()} ×2
+            </button>
+          {/if}
           <div class="hand-label">
             <strong>{msg.table_your_hand()}</strong>
             {#if h.phase !== 'playing'}
@@ -264,13 +274,11 @@
           {/if}
         </div>
       {/if}
-
-      {#if h.phase === 'done' && t.lastResult}
-        <Settlement {m} />
-      {/if}
     {/if}
   </div>
 {/if}
+
+<p class="sr-only" aria-live="polite">{announce}</p>
 
 {#if m && playerId !== null && view !== 'table'}
   <PlayerCard {m} userId={playerId} back={`#/table/${tableId}/${view}${handNo ? `/${handNo}` : ''}`} />
@@ -493,6 +501,30 @@
   }
   .hand-label,
   .hand-play {
+    display: none;
+  }
+  .stage:focus {
+    outline: none;
+  }
+  .kontra-pill {
+    display: block;
+    height: var(--tap);
+    margin: 0 0 8px 8px;
+    padding: 0 18px;
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-md);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .settling {
+    background: var(--paper);
+  }
+  .settling .bar {
     display: none;
   }
   /* while playing, the cream sheet reaches up behind the hand, as one bottom sheet */
@@ -791,6 +823,18 @@
       border-top: var(--bw) solid var(--line);
       border-radius: 0;
       background: var(--surface);
+    }
+    .settling .bar {
+      display: grid;
+    }
+    .kontra-pill {
+      position: absolute;
+      left: 28px;
+      bottom: calc(100% + 12px);
+      margin: 0;
+    }
+    .hand-bar {
+      position: relative;
     }
     .hand-label {
       align-self: center;

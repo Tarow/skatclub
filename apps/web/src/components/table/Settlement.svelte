@@ -1,270 +1,204 @@
 <script lang="ts">
-  import { fade, fly } from 'svelte/transition';
-  import { motion } from '../../lib/cardMotion';
-  import { lossEntry, lossPoints } from '../../lib/scoring';
+  import { nextDealer } from '@skat/engine';
+  import { lossPoints } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
 
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
-  import PlayingCard from '../PlayingCard.svelte';
-  import { contractName, matadorText, type TableModel } from './model';
   import ArchiveDialog from './ArchiveDialog.svelte';
-  import ResultBreakdown from './ResultBreakdown.svelte';
+  import GameSummary from './GameSummary.svelte';
+  import type { TableModel } from './model';
 
-  let { m }: { m: TableModel } = $props();
+  /** Abrechnung: a phase of the table screen, so the desktop header stays and only the content changes. */
+  let { m, onnext }: { m: TableModel; onnext: () => void } = $props();
   let archiveOpen = $state(false);
 
   const t = $derived(m.t);
-  const h = $derived(m.h!);
-  const r = $derived(t.lastResult!.result);
-  const players = $derived(t.lastResult!.players);
-  const row = $derived(t.scores.at(-1));
-  const nameAt = (s: number) => m.nameOf(players[s]);
-  const iAmDeclarer = $derived(r.kind === 'game' && players[r.declarer] === m.me.id);
-  const iPlayed = $derived(players.includes(m.me.id));
-
-  const tone = $derived.by(() => {
-    if (r.kind !== 'game') return 'neutral';
-    if (!r.won) return 'lost';
-    return iAmDeclarer ? 'mine' : 'won';
+  // every finished hand, also a passed one, has its row on the Liste
+  const row = $derived(t.scores.at(-1)!);
+  // mirrors the server's rotation: the next active member after this dealer, in seat order
+  const next = $derived.by(() => {
+    const active = t.members.flatMap((x, i) => (x.active ? [i] : []));
+    if (active.length < 3) return null;
+    const prev = t.members.findIndex((x) => x.userId === t.dealer);
+    return t.members[active[nextDealer(active, prev < 0 ? null : prev)]!]!.userId;
   });
-  const headline = $derived.by(() => {
-    if (r.kind === 'passed') return msg.res_passed();
-    if (r.kind === 'ramsch') return r.durchmarsch !== null ? 'Durchmarsch' : 'Ramsch';
-    if (iAmDeclarer) return r.won ? msg.res_you_win() : msg.res_you_lose();
-    const name = nameAt(r.declarer);
-    return r.won ? msg.res_player_wins({ name }) : msg.res_player_loses({ name });
-  });
-  const kicker = $derived.by(() => {
-    const no = msg.table_game_no({ n: t.handNo });
-    if (r.kind !== 'game' || !iPlayed || iAmDeclarer) return no;
-    return `${no} · ${r.won ? msg.res_team_lost() : msg.res_team_won()}`;
-  });
-  const totals = $derived(
-    t.members.map((x) => ({ x, v: lossPoints(t.totals[x.userId] ?? 0), d: row?.deltas[x.userId] })),
+  const standings = $derived(
+    t.members.map((x) => ({
+      id: x.userId,
+      name: x.name,
+      total: lossPoints(t.totals[x.userId] ?? 0),
+      hit: !!row.deltas[x.userId],
+      next: x.userId === next,
+    })),
   );
+  function nextGame() {
+    onnext();
+    socket.send({ type: 'nextHand' });
+  }
 </script>
 
-<div class="scrim" transition:fade={{ duration: motion(240) }}>
-  <div
-    class="sheet"
-    data-testid="result"
-    in:fly={{ y: 24, duration: motion(360), delay: motion(120) }}
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="result-title"
-    tabindex="-1"
-    {@attach (el) => el.focus()}>
-    <header class={tone}>
-      <p class="kicker">{kicker}</p>
-      <h2 id="result-title" class="display">{headline}</h2>
-      {#if r.kind === 'game'}
-        <div class="tags">
-          <span class="tag">{contractName(r.game, r.announcements)}</span>
-          {#if r.game.kind !== 'null'}<span class="tag">{matadorText(r.matadors)}</span>{/if}
-        </div>
-      {:else if r.kind === 'passed'}
-        <p class="sub">{msg.res_all_passed()}</p>
-      {/if}
-    </header>
-
-    <div class="body">
-      {#if r.kind !== 'passed'}
-        <ResultBreakdown {m} {r} {players} deltas={row?.deltas ?? {}} />
-      {/if}
-
-      {#if h.reveal && r.kind !== 'passed'}
-        <div class="panel skat">
-          <div>
-            <span>{msg.res_in_skat()}</span>
-            <div class="cards">
-              {#each h.reveal.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
-            </div>
-          </div>
-          {#if h.reveal.discarded}
-            <div>
-              <span>{msg.res_discarded()}</span>
-              <div class="cards">
-                {#each h.reveal.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
-              </div>
-            </div>
-          {/if}
-        </div>
-      {/if}
-
-      <ul class="totals" aria-label={msg.res_standings()}>
-        <li class="totals-head" aria-hidden="true">
-          <strong>{msg.res_standings()}</strong><span>{msg.res_after_game({ n: t.handNo })}</span>
-        </li>
-        {#each totals as { x, v, d } (x.userId)}
-          <li>
-            <span class="disc" class:hit={d !== undefined}>
-              <Disc name={x.name} tone={m.toneOf(x.userId)} size={50} out={!t.players.includes(x.userId) && !d} />
-              <b>{v}</b>
-            </span>
-            <span class="who" class:strong={d !== undefined}>
-              {x.userId === m.me.id ? msg.seat_you() : x.name}{d !== undefined ? ` ${lossEntry(d)}` : ''}
-            </span>
-          </li>
-        {/each}
-      </ul>
-    </div>
-
-    <footer>
-      {#if m.myMember}
-        <Button variant="primary" size="lg" block onclick={() => socket.send({ type: 'nextHand' })}>
-          {msg.res_next_game()}
-        </Button>
-      {:else}
-        <p class="sub">{msg.res_group_starts()}</p>
-      {/if}
-      {#if m.isHost}
-        <button class="archive" onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>
-      {/if}
-    </footer>
+<section class="settle" aria-labelledby="settle-title">
+  <div class="nav">
+    <a class="back" href="#/" aria-label={msg.tm_back()}><span aria-hidden="true">‹</span></a>
+    <strong id="settle-title">{t.name}</strong>
+    <span>{msg.table_game_no({ n: row.handNo })}</span>
   </div>
-</div>
+
+  <GameSummary {m} {row} />
+
+  <div class="liste-head">
+    <h2>{msg.table_liste()}</h2>
+    <Button size="sm" href="#/table/{t.id}/liste">{msg.li_open()}</Button>
+  </div>
+  <ul class="standings" aria-label={msg.res_standings()}>
+    {#each standings as s (s.id)}
+      <li class:hit={s.hit} class:next={s.next}>
+        <span class="circle">
+          <Disc name={s.name} tone={m.toneOf(s.id)} size={50} out={s.next} />
+          <b>{s.total}</b>
+        </span>
+        <span class="disc-card"><Disc name={s.name} tone={m.toneOf(s.id)} size={40} out={s.next} /></span>
+        <strong>{s.total}</strong>
+        <span class="name">{s.name}</span>
+      </li>
+    {/each}
+  </ul>
+
+  <footer>
+    {#if m.myMember}
+      <Button variant="primary" size="lg" block onclick={nextGame}>{msg.res_next_game()}</Button>
+    {:else}
+      <p class="sub">{msg.res_group_starts()}</p>
+    {/if}
+    {#if m.isHost}
+      <button class="archive" onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>
+    {/if}
+  </footer>
+</section>
 
 <ArchiveDialog bind:open={archiveOpen} />
 
 <style>
-  .scrim {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    display: grid;
-    place-items: center;
-    padding: var(--sp-4);
-    background: var(--scrim);
-    overflow: auto;
-  }
-  .sheet {
-    width: min(440px, 100%);
-    max-height: calc(100dvh - 2rem);
+  .settle {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
     display: flex;
     flex-direction: column;
-    overflow: auto;
-    border: var(--bw) solid var(--line);
-    border-radius: calc(28px * var(--radius-scale));
+    gap: 12px;
+    min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 0;
     background: var(--paper);
     color: var(--ink);
-    box-shadow: var(--sh-pop);
+    --card-focus: var(--ink);
   }
-  header {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 20px 20px 26px;
-    border-bottom: var(--bw) solid var(--line);
-    border-radius: 0 0 calc(36px * var(--radius-scale)) calc(36px * var(--radius-scale));
-    background: var(--table);
-    color: var(--onTable);
+  .settle :global(:focus-visible) {
+    outline-color: var(--focus);
   }
-  header.lost {
-    background: var(--seat2);
-    color: var(--onAccent);
-  }
-  header.mine {
-    background: var(--you);
-    color: var(--onAccent);
-  }
-  .kicker {
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  h2 {
-    font-size: var(--fs-hero);
-    font-family: var(--font-display);
-    font-stretch: 115%;
-    line-height: 0.95;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 6px;
-  }
-  .tag {
-    padding: 5px 12px;
-    border: var(--bw-thin) solid var(--line);
-    border-radius: calc(16px * var(--radius-scale));
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 0.875rem;
-    font-weight: 800;
-  }
-  .sub {
-    font-size: var(--fs-md);
-    font-weight: 600;
-  }
-  .body {
-    padding: 22px 16px 0;
-  }
-  .skat {
+  .nav {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 12px;
-    padding: 14px 16px;
+    grid-template-columns: var(--tap) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
   }
-  .skat span {
-    display: block;
-    margin-bottom: 8px;
+  .back {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: 50%;
+    background: var(--surface);
+    font-size: 1.375rem;
+    font-weight: 900;
+    text-decoration: none;
+  }
+  .nav strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-lg);
+    font-weight: 900;
+    font-family: var(--font-display);
+  }
+  .nav span {
     font-size: var(--fs-sm);
-    font-weight: 800;
+    font-weight: 700;
+    color: var(--muted);
   }
-  .cards {
-    display: flex;
-    gap: 6px;
+  .liste-head {
+    display: none;
   }
-  .totals {
+  .standings {
     display: flex;
-    justify-content: space-between;
-    margin: 14px 0 0;
-    padding: 0 4px;
+    justify-content: space-around;
+    margin: 4px 0 0;
+    padding: 0;
     list-style: none;
   }
-  .totals li {
+  .standings li {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
+    min-width: 0;
   }
-  .totals .totals-head {
-    display: none;
-  }
-  .disc {
+  .circle {
     position: relative;
     display: grid;
     place-items: center;
   }
-  .disc :global(.disc) {
+  .circle :global(.disc) {
     color: transparent;
   }
-  .disc b {
+  .circle b {
     position: absolute;
     font-size: var(--fs-md);
     font-weight: 900;
     font-family: var(--font-display);
     color: var(--ink);
   }
-  .disc :global(.disc.fill + b) {
+  .circle :global(.disc.fill + b) {
     color: var(--onFill);
   }
-  .disc.hit :global(.disc) {
-    box-shadow: 0 0 0 4px var(--seat2);
+  .hit .circle :global(.disc) {
+    box-shadow: 0 0 0 4px var(--alert);
   }
-  .who {
-    font-size: var(--fs-sm);
+  .next .circle :global(.disc) {
+    border-color: var(--muted);
+    background: var(--paper);
+  }
+  .next .circle b {
+    color: var(--ink);
+  }
+  .disc-card,
+  .standings strong {
+    display: none;
+  }
+  .name {
+    max-width: 5.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-xs);
     font-weight: 600;
   }
-  .who.strong {
-    font-weight: 800;
-  }
   footer {
-    padding: 16px;
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding: 12px 0 calc(env(safe-area-inset-bottom) + 16px);
+    background: var(--paper);
     text-align: center;
+  }
+  footer :global(.btn) {
+    height: 56px;
+  }
+  .sub {
+    font-size: var(--fs-md);
+    font-weight: 600;
   }
   .archive {
     margin-top: 10px;
@@ -276,141 +210,82 @@
     text-decoration: underline;
     cursor: pointer;
   }
-  /* desktop: the result fills the page below the table bar, in two columns as in the design */
+
+  /* desktop: the content area of the game shell, below its header */
   @media (min-width: 1024px) {
-    .scrim {
-      top: 72px;
-      place-items: start center;
-      padding: 4px 28px 28px;
-      background: var(--paper);
-    }
-    .sheet {
+    .settle {
+      grid-row: 2 / -1;
+      gap: 20px;
       width: 100%;
-      max-width: 80rem;
-      min-height: 100%;
-      max-height: none;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 420px;
-      grid-template-rows: auto auto auto 1fr auto;
-      grid-template-areas:
-        'head lines'
-        'points skat'
-        'points totals'
-        '. .'
-        '. foot';
-      gap: 16px 24px;
-      overflow: visible;
-      border: 0;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
+      max-width: 760px;
+      min-height: 0;
+      justify-self: center;
+      padding: 8px 0 0;
+      overflow: auto;
     }
-    header {
-      grid-area: head;
-      align-self: start;
-      padding: 32px 32px 28px;
-      border: var(--bw) solid var(--line);
-      box-shadow: var(--shadow);
-      border-radius: var(--r-card);
+    .nav {
+      display: none;
     }
-    h2 {
-      font-size: 4.5rem;
-      font-family: var(--font-display);
-    }
-    .sheet :global(.score strong) {
-      font-size: 4.5rem;
-      font-family: var(--font-display);
-    }
-    .sheet :global(.score .value) {
-      width: 124px;
-      height: 124px;
-    }
-    .sheet :global(.score .value strong) {
-      font-size: 2.75rem;
-      font-family: var(--font-display);
-    }
-    .sheet :global(.bar) {
-      height: 28px;
-      margin-top: 18px;
-    }
-    .body {
-      display: contents;
-    }
-    .sheet :global(.points) {
-      grid-area: points;
-      align-self: start;
-      padding: 26px 32px 28px;
-      border: var(--bw) solid var(--line);
-      box-shadow: var(--shadow);
-      border-radius: var(--r-card);
-      background: var(--surface);
-    }
-    .sheet :global(.lines) {
-      grid-area: lines;
-      align-self: start;
-      margin: 0;
-    }
-    .skat {
-      grid-area: skat;
-      margin: 0;
-    }
-    .totals {
-      grid-area: totals;
-      align-self: start;
-      flex-wrap: wrap;
-      row-gap: 12px;
-      margin: 0;
-      padding: 16px 20px;
-      border: var(--bw) solid var(--line);
-      box-shadow: var(--shadow);
-      border-radius: var(--r-card);
-      background: var(--surface);
-    }
-    .totals .totals-head {
+    .liste-head {
       display: flex;
-      flex: 0 0 100%;
-      flex-direction: row;
+      align-items: center;
       justify-content: space-between;
-      align-items: baseline;
+      margin-bottom: -8px;
     }
-    .totals-head strong {
+    .liste-head h2 {
       font-size: var(--fs-lg);
       font-weight: 900;
       font-family: var(--font-display);
     }
-    .totals-head span {
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      color: var(--muted);
+    .standings {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 14px;
+      margin: 0;
+    }
+    .standings li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: 'disc num' 'disc name';
+      align-items: center;
+      column-gap: 12px;
+      padding: 12px 14px;
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: var(--r-card);
+      background: var(--surface);
+    }
+    .standings li.hit {
+      box-shadow: 0 0 0 3px var(--alert);
+    }
+    .standings li.next {
+      border-style: dashed;
+    }
+    .circle {
+      display: none;
+    }
+    .disc-card {
+      grid-area: disc;
+      display: block;
+    }
+    .standings strong {
+      grid-area: num;
+      display: block;
+      font-size: 1.625rem;
+      font-weight: 900;
+      font-family: var(--font-display);
+      line-height: 1.05;
+    }
+    .name {
+      grid-area: name;
+      max-width: 100%;
+      font-size: var(--fs-xs);
     }
     footer {
-      grid-area: foot;
-      padding: 0;
-    }
-  }
-  @media (max-width: 600px) {
-    .scrim {
-      padding: 0;
-      place-items: stretch;
-    }
-    .sheet {
-      width: 100%;
-      max-height: none;
-      overflow: visible;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    header {
-      padding-top: calc(env(safe-area-inset-top) + 20px);
-    }
-    /* the next-hand button stays on screen while the breakdown scrolls */
-    footer {
-      position: sticky;
-      bottom: 0;
-      margin-top: auto;
-      padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
-      background: var(--paper);
+      position: static;
+      margin-top: 0;
+      padding: 0 0 28px;
     }
   }
 </style>
