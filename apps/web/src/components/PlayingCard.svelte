@@ -211,6 +211,9 @@
     border-radius: 10cqw;
     background: var(--card-face);
     box-shadow: 0 max(2px, 3.5cqw) 0 var(--card-ink);
+  }
+  /* static cards would animate their cqw-sized shadow while their container settles */
+  button.face .surface {
     transition: box-shadow var(--dur-lift) var(--ease-out);
   }
   .xs {

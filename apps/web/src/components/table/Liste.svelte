@@ -104,17 +104,6 @@
       if (r.kind === 'game') return !r.won && row.players[r.declarer] === id;
       return r.kind === 'ramsch' && r.losers.some((s) => row.players[s] === id);
     }).length;
-  function role(id: number, active: boolean, online: boolean) {
-    const parts: string[] = [];
-    if (m.running && t.dealer === id) parts.push(msg.li_role_deals());
-    if (m.running && t.players.includes(id)) parts.push(msg.li_role_plays());
-    if (parts.length) {
-      if (!active) parts.push(msg.li_role_break_after());
-    } else if (!active) parts.push(msg.status_on_break());
-    else parts.push(m.running ? msg.li_role_watching() : msg.li_role_ready());
-    if (!online) parts.push(msg.status_offline());
-    return parts.join(', ');
-  }
   function cell(row: ScoreRow, id: number) {
     const delta = row.deltas[id];
     if (delta !== undefined) return lossEntry(delta);
@@ -140,9 +129,6 @@
       {:else}
         <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
       {/if}
-      <span class="desk-only">
-        {t.scores.length ? msg.table_games_count({ n: t.scores.length }) : msg.li_no_game()}
-      </span>
     </div>
     <div class="title">
       <h1 class="display">{msg.table_liste()}</h1>
@@ -247,40 +233,20 @@
       </table>
     </div>
 
-    <section class="panel people" aria-label={msg.li_at_table()}>
-      <h2>{msg.li_at_table()}</h2>
-      <ul>
-        {#each t.members as x (x.userId)}
-          <li>
-            <a href="#/table/{t.id}/liste/spieler/{x.userId}" class="p">
-              <Disc name={x.name} tone={m.toneOf(x.userId)} size={36} offline={!x.online} />
-              <span class="txt">
-                <strong>
-                  {x.userId === m.me.id ? msg.name_you({ name: x.name }) : x.name}
-                </strong>{#if !t.archived}<small>
-                    {role(x.userId, x.active, x.online)}
-                  </small>{/if}
-              </span>
-              {#if x.userId === t.hostId}<span class="chip">{msg.role_host()}</span>{/if}
-            </a>
-          </li>
-        {/each}
-      </ul>
-      {#if !t.archived}
-        <div class="actions">
-          <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.li_invite()}</Button>
-          {#if m.myMember}
-            <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
-              {m.myMember.active ? msg.take_break() : msg.li_play_again()}
-            </Button>
-          {/if}
-          {#if m.isHost && m.running}
-            <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.li_redeal()}</Button>
-          {/if}
-          <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</Button>
-        </div>
-      {/if}
-    </section>
+    {#if !t.archived}
+      <div class="actions">
+        <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.li_invite()}</Button>
+        {#if m.myMember}
+          <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
+            {m.myMember.active ? msg.take_break() : msg.li_play_again()}
+          </Button>
+        {/if}
+        {#if m.isHost && m.running}
+          <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.li_redeal()}</Button>
+        {/if}
+        <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</Button>
+      </div>
+    {/if}
   </section>
 
   {#if shown}
@@ -310,11 +276,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-  .nav span {
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--muted);
   }
   .pill {
     display: grid;
@@ -412,9 +373,6 @@
     flex: none;
     font-size: 0.875rem;
     font-weight: 800;
-  }
-  .desk-only {
-    display: none;
   }
   .filters {
     display: flex;
@@ -617,35 +575,11 @@
     color: var(--alert);
   }
 
-  .people {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 8px;
-    padding: 14px 16px;
-  }
-  .people h2 {
-    font-size: var(--fs-lg);
-  }
-  .people ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .p {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
-    text-decoration: none;
-  }
-  .p .txt {
-    flex: 1;
-  }
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    margin-top: 8px;
   }
   .side {
     display: flex;
@@ -663,9 +597,6 @@
   }
   /* desktop: one surface tile per player instead of the table-coloured bar */
   @media (min-width: 1024px) {
-    .desk-only {
-      display: inline;
-    }
     .aw {
       height: auto;
       padding: 10px 12px 10px 18px;

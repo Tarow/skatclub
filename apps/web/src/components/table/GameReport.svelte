@@ -302,6 +302,10 @@
       flex: 1 1 auto;
       min-height: 0;
     }
+    /* the list is already beside the report */
+    .back {
+      display: none;
+    }
     .skat {
       display: flex;
       align-items: flex-start;
@@ -325,13 +329,15 @@
       --w: 36px;
     }
     .tricks-scroll {
+      --fade: 32px;
       flex: 0 1 auto;
       min-height: 12rem;
       overflow: auto;
-      mask-image: linear-gradient(#000 85%, transparent);
+      mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent);
     }
+    /* as tall as the fade, so the last trick scrolls clear of it */
     .tricks {
-      padding-bottom: 12px;
+      padding-bottom: var(--fade);
     }
     .tricks li {
       gap: 5px;
