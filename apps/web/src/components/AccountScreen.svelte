@@ -104,11 +104,13 @@
             <span class="field-label">{m.field_email()}</span>
             <input type="email" bind:value={email} required maxlength="254" autocomplete="email" />
           </label>
-          {#if profileDirty}
-            <Button type="submit" variant="primary" size="sm" disabled={savingName || !name.trim() || !email.trim()}>
-              {m.acc_save()}
-            </Button>
-          {/if}
+          <Button
+            type="submit"
+            variant="primary"
+            block
+            disabled={!profileDirty || savingName || !name.trim() || !email.trim()}>
+            {m.acc_save()}
+          </Button>
         </form>
       </div>
     </section>
@@ -155,7 +157,7 @@
           {/if}
         </div>
       {/if}
-      <Button onclick={onLogout}>{m.sign_out()}</Button>
+      <button type="button" class="sign-out" onclick={onLogout}>{m.sign_out()}</button>
     </section>
   </div>
 </section>
@@ -179,6 +181,19 @@
 </Dialog>
 
 <style>
+  .sign-out {
+    align-self: center;
+    min-height: var(--tap);
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-md);
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .account {
     display: flex;
     flex-direction: column;
@@ -233,9 +248,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
-  }
-  .name :global(.btn) {
-    align-self: flex-end;
   }
   .ways {
     padding: 2px 20px;

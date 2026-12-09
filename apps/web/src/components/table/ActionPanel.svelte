@@ -13,7 +13,6 @@
     SUITS,
   } from '@skat/engine';
   import { gameName } from '../../lib/deck';
-  import { finePointer } from '../../lib/pointer';
   import { settings } from '../../lib/settings.svelte';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
@@ -27,8 +26,7 @@
     discard = $bindable(),
     pressed = $bindable(false),
     selected,
-    onLastTrick,
-  }: { m: TableModel; discard: Card[]; pressed?: boolean; selected: Card | null; onLastTrick: () => void } = $props();
+  }: { m: TableModel; discard: Card[]; pressed?: boolean; selected: Card | null } = $props();
 
   const h = $derived(m.h!);
   const b = $derived(h.bidding);
@@ -113,11 +111,8 @@
       {m.myMember?.active ? msg.act_watching_next() : msg.act_watching_break()}
     </p>
   {:else if h.canRe && !reDismissed}
-    <p class="msg">
-      <span class="dot" aria-hidden="true"></span><span>
-        <strong>{msg.act_kontra_said({ name: m.seatName(h.kontra ?? 0) })}</strong>
-      </span>
-    </p>
+    <!-- the seat tag shows the Kontra; this line is for screen readers -->
+    <p class="sr-only">{msg.act_kontra_said({ name: m.seatName(h.kontra ?? 0) })}</p>
     <div class="row re">
       <Button size="lg" onclick={() => (reDismissed = true)}>{msg.act_re_skip()}</Button>
       <Button size="lg" variant="you" onclick={() => socket.act({ type: 're' })}>Re!</Button>
@@ -126,7 +121,7 @@
     {#if !m.myTurn}
       {@render head(actor, false, history)}
     {:else if b.awaiting === 'listener'}
-      {@render head(msg.act_bidder_says({ name: m.seatName(b.bidder), value: b.value }), true, history)}
+      <!-- the bid disc on the felt says who bid what -->
       <div class="row bid">
         <Button size="lg" onclick={() => socket.act({ type: 'pass' })}>{msg.act_pass()}</Button>
         <Button size="lg" variant="you" onclick={() => socket.act({ type: 'hold' })}>
@@ -142,11 +137,6 @@
         </Button>
       </div>
     {:else}
-      {@render head(
-        b.listener !== null ? msg.act_you_bid_to({ name: m.seatName(b.listener) }) : msg.act_you_bid(),
-        true,
-        history,
-      )}
       {#if nextBids.length > 1}
         <div class="jump" role="group" aria-label={msg.act_jump()}>
           <span>{msg.act_jump()}</span>
@@ -186,14 +176,8 @@
         msg.table_bid_at({ bid: h.bid }),
       )}
     {:else if needsDiscard && !pressed}
-      <strong class="title">{msg.act_discard_title()}</strong>
-      <div class="desk">
-        {@render head(
-          msg.act_chosen_of_two({ n: discard.length }),
-          true,
-          discard.length < 2 ? (finePointer ? msg.act_pick_two_click() : msg.act_pick_two_tap()) : undefined,
-        )}
-      </div>
+      <!-- the hand shows what is picked and the felt what it is worth -->
+      <p class="sr-only" role="status">{msg.act_chosen_of_two({ n: discard.length })}</p>
       <div class="row">
         <Button size="lg" disabled={!discard.length} onclick={() => (discard = [])}>{msg.act_put_back()}</Button>
         <Button size="lg" variant="primary" disabled={discard.length !== 2} onclick={() => (pressed = true)}>
@@ -201,11 +185,12 @@
         </Button>
       </div>
     {:else}
+      <!-- desktop has the bid on the felt -->
       <div class="title-row">
-        <strong class="title big">{msg.act_what_play()}</strong>
-        <!-- the bid also shows in the value line below, so the link can take its place -->
-        {#if needsDiscard}<button class="link" onclick={() => (pressed = false)}>{msg.act_change_discard()}</button>
-        {:else}<span class="side">{msg.table_bid_at({ bid: h.bid })}</span>{/if}
+        <span class="side bid-at">{msg.table_bid_at({ bid: h.bid })}</span>
+        {#if needsDiscard}<button class="link" onclick={() => (pressed = false)}>
+            {msg.act_change_discard()}
+          </button>{/if}
       </div>
       <div class="games" role="radiogroup" aria-label={msg.act_game_type()}>
         {#each options as o (JSON.stringify(o.game))}
@@ -222,7 +207,7 @@
               {gameName(o.game, settings.deck)}
             </span>
             <span class="base">
-              {o.game.kind === 'null' ? nullVal : on ? msg.act_base_value({ n: o.base }) : o.base}
+              {o.game.kind === 'null' ? nullVal : o.base}
             </span>
           </button>
         {/each}
@@ -245,26 +230,21 @@
             disabled={game.kind !== 'null' && !isHand} />Ouvert
         </label>
       </div>
-      {#if preview}
+      <!-- the value is on the button; the breakdown only shows when it does not reach the bid -->
+      {#if preview && !enough}
         <div class="value">
           <span>{preview.text}</span>
           <strong>{preview.value} <small class:bad={!enough}>{enough ? `≥ ${h.bid} ✓` : `< ${h.bid}`}</small></strong>
         </div>
       {/if}
-      <Button size="lg" variant="primary" block disabled={!ready} onclick={declare}>
-        {msg.act_declare({ game: gameName(game, settings.deck) })}
+      <Button size="lg" variant="you" block disabled={!ready} onclick={declare}>
+        {msg.act_declare({ game: gameName(game, settings.deck) })}{preview ? ` · ${preview.value}` : ''}
       </Button>
     {/if}
   {:else if h.phase === 'playing'}
-    {@render head(m.myTurn ? msg.act_your_turn() : actor, m.myTurn)}
-    <!-- phone only: desktop has the last trick in its own panel and the play button in the hand bar;
-         Kontra is a pill above the hand -->
-    <div class="row desk-empty">
-      <span class="last-btn">
-        <Button size="lg" disabled={!h.lastTrick} onclick={onLastTrick}>{msg.table_last_trick()}</Button>
-      </span>
-      <span class="play-btn"><PlayButton {m} {selected} /></span>
-    </div>
+    <!-- phone only: desktop has the play button in the hand bar; the last trick is in the Tischmenü (phone)
+         or its own panel (desktop), Kontra is a pill above the hand -->
+    <div class="play-row"><PlayButton {m} {selected} /></div>
   {/if}
 </div>
 
@@ -303,6 +283,9 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
     gap: 10px;
   }
+  .play-row {
+    display: grid;
+  }
   .row.narrow {
     grid-template-columns: 1fr 1.4fr;
   }
@@ -312,10 +295,6 @@
   /* stretched by the grid, so the label gets the width instead of the padding */
   .row :global(.btn) {
     padding-inline: 8px;
-  }
-  .last-btn,
-  .play-btn {
-    display: contents;
   }
   .desk {
     display: none;
@@ -345,16 +324,8 @@
     font-size: var(--fs-md);
     font-weight: 800;
   }
-  .title.big {
-    font-size: 1.375rem;
-    font-weight: 900;
-    font-family: var(--font-display);
-    font-stretch: var(--wdth-title);
-  }
-  .title-row .side {
-    margin-left: auto;
-  }
   .link {
+    margin-left: auto;
     border: 0;
     background: none;
     font-size: var(--fs-sm);
@@ -366,20 +337,6 @@
     font-size: var(--fs-sm);
     line-height: 1.45;
     color: var(--muted2);
-  }
-  .msg {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: var(--fs-lg);
-  }
-  .dot {
-    flex: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--seat2);
-    box-shadow: 0 0 0 var(--bw-thin) var(--line);
   }
   .games {
     display: grid;
@@ -491,6 +448,9 @@
 
   /* desktop side panel: display heading, then full-width actions with the main one on top */
   @media (min-width: 1024px) {
+    .bid-at {
+      display: none;
+    }
     .panel-body {
       gap: var(--panel-gap, 14px);
     }
@@ -502,13 +462,10 @@
     .row > :global(:last-child) {
       order: -1;
     }
-    .last-btn,
-    .play-btn,
-    .row.desk-empty {
+    .play-row {
       display: none;
     }
-    .title,
-    .msg strong {
+    .title {
       font-size: 1.375rem;
       font-weight: 900;
       font-family: var(--font-display);
@@ -524,12 +481,6 @@
     .game {
       height: 64px;
     }
-    .msg {
-      align-items: flex-start;
-    }
-    .dot {
-      margin-top: 0.45em;
-    }
     .note {
       font-size: var(--fs-md);
     }
@@ -540,7 +491,8 @@
       border-radius: 50%;
     }
     .jump span {
-      flex: 1;
+      width: auto;
+      margin-right: 2px;
     }
   }
 </style>

@@ -70,7 +70,7 @@
 
   <div class="cards">
     <section class="panel card" aria-labelledby="aw-players">
-      <h2 id="aw-players" class="kicker">{msg.aw_players()}</h2>
+      <h2 id="aw-players" class="sr-only">{msg.aw_players()}</h2>
       <div class="table" role="table" aria-labelledby="aw-players">
         <div class="tr th" role="row">
           <span role="columnheader">{msg.aw_col_player()}</span>
@@ -81,7 +81,7 @@
           <a class="tr" role="row" href="#/table/{t.id}/auswertung/spieler/{p.id}">
             <span role="cell" class="who">
               <Disc name={m.nameOf(p.id)} tone={m.toneOf(p.id)} size={40} />
-              <strong>{p.id === m.me.id ? msg.name_you({ name: m.nameOf(p.id) }) : m.nameOf(p.id)}</strong>
+              <strong>{m.nameOf(p.id)}</strong>
             </span>
             <span role="cell" class="r loss">{p.loss}</span>
             <span role="cell" class="r">{msg.aw_of({ a: p.soloWon, b: p.soloPlayed })}</span>

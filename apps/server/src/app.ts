@@ -7,6 +7,7 @@ import {
   authConfig,
   clientMessage,
   codeParams,
+  pageQuery,
   created,
   createTable,
   hand,
@@ -202,11 +203,15 @@ export async function buildApp(opts: AppOptions) {
     return manager.list();
   });
 
-  app.get('/api/tables/archived', { schema: { response: responds(archivedList) } }, async (req, reply) => {
-    const u = await requireUser(req, reply);
-    if (!u) return reply;
-    return manager.archivedFor(u.id);
-  });
+  app.get(
+    '/api/tables/archived',
+    { schema: { querystring: pageQuery, response: responds(archivedList) } },
+    async (req, reply) => {
+      const u = await requireUser(req, reply);
+      if (!u) return reply;
+      return manager.archivedFor(u.id, req.query.offset);
+    },
+  );
 
   app.get(
     '/api/tables/code/:code',

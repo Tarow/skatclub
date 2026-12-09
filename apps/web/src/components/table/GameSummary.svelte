@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { ScoreRow } from '@skat/api';
   import { lossEntry } from '../../lib/scoring';
-  import { TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { m as msg } from '../../paraglide/messages.js';
 
   import { calcRows, contractWithMatadors, type TableModel } from './model';
@@ -33,7 +32,6 @@
 
 <div class="summary-card">
   <header class="panel summary">
-    {#if row.bock}<span class="eyebrow">{msg.table_bock_round()}</span>{/if}
     <div class="title">
       {#if tag}<span class="tag">{tag}</span>{/if}
       <h2 class="display">{headline}</h2>
@@ -53,8 +51,7 @@
         <dt>{msg.rb_listed()}</dt>
         <dd>
           {#each listed as l (l.id)}
-            {@const tone = m.toneOf(l.id)}
-            <span class="chip" style:background={TONE_VAR[tone]} style:color={TONE_TEXT[tone]}>
+            <span class="chip">
               {m.nameOf(l.id)}
               {l.entry}
             </span>
@@ -77,13 +74,6 @@
     flex-direction: column;
     gap: 12px;
     padding: 16px 18px;
-  }
-  .eyebrow {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
   }
   .title {
     display: flex;
@@ -145,8 +135,11 @@
     justify-content: flex-end;
     gap: 6px;
   }
+  /* white for everyone: the points are a result, not a seat */
   .listed .chip {
     border: var(--bw-thin) solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
     font-size: 1rem;
     font-weight: 900;
     font-family: var(--font-display);

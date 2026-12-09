@@ -27,7 +27,6 @@
 
   const here = $derived(tableStats(m.t).players.get(userId) ?? null);
   const name = $derived(m.nameOf(userId));
-  const isMe = $derived(userId === m.me.id);
   const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
   const favourite = $derived.by(() => {
     const g = stats?.byGame[0]?.game;
@@ -55,7 +54,7 @@
     <div class="who">
       <Disc {name} tone={m.toneOf(userId)} size={56} />
       <div>
-        <strong>{isMe ? msg.name_you({ name }) : name}</strong>
+        <strong>{name}</strong>
         {#if stats}<span>@{stats.user.handle}</span>{/if}
       </div>
     </div>
@@ -64,10 +63,7 @@
 
   <section class="here on-table" aria-label={m.t.name}>
     <dl>
-      <div>
-        <dt>{msg.aw_col_loss()}</dt>
-        <dd>{here?.loss ?? 0}</dd>
-      </div>
+      <!-- the score is already on the Liste behind the card -->
       <div>
         <dt>{msg.pc_solo_won()}</dt>
         <dd>{here ? `${here.soloWon} / ${here.soloPlayed}` : '–'}</dd>
@@ -80,7 +76,7 @@
   </section>
 
   <section class="panel all" aria-busy={!stats}>
-    <h2 class="kicker">{msg.pc_all()}</h2>
+    <h2 class="sr-only">{msg.pc_all()}</h2>
     <dl>
       <div>
         <dt>{msg.aw_games()}</dt>
@@ -182,13 +178,6 @@
     font-weight: 800;
     cursor: pointer;
   }
-  .kicker {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
   section {
     display: flex;
     flex-direction: column;
@@ -205,11 +194,8 @@
   }
   dl {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px 8px;
-  }
-  .all dl {
     grid-template-columns: repeat(2, 1fr);
+    gap: 10px 8px;
   }
   dl div {
     display: flex;

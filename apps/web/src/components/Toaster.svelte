@@ -61,7 +61,7 @@
     box-shadow: 0 0 0 var(--bw-thin) var(--line);
   }
   .error .dot {
-    background: var(--seat2);
+    background: var(--alert);
   }
   .success .dot {
     background: var(--surface);

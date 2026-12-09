@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Seat } from '@skat/engine';
+  import { TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { displayHand } from '../../lib/settings.svelte';
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
@@ -12,7 +13,6 @@
   const uid = $derived(m.seatUser(seat) ?? 0);
   const name = $derived(m.nameOf(uid));
   const turn = $derived(h.toAct === seat && h.phase !== 'done');
-  const say = $derived(m.lastSay(seat));
   const open = $derived(h.ouvert && h.declarer === seat ? displayHand(h.ouvert, h.game ?? undefined) : null);
   const kontra = $derived.by(() => {
     if (h.kontra === seat) return msg.seat_says_kontra();
@@ -39,9 +39,12 @@
   <Disc {name} tone={m.seatToneOf(seat)} size={60} {turn} {winner} {offline} />
   <span class="name">{name}</span>
   {#if kontra}
-    <span class="chip seat2 kontra">{kontra}</span>
-  {:else if say && !passed}
-    {#key say}<span class="say">{say}</span>{/key}
+    <span
+      class="chip player kontra"
+      style:--chip-bg={TONE_VAR[m.seatToneOf(seat)]}
+      style:--chip-fg={TONE_TEXT[m.seatToneOf(seat)]}>
+      {kontra}
+    </span>
   {:else if line}
     <!-- desktop-only, except offline; the phone seat shows the name alone -->
     <span class="line" class:keep={offline}>{line}</span>
@@ -74,15 +77,6 @@
     font-size: var(--seat-name, 0.875rem);
     font-weight: 800;
   }
-  .say {
-    padding: 2px 8px;
-    border-radius: calc(10px * var(--radius-scale));
-    background: var(--surface);
-    color: var(--ink);
-    font-size: var(--fs-xs);
-    font-weight: 800;
-    animation: pop var(--dur-ring) var(--ease-out);
-  }
   .kontra {
     padding: 2px 8px;
     border: var(--bw-thin) solid var(--line);
@@ -109,11 +103,5 @@
   }
   .open > :global(.card + .card) {
     margin-left: -24px;
-  }
-  @keyframes pop {
-    from {
-      transform: scale(0.8);
-      opacity: 0;
-    }
   }
 </style>

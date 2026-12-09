@@ -338,6 +338,10 @@ describe('archiving', () => {
     const done = await playHand(clients);
     other.send({ type: 'archive' });
     await other.until(() => other.errors.includes('host_only_archive'));
+    // one player leaves before the host closes the table
+    const leaver = clients[2]!;
+    leaver.send({ type: 'leave' });
+    await host.until((nv) => nv.members.length === 2);
 
     host.send({ type: 'archive' });
     const v = await other.until((nv) => nv.archived !== null);
@@ -354,16 +358,25 @@ describe('archiving', () => {
     expect(active.body.map((t: { id: number }) => t.id)).not.toContain(tableId);
     expect((await api(`/api/tables/code/${encodeURIComponent(v.inviteCode)}`, users[0]!.cookie)).status).toBe(404);
     const archived = await api('/api/tables/archived', users[1]!.cookie);
-    expect(archived.body).toEqual([
-      {
-        id: tableId,
-        name: 'Archiv',
-        games: 1,
-        archivedAt: v.archived!.at,
-        reason: 'manual',
-        seats: users.map((u, i) => ({ userId: u.id, name: ['olga', 'paul', 'quirin'][i] })),
-      },
-    ]);
+    const deltas = done.scores[0]!.deltas;
+    const entry = {
+      id: tableId,
+      name: 'Archiv',
+      games: 1,
+      lastAt: expect.any(Number),
+      left: false,
+      standings: users.map((u, i) => ({
+        userId: u.id,
+        name: ['olga', 'paul', 'quirin'][i],
+        delta: deltas[u.id] ?? 0,
+      })),
+    };
+    expect(archived.body).toEqual({ total: 1, tables: [entry] });
+    expect((await api('/api/tables/archived', leaver.user.cookie)).body).toEqual({
+      total: 1,
+      tables: [{ ...entry, left: true }],
+    });
+    expect((await api('/api/tables/archived?offset=1', users[1]!.cookie)).body).toEqual({ total: 1, tables: [] });
     expect((await api(`/api/tables/${tableId}/hands/1`, users[1]!.cookie)).status).toBe(200);
 
     // anyone opening it later only views it and does not become a member
@@ -373,7 +386,7 @@ describe('archiving', () => {
     const seen = await visitor.until((nv) => nv.id === tableId);
     expect(seen.archived?.reason).toBe('manual');
     expect(seen.members.map((m) => m.userId)).not.toContain(visitor.user.id);
-    expect((await api('/api/tables/archived', visitor.user.cookie)).body).toEqual([]);
+    expect((await api('/api/tables/archived', visitor.user.cookie)).body).toEqual({ total: 0, tables: [] });
     for (const c of [...clients, visitor]) c.ws.close();
   });
 
@@ -404,10 +417,8 @@ describe('archiving', () => {
     expect(v.archived!.reason).toBe('auto');
     expect(v.hand).toBeNull();
     expect(v.scores).toEqual([]);
-    const archived = await api('/api/tables/archived', users[0]!.cookie);
-    expect(archived.body.map((t: { id: number; reason: string; games: number }) => [t.id, t.reason, t.games])).toEqual([
-      [tableId, 'auto', 0],
-    ]);
+    // no game was finished, so the table is not in anyone's Archiv
+    expect((await api('/api/tables/archived', users[0]!.cookie)).body).toEqual({ total: 0, tables: [] });
     spectator.ws.close();
   });
 });

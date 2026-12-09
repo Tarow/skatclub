@@ -39,7 +39,7 @@ export interface Routes {
   'POST /api/account/password': { body: PasswordChange; res: Account };
   'DELETE /api/account/oidc': { res: Account };
   'GET /api/tables': { res: TableList };
-  'GET /api/tables/archived': { res: ArchivedList };
+  'GET /api/tables/archived?offset=:offset': { res: ArchivedList };
   'GET /api/tables/code/:code': { res: Created };
   'POST /api/tables': { body: CreateTable; res: Created };
   'GET /api/tables/:id/hands/:no': { res: Hand };

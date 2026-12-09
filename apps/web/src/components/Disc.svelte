@@ -13,7 +13,7 @@
     name: string;
     tone?: Tone;
     size?: number;
-    /** yellow 5px ring: whose turn it is */
+    /** 5px ring: whose turn it is; yellow only on your own disc */
     turn?: boolean;
     /** white ring: took the trick */
     winner?: boolean;
@@ -47,19 +47,37 @@
     background: var(--you);
     color: var(--onAccent);
   }
-  .seat2 {
-    background: var(--seat2);
-    color: var(--onAccent);
+  .p1 {
+    background: var(--player1);
+  }
+  .p2 {
+    background: var(--player2);
+  }
+  .p3 {
+    background: var(--player3);
+  }
+  .p4 {
+    background: var(--player4);
+  }
+  .p1 {
+    color: var(--onPlayer1);
+  }
+  .p2 {
+    color: var(--onPlayer2);
+  }
+  .p3 {
+    color: var(--onPlayer3);
+  }
+  .p4 {
+    color: var(--onPlayer4);
   }
   .surface {
     background: var(--surface);
   }
-  .fill {
-    background: var(--fill);
-    color: var(--onFill);
-    border-color: var(--disc-fill-edge, var(--line));
-  }
   .turn {
+    box-shadow: 0 0 0 5px var(--ink);
+  }
+  .you.turn {
     box-shadow: 0 0 0 5px var(--you);
   }
   .winner {

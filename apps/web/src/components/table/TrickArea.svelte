@@ -41,7 +41,7 @@
   aria-label={msg.trick_label()}
   aria-live="polite">
   {#if waitingForMe}
-    <div class="slot bottom" aria-hidden="true"><span></span><b>{msg.seat_you()}</b></div>
+    <div class="slot bottom" aria-hidden="true"><span></span></div>
   {/if}
   {#each cards as tc, i (tc.card)}
     {@const place = m.placeOf(tc.seat)}
@@ -113,17 +113,6 @@
     aspect-ratio: var(--card-ratio);
     border: 3px dashed var(--you);
     border-radius: calc(7px * var(--radius-scale));
-  }
-  .slot b {
-    display: block;
-    margin-top: 6px;
-    text-align: center;
-    color: var(--youOnTable);
-    background: var(--youOnTableBg);
-    box-shadow: 0 0 0 3px var(--youOnTableBg);
-    border-radius: calc(4px * var(--radius-scale));
-    font-size: var(--fs-xs);
-    font-weight: 800;
   }
 
   .collect .tc {

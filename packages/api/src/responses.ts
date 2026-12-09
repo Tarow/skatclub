@@ -63,18 +63,25 @@ export const oidcTestResult = z.discriminatedUnion('ok', [
 
 export const tableList = z.array(z.custom<TableSummary>());
 
-export const archivedList = z.array(
-  z.object({
-    id: z.number(),
-    name: z.string(),
-    /** completed games on the Liste */
-    games: z.number(),
-    archivedAt: timestamp,
-    reason: z.enum(['manual', 'auto']),
-    /** everyone who was ever a member, in seat order */
-    seats: z.array(z.object({ userId: z.number(), name: z.string() })),
-  }),
-);
+/** one page of the closed tables the viewer played at least one game at, newest last game first */
+export const archivedList = z.object({
+  /** all such tables, not just this page */
+  total: z.number(),
+  tables: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      /** completed games on the Liste */
+      games: z.number(),
+      /** when the last game ended */
+      lastAt: timestamp,
+      /** the viewer left before the table closed; their total is the one at that time */
+      left: z.boolean(),
+      /** everyone who played there, in seat order, with their final score delta */
+      standings: z.array(z.object({ userId: z.number(), name: z.string(), delta: z.number() })),
+    }),
+  ),
+});
 
 /** the stored, replayable record of a finished hand */
 export type HandRecord = HandState & { players: number[]; sittingOut: number[]; dealerId: number };
@@ -125,7 +132,7 @@ export type Ok = z.output<typeof ok>;
 export type Created = z.output<typeof created>;
 export type TableList = z.output<typeof tableList>;
 export type ArchivedList = z.output<typeof archivedList>;
-export type ArchivedTable = ArchivedList[number];
+export type ArchivedTable = ArchivedList['tables'][number];
 export type AccountWithPassword = z.output<typeof accountWithPassword>;
 export type AuthConfig = z.output<typeof authConfig>;
 export type AdminAuth = z.output<typeof adminAuth>;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { fade, fly } from 'svelte/transition';
   import type { Me } from '../lib/api';
@@ -12,6 +13,7 @@
     open = $bindable(false),
     trigger = true,
     sheet = false,
+    head,
     onLogout,
   }: {
     me: Me;
@@ -21,6 +23,8 @@
     trigger?: boolean;
     /** always a bottom sheet, also on wider screens */
     sheet?: boolean;
+    /** menu items above the profile part, e.g. the current table's */
+    head?: Snippet;
     onLogout: () => void;
   } = $props();
 
@@ -29,10 +33,10 @@
   const narrow = new MediaQuery('max-width: 760px');
 
   const items = $derived([
-    { href: '#/account', label: m.acc_title() },
     { href: '#/stats', label: m.st_mine() },
+    { href: '#/account', label: m.acc_title() },
     { href: '#/settings', label: m.set_title() },
-    ...(me.isAdmin ? [{ href: '#/admin/users', label: m.adm_title(), admin: true }] : []),
+    ...(me.isAdmin ? [{ href: '#/admin/users', label: m.adm_title() }] : []),
   ]);
 
   function close(focus = false) {
@@ -96,6 +100,9 @@
       transition:fly={{ y: 12, duration: motion(200) }}
       {@attach (el) => el.querySelector<HTMLElement>('[role="menuitem"]')?.focus()}>
       <span class="grip" aria-hidden="true"></span>
+      {#if head}
+        <div class="head">{@render head()}</div>
+      {/if}
       <div class="who">
         <Disc name={me.displayName} tone="you" size={44} />
         <div>
@@ -106,9 +113,7 @@
       <nav>
         {#each items as it (it.href)}
           <a href={it.href} role="menuitem">
-            <span>
-              {it.label}{#if it.admin}<span class="badge">Admin</span>{/if}
-            </span>
+            <span>{it.label}</span>
             <span aria-hidden="true" class="chev">›</span>
           </a>
         {/each}
@@ -171,6 +176,38 @@
   .grip {
     display: none;
   }
+  /* the block above runs to the menu edges and ends in an ink rule */
+  .head {
+    margin: -18px -18px 0;
+    padding: 18px 18px 8px;
+    border-bottom: var(--bw) solid var(--line);
+  }
+  .head :global(.label) {
+    display: block;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .head :global(.item) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .head :global(.item + .item) {
+    border-top: var(--bw-hair) solid var(--divider);
+  }
   .who {
     display: flex;
     align-items: center;
@@ -219,14 +256,6 @@
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  .badge {
-    padding: 2px 8px;
-    border-radius: calc(12px * var(--radius-scale));
-    background: var(--fill);
-    color: var(--onFill);
-    font-size: var(--fs-label);
-    font-weight: 800;
   }
   .chev {
     font-size: 1.125rem;

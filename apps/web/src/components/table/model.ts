@@ -9,6 +9,7 @@ import {
   levelsOf,
 } from '@skat/engine';
 import type { TableView } from '@skat/api';
+import { lossPoints, placeIn } from '../../lib/scoring';
 import { listNames } from '../../lib/i18n.svelte';
 import type { Me } from '../../lib/api';
 import { m as msg } from '../../paraglide/messages.js';
@@ -160,13 +161,27 @@ export function tableModel(t: TableView, me: Me) {
     ? msg.table_last_trick_of({ n: lastTrickNo, name: seatName(h.lastTrick.winner) })
     : '';
   let contractLine: string | null = null;
+  // the phone's game badge: "Heinz · Pik Hand · Bock"
+  let badge: string | null = null;
   if (h?.game && h.declarer !== null) {
     const contract = contractName(h.game, h.announcements);
+    badge = [
+      h.declarer === you ? msg.contract_you({ contract }) : `${seatName(h.declarer)} · ${contract}`,
+      t.currentBock && 'Bock',
+    ]
+      .filter(Boolean)
+      .join(' · ');
     contractLine =
       h.declarer === you
         ? msg.contract_you({ contract })
         : msg.contract_player({ name: seatName(h.declarer), contract });
   }
+  const lossOf = (id: number) => lossPoints(t.totals[id] ?? 0);
+  const placeOf_ = (id: number) =>
+    placeIn(
+      memberIds.map((x) => t.totals[x] ?? 0),
+      t.totals[id] ?? 0,
+    );
   let kontraText: string | null = null;
   if (h && h.kontra !== null) kontraText = h.re ? 'Kontra · Re' : 'Kontra';
   return {
@@ -190,7 +205,10 @@ export function tableModel(t: TableView, me: Me) {
     lastTrickLine,
     gameNo,
     contractLine,
+    badge,
     kontraText,
+    lossOf,
+    rankOf: placeOf_,
     capacity: t.settings.seats ?? Math.max(3, t.members.length),
     isHost: t.hostId === me.id,
     myMember: member(me.id),

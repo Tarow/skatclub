@@ -20,6 +20,7 @@ import {
   toAct,
 } from '@skat/engine';
 import {
+  type ArchivedList,
   type ArchivedTable,
   type ArchiveReason,
   type ScoreRow,
@@ -397,6 +398,9 @@ export class Table {
   }
 }
 
+/** closed tables per request of the Archiv; it loads more while scrolling */
+export const ARCHIVE_PAGE = 20;
+
 const CODE_RANKS = ['B', 'D', 'K', 'A'];
 const CODE_SUITS = ['KREUZ', 'PIK', 'HERZ', 'KARO'];
 const pick = <T>(xs: readonly T[]) => xs[randomInt(xs.length)]!;
@@ -456,19 +460,40 @@ export class TableManager {
   }
 
   /** archived tables the user was ever a member of, newest first */
-  archivedFor(userId: number): ArchivedTable[] {
+  archivedFor(userId: number, offset: number): ArchivedList {
+    // a table counts once the user sat in at least one hand there
+    const mine = `FROM tables t JOIN table_members me ON me.table_id = t.id AND me.user_id = :user
+      WHERE t.status = 'archived' AND EXISTS (
+        SELECT 1 FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
+        WHERE h.table_id = t.id AND hp.user_id = :user AND hp.seat IS NOT NULL)`;
+    const { total } = this.db.prepare(`SELECT COUNT(*) AS total ${mine}`).get({ user: userId }) as { total: number };
     const rows = this.db
       .prepare(
-        `SELECT t.id, t.name, t.hand_no AS games, t.archived_at AS archivedAt, t.archive_reason AS reason
-         FROM tables t JOIN table_members me ON me.table_id = t.id AND me.user_id = ?
-         WHERE t.status = 'archived' ORDER BY t.archived_at DESC`,
+        // left early: someone else stayed longer; the last one to leave closed the table and did not leave it early
+        `SELECT t.id, t.name, t.hand_no AS games,
+           (SELECT MAX(h.ended_at) FROM hands h WHERE h.table_id = t.id) AS lastAt,
+           me.left_at IS NOT NULL AND EXISTS (
+             SELECT 1 FROM table_members o WHERE o.table_id = t.id AND o.user_id != me.user_id
+               AND (o.left_at IS NULL OR o.left_at > me.left_at)) AS left
+         ${mine} ORDER BY lastAt DESC, t.id DESC LIMIT :limit OFFSET :offset`,
       )
-      .all(userId) as Omit<ArchivedTable, 'seats'>[];
-    const seats = this.db.prepare(
-      `SELECT m.user_id AS userId, ${nameSql('u')} AS name FROM table_members m JOIN users u ON u.id = m.user_id
-       WHERE m.table_id = ? ORDER BY m.seat_order`,
+      .all({ user: userId, limit: ARCHIVE_PAGE, offset }) as (Omit<ArchivedTable, 'standings' | 'left'> & {
+      left: number;
+    })[];
+    const standings = this.db.prepare(
+      `SELECT hp.user_id AS userId, ${nameSql('u')} AS name, SUM(hp.delta) AS delta
+       FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN users u ON u.id = hp.user_id
+         LEFT JOIN table_members m ON m.table_id = h.table_id AND m.user_id = hp.user_id
+       WHERE h.table_id = ? GROUP BY hp.user_id ORDER BY m.seat_order`,
     );
-    return rows.map((r) => ({ ...r, seats: seats.all(r.id) as ArchivedTable['seats'] }));
+    return {
+      total,
+      tables: rows.map((r) => ({
+        ...r,
+        left: !!r.left,
+        standings: standings.all(r.id) as ArchivedTable['standings'],
+      })),
+    };
   }
 
   byCode(input: string) {

@@ -2,12 +2,14 @@
   import type { ScoreRow } from '@skat/api';
   import { dateFmt } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
-  import { lossEntry, lossPoints, scoringName } from '../../lib/scoring';
+  import { lossEntry, lossPoints } from '../../lib/scoring';
   import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
+  import { logout } from '../../lib/session';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Disc from '../Disc.svelte';
+  import ProfileMenu from '../ProfileMenu.svelte';
   import GameReport from './GameReport.svelte';
   import { contractWithMatadors, type TableModel } from './model';
   import { tableStats } from './tableStats';
@@ -98,18 +100,23 @@
       lost: !r.won,
     };
   }
-  const losses = (id: number) =>
-    t.scores.filter((row) => {
-      const r = row.result;
-      if (r.kind === 'game') return !r.won && row.players[r.declarer] === id;
-      return r.kind === 'ramsch' && r.losers.some((s) => row.players[s] === id);
-    }).length;
+  /** null: this member dealt and sat out */
   function cell(row: ScoreRow, id: number) {
     const delta = row.deltas[id];
     if (delta !== undefined) return lossEntry(delta);
-    return row.dealer === id && !row.players.includes(id) ? msg.li_role_deals() : '·';
+    return row.dealer === id && !row.players.includes(id) ? null : '·';
   }
 </script>
+
+{#snippet entry(v: string | null)}
+  {#if v === null}
+    <span class="deals" role="img" aria-label={msg.li_role_deals()}>
+      <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="11" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+      </svg>
+    </span>
+  {:else}{v}{/if}
+{/snippet}
 
 {#snippet ini(id: number | null, size: number)}
   {#if id === null}
@@ -122,6 +129,16 @@
 {/snippet}
 
 <div class="liste" class:detail={current !== null}>
+  <!-- desktop: one header line across both columns; the phone keeps the big title in the list column -->
+  <header class="bar">
+    {#if t.archived}
+      <a class="pill" href="#/">{msg.nav_back_tables()}</a>
+    {:else}
+      <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
+    {/if}
+    <strong>{msg.table_liste()} · {t.name}</strong>
+    <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
+  </header>
   <section class="main">
     <div class="nav">
       {#if t.archived}
@@ -132,7 +149,7 @@
     </div>
     <div class="title">
       <h1 class="display">{msg.table_liste()}</h1>
-      <p>{t.name} · {scoringName(t.settings.scoringMode)}</p>
+      <p>{t.name}</p>
       {#if archivedNote}<p class="archived" role="status">{archivedNote}</p>{/if}
     </div>
 
@@ -142,17 +159,13 @@
           <a class="tot" href="#/table/{t.id}/liste/spieler/{id}" aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
           <strong>{lossPoints(t.totals[id] ?? 0)}</strong>
-          <span>
-            {id === m.me.id ? msg.name_you({ name: m.nameOf(id) }) : m.nameOf(id)}<span class="lost-n">
-              {msg.li_lost_count({ n: losses(id) })}
-            </span>
-          </span>
+          <span>{m.nameOf(id)}</span>
         </li>
       {/each}
     </ul>
 
     <a class="aw" href="#/table/{t.id}/auswertung">
-      <span class="line">{msg.table_games_count({ n: ts.games })} · {msg.li_bock_rounds({ n: ts.bockRounds })}</span>
+      <span class="line">{msg.table_games_count({ n: ts.games })}</span>
       <span class="go">{msg.li_auswertung()}</span>
     </a>
 
@@ -208,28 +221,19 @@
               <td>
                 <a class="game" href="#/table/{t.id}/liste/{row.handNo}">
                   {@render ini(d.who, 30)}
-                  <span>
-                    <strong>{d.title}</strong><small>
-                      {msg.sitout_deals({ name: m.nameOf(row.dealer) })}{row.bock ? ' · Bock' : ''}
-                    </small>
-                  </span>
+                  <!-- the dealer shows as the card icon in their column -->
+                  <strong>{d.title}</strong>
                 </a>
               </td>
-              <td class="ann">{d.ann}</td>
+              <td class="ann">{[row.bock && 'Bock', d.ann !== '–' && d.ann].filter(Boolean).join(' · ') || '–'}</td>
               <td class="r v">{d.value}</td>
               <td class="res" class:lost={d.lost}>{d.res}</td>
               {#each columns as id (id)}
-                <td class="c" class:hit={row.deltas[id] !== undefined}>{cell(row, id)}</td>
+                <td class="c" class:hit={row.deltas[id] !== undefined}>{@render entry(cell(row, id))}</td>
               {/each}
             </tr>
           {/each}
         </tbody>
-        <tfoot>
-          <tr>
-            <td></td><td colspan="4">{msg.li_total_after({ n: t.scores.at(-1)?.handNo ?? 0 })}</td>
-            {#each columns as id (id)}<td class="c">{lossPoints(t.totals[id] ?? 0)}</td>{/each}
-          </tr>
-        </tfoot>
       </table>
     </div>
 
@@ -258,6 +262,12 @@
 </div>
 
 <style>
+  .deals {
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    color: var(--muted);
+  }
   .liste {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 420px;
@@ -265,6 +275,9 @@
     width: min(100%, 90rem);
     margin: 0 auto;
     padding: var(--sp-4) var(--sp-7) var(--sp-10);
+  }
+  .bar {
+    display: none;
   }
   .main {
     display: flex;
@@ -315,7 +328,6 @@
     color: var(--onTable);
     text-align: center;
     list-style: none;
-    --disc-fill-edge: var(--surface);
   }
   .totals li {
     position: relative;
@@ -380,10 +392,10 @@
     gap: 6px;
   }
   .filters button {
-    height: 36px;
-    padding: 0 14px;
+    height: var(--tap);
+    padding: 0 16px;
     border: var(--bw-thin) solid var(--line);
-    border-radius: calc(18px * var(--radius-scale));
+    border-radius: calc(22px * var(--radius-scale));
     background: transparent;
     font-size: var(--fs-sm);
     font-weight: 800;
@@ -509,16 +521,24 @@
   tbody tr td:last-child {
     border-radius: 0 calc(14px * var(--radius-scale)) calc(14px * var(--radius-scale)) 0;
   }
-  tbody tr.sel td,
-  tbody tr.sel td.c.hit {
-    background: var(--you);
-    color: var(--onAccent);
+  /* the open report's row; not yellow, which only ever means you */
+  tbody tr.sel td {
+    background: var(--selected);
+    box-shadow:
+      inset 0 var(--bw) 0 var(--line),
+      inset 0 calc(-1 * var(--bw)) 0 var(--line);
   }
-  tbody tr.sel :is(.c, .res) {
-    color: var(--onAccentMuted);
+  tbody tr.sel td:first-child {
+    box-shadow:
+      inset 0 var(--bw) 0 var(--line),
+      inset 0 calc(-1 * var(--bw)) 0 var(--line),
+      inset var(--bw) 0 0 var(--line);
   }
-  tbody tr.sel .game small {
-    color: var(--onAccentMuted2);
+  tbody tr.sel td:last-child {
+    box-shadow:
+      inset 0 var(--bw) 0 var(--line),
+      inset 0 calc(-1 * var(--bw)) 0 var(--line),
+      inset calc(-1 * var(--bw)) 0 0 var(--line);
   }
   .r {
     text-align: right;
@@ -541,16 +561,8 @@
     gap: 10px;
     text-decoration: none;
   }
-  .game > span:not(.ini) {
-    display: flex;
-    flex-direction: column;
-  }
   .game strong {
     font-weight: 800;
-  }
-  .game small {
-    font-size: var(--fs-xs);
-    color: var(--muted2);
   }
   .ann {
     font-size: var(--fs-xs);
@@ -564,15 +576,6 @@
     font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--muted);
-  }
-  tfoot td {
-    border-top: var(--bw) solid var(--line);
-    font-weight: 900;
-    font-family: var(--font-display);
-    color: var(--ink);
-  }
-  tbody tr.sel .res.lost {
-    color: var(--alert);
   }
 
   .actions {
@@ -592,73 +595,64 @@
     padding: 18px 20px;
   }
 
-  .lost-n {
-    display: none;
-  }
-  /* desktop: one surface tile per player instead of the table-coloured bar */
+  /* desktop: the standings band runs disc, number and name side by side */
   @media (min-width: 1024px) {
-    .aw {
-      height: auto;
-      padding: 10px 12px 10px 18px;
-      border: 0;
-      border-radius: calc(18px * var(--radius-scale));
-      background: var(--table);
-      color: var(--onTable);
+    .bar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
     }
-    .aw .line {
-      font-size: 0.875rem;
-      font-weight: 700;
+    .bar strong {
+      font-size: var(--fs-md);
+      font-weight: 800;
+    }
+    .bar .menu {
+      margin-left: auto;
+    }
+    .nav,
+    .title:not(:has(.archived)),
+    h1,
+    .title p:not(.archived) {
+      display: none;
+    }
+    .aw {
+      height: 52px;
+      padding: 0 8px 0 18px;
+      border-radius: var(--r-card);
     }
     .aw .go {
       display: flex;
       align-items: center;
-      height: 32px;
+      height: 36px;
       padding: 0 14px;
-      border-radius: calc(16px * var(--radius-scale));
-      background: var(--surface);
-      color: var(--ink);
-      font-size: var(--fs-sm);
+      border-radius: calc(18px * var(--radius-scale));
+      background: var(--selected);
     }
     .totals {
-      grid-auto-flow: row;
-      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-      gap: var(--sp-4);
-      padding: 0;
-      background: none;
-      color: var(--ink);
+      padding: 14px 20px;
       text-align: left;
-      --disc-fill-edge: var(--line);
     }
     .totals li {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       grid-template-areas: 'disc num' 'disc name';
       align-items: center;
+      justify-content: start;
       column-gap: var(--sp-3);
       row-gap: 0;
-      padding: 14px 16px;
-      border: var(--bw) solid var(--line);
-      box-shadow: var(--shadow);
-      border-radius: var(--r-card);
-      background: var(--surface);
     }
-    /* Disc sets its size inline, so the larger tile disc needs !important */
+    /* Disc sets its size inline, so the larger band disc needs !important */
     .totals li > :global(.disc) {
       grid-area: disc;
-      --size: 48px !important;
+      --size: 44px !important;
     }
     .totals strong {
       grid-area: num;
       font-size: var(--fs-2xl);
-      font-family: var(--font-display);
     }
     .totals span {
       grid-area: name;
-      font-size: var(--fs-xs);
-      color: var(--muted2);
-    }
-    .totals .lost-n {
-      display: inline;
     }
   }
 

@@ -146,9 +146,9 @@ input:focus-visible {
   font-weight: 900;
   font-family: var(--font-display);
 }
-.chip.seat2 {
-  background: var(--seat2);
-  color: var(--onAccent);
+.chip.player {
+  background: var(--chip-bg);
+  color: var(--chip-fg);
 }
 
 /* white cards with an ink outline, the basic container */
@@ -207,5 +207,22 @@ input.switch:checked {
 }
 input.switch:checked::after {
   transform: translateX(20px);
+  background: var(--surface);
+}
+/* fixed elsewhere (e.g. by the environment): greyed out, the position still readable */
+input.switch:disabled {
+  cursor: default;
+  border-color: var(--line-soft);
+  box-shadow: none;
+  background: var(--btn-off-bg);
+}
+input.switch:disabled::after {
+  background: var(--line-soft);
+}
+input.switch:disabled:checked {
+  border-color: var(--disabled);
+  background: var(--disabled);
+}
+input.switch:disabled:checked::after {
   background: var(--surface);
 }

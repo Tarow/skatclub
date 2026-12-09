@@ -25,6 +25,7 @@ const intParam = z.coerce.number().int();
 
 export const idParams = z.object({ id: intParam });
 export const codeParams = z.object({ code: z.string().max(40) });
+export const pageQuery = z.object({ offset: intParam.min(0).default(0) });
 export const handParams = z.object({ id: intParam, no: intParam });
 
 export const registration = z.object({

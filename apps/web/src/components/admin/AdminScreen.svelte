@@ -100,7 +100,10 @@
       border-radius: calc(26px * var(--radius-scale));
       background: var(--surface);
     }
-    .kicker,
+    /* the page title already says it */
+    .kicker {
+      display: none;
+    }
     .side a {
       justify-content: center;
       gap: 6px;

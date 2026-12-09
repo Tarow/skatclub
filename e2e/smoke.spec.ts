@@ -3,7 +3,7 @@ import { type Browser, type Page, expect, test } from '@playwright/test';
 async function register(browser: Browser, name: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/');
-  await page.getByRole('radio', { name: 'Registrieren' }).click();
+  await page.getByRole('button', { name: 'Registrieren' }).click();
   await page.getByLabel('Benutzername').fill(name);
   await page.getByLabel('E-Mail').fill(`${name}@e2e.test`);
   await page.getByLabel('Passwort', { exact: true }).fill('e2e-secret-1');

@@ -24,7 +24,7 @@
   .seg {
     display: grid;
     grid-template-columns: repeat(var(--n), 1fr);
-    padding: 3px;
+    padding: 4px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
     border-radius: var(--r-pill);

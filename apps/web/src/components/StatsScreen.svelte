@@ -34,7 +34,7 @@
 </script>
 
 <section class="stats">
-  <PageHead title={own || !data ? m.st_mine() : data.user.username} />
+  <PageHead title={own || !data ? m.st_mine() : data.user.username} {me} />
 
   {#if error}
     <p class="field-error">{describeError(error)}</p>
@@ -51,7 +51,7 @@
     <div class="grid">
       <div class="col">
         <section class="panel card overall">
-          <h2 class="kicker">{m.st_overall()}</h2>
+          <h2 class="sr-only">{m.st_overall()}</h2>
           <dl class="kpis">
             <div>
               <dt>{m.aw_games()}</dt>
@@ -128,7 +128,7 @@
                 <li title={p.tableName}>
                   <span class="stack">
                     <span class="v">{v}</span>
-                    <span class="bar" class:you={own} style="height:{(v / maxLoss) * 100}%"></span>
+                    <span class="bar" style="height:{(v / maxLoss) * 100}%"></span>
                   </span>
                   <span class="d">{day(p.lastAt)}</span>
                 </li>
@@ -225,13 +225,6 @@
     gap: 12px;
     padding: 16px 18px;
   }
-  .kicker {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
   h2 {
     font-size: 1rem;
     font-weight: 900;
@@ -325,8 +318,8 @@
   }
   .streak li.lost {
     border: var(--bw-thin) solid var(--line);
-    background: var(--seat2);
-    color: var(--onAccent);
+    background: var(--alert);
+    color: var(--surface);
     font-size: var(--fs-xs);
     font-weight: 900;
     font-family: var(--font-display);
@@ -364,10 +357,8 @@
     border: var(--bw-thin) solid var(--line);
     border-bottom: 0;
     border-radius: calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)) 0 0;
-    background: var(--surface);
-  }
-  .bar.you {
-    background: var(--you);
+    /* a result, not you: table blue for everyone's stats */
+    background: var(--table);
   }
   .chart .d {
     margin: 0 -8px;

@@ -226,26 +226,6 @@
     gap: 6px;
     margin-top: 8px;
   }
-  .scoring :global(.seg) {
-    padding: 0;
-    gap: 8px;
-    border: 0;
-    box-shadow: none;
-    background: none;
-  }
-  .scoring :global(.seg button) {
-    border: var(--bw) solid var(--line);
-    border-radius: calc(26px * var(--radius-scale));
-    background: var(--surface);
-    font-size: 1rem;
-  }
-  .scoring :global(.seg button.on) {
-    background: var(--fill);
-  }
-  .scoring :global(.seg button:focus-visible) {
-    outline: 3px solid var(--focus);
-    outline-offset: 3px;
-  }
   .chips {
     display: flex;
     flex-wrap: wrap;

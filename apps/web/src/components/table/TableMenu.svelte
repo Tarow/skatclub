@@ -10,21 +10,31 @@
   import ProfileMenu from '../ProfileMenu.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
   import ListeCard from './ListeCard.svelte';
+  import RulesList from './RulesList.svelte';
   import type { TableModel } from './model';
 
   let {
     m,
     open = $bindable(false),
+    rulesOpen = $bindable(false),
+    leaveOpen = $bindable(false),
     onLastTrick,
   }: {
     m: TableModel;
     open?: boolean;
+    /** also opened from the desktop profile menu */
+    rulesOpen?: boolean;
+    leaveOpen?: boolean;
     onLastTrick: () => void;
   } = $props();
 
   const t = $derived(m.t);
   const h = $derived(m.h);
-  let leaveOpen = $state(false);
+  const rulesSummary = $derived(
+    [t.settings.ramsch && 'Ramsch', t.settings.bock && 'Bock', t.settings.kontra && 'Kontra']
+      .filter(Boolean)
+      .join(', '),
+  );
   let archiveOpen = $state(false);
   let profileOpen = $state(false);
 </script>
@@ -53,7 +63,7 @@
       </div>
     </div>
 
-    <ListeCard {m} />
+    <ListeCard {m} more />
 
     <div class="panel list">
       {#if h?.lastTrick}
@@ -65,6 +75,14 @@
       <a class="item" href="#/table/{t.id}/auswertung">
         <span>{msg.tm_auswertung()}</span><small aria-hidden="true">›</small>
       </a>
+      <button class="item" aria-haspopup="dialog" onclick={() => ((open = false), (rulesOpen = true))}>
+        <span>{msg.wr_rules()}</span><small>{rulesSummary} ›</small>
+      </button>
+      {#if h && m.running && h.bid}
+        <div class="item static">
+          <span>{msg.tm_this_game()}</span><small>{msg.table_bid_at({ bid: h.bid })}</small>
+        </div>
+      {/if}
     </div>
 
     <div class="panel list">
@@ -84,6 +102,10 @@
 <ProfileMenu me={m.me} trigger={false} sheet bind:open={profileOpen} onLogout={logout} />
 
 <ArchiveDialog bind:open={archiveOpen} onDone={() => (open = false)} />
+
+<Dialog bind:open={rulesOpen} title={msg.wr_rules()} sheet>
+  <RulesList settings={t.settings} variant="sheet" />
+</Dialog>
 
 <Dialog bind:open={leaveOpen} title={msg.tm_leave_title()}>
   <p class="note">{msg.tm_leave_note()}</p>
@@ -185,6 +207,9 @@
   }
   .list > :global(* + *) {
     border-top: var(--bw-hair) solid var(--divider);
+  }
+  .item.static {
+    cursor: default;
   }
   .item small {
     font-size: var(--fs-sm);

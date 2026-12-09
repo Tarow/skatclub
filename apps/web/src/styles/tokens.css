@@ -1,6 +1,8 @@
 /* Skatclub design tokens. Every colour, font, outline, radius and shadow used by components comes from here.
    Colour tokens describe roles, not colours: --you only ever means "you" (your seat, your turn, your bid),
-   --table is always the game table, --fill the main button, --onFill text on it, --onAccent text on --you/--seat2.
+   --table is always the game table, --fill the main button, --onFill text on it, --onAccent text on --you,
+   --player1..4 the other seats in seat order with --onPlayer1..4 letters on them; --playerFill1..4 is the
+   same colour as a bar fill (hatched where the colour is the white of the bar track).
    Themes override the role values only. The selectors are not limited to :root, so a theme preview can set
    data-theme on any element and render in that theme's colours. */
 :root,
@@ -20,7 +22,19 @@
   --tableDash: #9fb0e6;
   --you: #f5cf3a;
   --onAccent: #14161f;
-  --seat2: #e0492f;
+  --player1: #ff8c42;
+  --player2: #ffffff;
+  --player3: #14161f;
+  --player4: #8b6cf5;
+  --onPlayer: #14161f;
+  --onPlayer1: var(--onPlayer);
+  --onPlayer2: var(--onPlayer);
+  --onPlayer3: #ffffff;
+  --onPlayer4: var(--onPlayer);
+  --playerFill1: var(--player1);
+  --playerFill2: repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--surface) 2px 6px);
+  --playerFill3: var(--player3);
+  --playerFill4: var(--player4);
   --selected: #eef0f7;
   --divider: #e6e3da;
   --alert: #c4321f;
@@ -52,6 +66,15 @@
 }
 
 [data-theme]:not([data-theme='standard']) {
+  /* pastel players: dark letters, plain fills */
+  --onPlayer1: var(--onPlayer);
+  --onPlayer2: var(--onPlayer);
+  --onPlayer3: var(--onPlayer);
+  --onPlayer4: var(--onPlayer);
+  --playerFill1: var(--player1);
+  --playerFill2: var(--player2);
+  --playerFill3: var(--player3);
+  --playerFill4: var(--player4);
   --focus: var(--ink);
   --mark: var(--ink);
   --disabled: color-mix(in srgb, var(--muted) 70%, var(--paper));
@@ -85,7 +108,11 @@
   --tableDash: #8fb39a;
   --you: #d9a93a;
   --onAccent: #2a1f17;
-  --seat2: #d98a66;
+  --player1: #b3a3d6;
+  --player2: #e3a27a;
+  --player3: #d9c7a0;
+  --player4: #bdb8ae;
+  --onPlayer: #2a1f17;
   --selected: #f1e4c6;
   --divider: #e2d6bd;
   --alert: #9c2a22;
@@ -98,25 +125,29 @@
 }
 
 [data-theme='nacht'] {
-  --paper: #0e1014;
-  --surface: #191c23;
+  --paper: #363c4a;
+  --surface: #404757;
   --ink: #eef0f4;
-  --muted: #a3aaba;
-  --muted2: #c3c8d3;
-  --line: #2f3542;
+  --muted: #c0c6d3;
+  --muted2: #d6dae3;
+  --line: #5c6578;
   --fill: #eef0f4;
   --onFill: #0e1014;
-  --table: #12151c;
-  --felt: #1d2535;
+  --table: #0b0d12;
+  --felt: #222b3d;
   --onTable: #eef0f4;
   --tableMuted: #8e97ab;
   --tableDash: #4a5366;
   --you: #c8f53c;
   --onAccent: #0e1014;
-  --seat2: #ff6b57;
-  --selected: #232a3a;
-  --divider: #262b35;
-  --alert: #ff7a66;
+  --player1: #a99cf0;
+  --player2: #f2a07a;
+  --player3: #d6c4a0;
+  --player4: #aab2c2;
+  --onPlayer: #0e1014;
+  --selected: #4a5265;
+  --divider: #4c5464;
+  --alert: #ffb8ac;
   --pik: #4fd18b;
   --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
   --font-body: 'Inter Variable', system-ui, sans-serif;
@@ -142,7 +173,11 @@
   --tableDash: #1d2a6b;
   --you: #ffe14d;
   --onAccent: #1d2a6b;
-  --seat2: #2ec4a0;
+  --player1: #a99bf2;
+  --player2: #ffb07a;
+  --player3: #e6d0a0;
+  --player4: #c4c6d6;
+  --onPlayer: #1d2a6b;
   --selected: #ffe3ec;
   --divider: #ead9c4;
   --alert: #c8174f;
@@ -170,7 +205,11 @@
   --tableDash: #d9a86a;
   --you: #f2a516;
   --onAccent: #3b1f0e;
-  --seat2: #e06a3a;
+  --player1: #b7a3d4;
+  --player2: #e8957a;
+  --player3: #e3cfa5;
+  --player4: #c2b8aa;
+  --onPlayer: #3b1f0e;
   --selected: #f7dfae;
   --divider: #e8d2a8;
   --alert: #a8321a;
@@ -186,19 +225,23 @@
   --paper: #ffffff;
   --surface: #ffffff;
   --ink: #000000;
-  --muted: #555555;
+  --muted: #444444;
   --muted2: #333333;
   --line: #000000;
   --fill: #000000;
   --onFill: #ffffff;
-  --table: #ececec;
+  --table: #cccccc;
   --felt: #ffffff;
   --onTable: #000000;
-  --tableMuted: #555555;
+  --tableMuted: #333333;
   --tableDash: #000000;
-  --you: #ff3b1f;
+  --you: #ffd400;
   --onAccent: #000000;
-  --seat2: #bdbdbd;
+  --player1: #b5a6ee;
+  --player2: #f4a46e;
+  --player3: #d9c9a4;
+  --player4: #d0d0d0;
+  --onPlayer: #000000;
   --selected: #f2f2f2;
   --divider: #d9d9d9;
   --alert: #d0021b;
@@ -211,25 +254,29 @@
 }
 
 [data-theme='neon'] {
-  --paper: #140a26;
-  --surface: #1e1238;
+  --paper: #3a2564;
+  --surface: #452f74;
   --ink: #f1ecff;
-  --muted: #b3a6d9;
+  --muted: #cbbff0;
   --muted2: #d0c7ee;
-  --line: #5b3fa8;
+  --line: #7a5fd0;
   --fill: #ff3fd8;
   --onFill: #140a26;
-  --table: #0d0620;
-  --felt: #2a1257;
+  --table: #0a0418;
+  --felt: #2d145e;
   --onTable: #f1ecff;
   --tableMuted: #b3a6d9;
   --tableDash: #7a5cd1;
   --you: #00e5ff;
   --onAccent: #140a26;
-  --seat2: #ffb020;
-  --selected: #2c1b52;
-  --divider: #2e2052;
-  --alert: #ff5a8a;
+  --player1: #c3a6ff;
+  --player2: #ffab85;
+  --player3: #e8d2a0;
+  --player4: #b9b3d6;
+  --onPlayer: #140a26;
+  --selected: #523a86;
+  --divider: #56408c;
+  --alert: #ffa3c2;
   --pik: #3df59a;
   --font-display: 'Chakra Petch', system-ui, sans-serif;
   --font-body: 'Rubik Variable', system-ui, sans-serif;
@@ -243,7 +290,7 @@
   --paper: #fdf1ec;
   --surface: #ffffff;
   --ink: #2e2552;
-  --muted: #5f5683;
+  --muted: #4f4673;
   --muted2: #4a4270;
   --line: #e6dcf5;
   --fill: #4a3a8c;
@@ -255,10 +302,14 @@
   --tableDash: #7a68b8;
   --you: #ffd166;
   --onAccent: #2e2552;
-  --seat2: #ff9f8a;
+  --player1: #a993ea;
+  --player2: #ffb08f;
+  --player3: #e9d3aa;
+  --player4: #cfd0dc;
+  --onPlayer: #2e2552;
   --selected: #f1ebff;
   --divider: #efe6f7;
-  --alert: #c23b5a;
+  --alert: #b02d4c;
   --pik: #1f7a55;
   --font-display: 'Fredoka Variable', system-ui, sans-serif;
   --font-body: 'Nunito Variable', system-ui, sans-serif;

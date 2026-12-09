@@ -24,7 +24,7 @@ function parse(s: Partial<Record<keyof Stored, unknown>>): Stored {
     deck: s.deck === 'german' ? 'german' : 'french',
     theme: isTheme(s.theme) ? s.theme : 'standard',
     reducedMotion: !!s.reducedMotion,
-    doubleTap: !!s.doubleTap,
+    doubleTap: s.doubleTap !== false,
     turnSound: s.turnSound !== false,
     highlightPlayable: s.highlightPlayable !== false,
     highCard: s.highCard === 'right' ? 'right' : 'left',

@@ -1,36 +1,30 @@
 <script lang="ts">
-  import { lossPoints, scoringName } from '../../lib/scoring';
-  import { initial } from '../../lib/seats';
+  import { lossPoints } from '../../lib/scoring';
   import { m as msg } from '../../paraglide/messages.js';
   import type { TableModel } from './model';
 
-  let { m, compact = false }: { m: TableModel; compact?: boolean } = $props();
+  /** more: spell out "Ganze Liste" next to the arrow (phone table menu); otherwise just the round arrow */
+  let { m, more = false }: { m: TableModel; more?: boolean } = $props();
   const t = $derived(m.t);
 </script>
 
-<a class="liste-card on-table" class:compact href="#/table/{t.id}/liste" aria-label={msg.lc_open()}>
-  {#if compact}
+<a class="liste-card on-table" href="#/table/{t.id}/liste" aria-label={msg.lc_open()}>
+  <span class="head">
     <strong>{msg.table_liste()}</strong>
-    <span class="nums">
-      {#each t.members as x (x.userId)}
-        <span class:you={x.userId === m.me.id}>{initial(x.name)} {lossPoints(t.totals[x.userId] ?? 0)}</span>
-      {/each}
-    </span>
-    <span class="go" aria-hidden="true">›</span>
-  {:else}
-    <span class="head">
-      <strong>{msg.table_liste()}</strong>
-      <span>{scoringName(t.settings.scoringMode)}<span class="go" aria-hidden="true">›</span></span>
-    </span>
-    <span class="totals" style="--n:{t.members.length}">
-      {#each t.members as x (x.userId)}
-        <span>
-          <small>{x.name}</small>
-          <b class:you={x.userId === m.me.id}>{lossPoints(t.totals[x.userId] ?? 0)}</b>
-        </span>
-      {/each}
-    </span>
-  {/if}
+    {#if more}
+      <span class="more" aria-hidden="true">{msg.lc_whole()} ›</span>
+    {:else}
+      <span class="go" aria-hidden="true">›</span>
+    {/if}
+  </span>
+  <span class="totals" style="--n:{t.members.length}">
+    {#each t.members as x (x.userId)}
+      <span>
+        <small>{x.name}</small>
+        <b class:you={x.userId === m.me.id}>{lossPoints(t.totals[x.userId] ?? 0)}</b>
+      </span>
+    {/each}
+  </span>
 </a>
 
 <style>
@@ -59,12 +53,9 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .head > span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-xs);
-    font-weight: 500;
+  .more {
+    font-size: var(--fs-sm);
+    font-weight: 700;
     color: var(--tableMuted);
   }
   .go {
@@ -109,23 +100,5 @@
     background: var(--youOnTableBg);
     box-shadow: 0 0 0 3px var(--youOnTableBg);
     border-radius: calc(4px * var(--radius-scale));
-  }
-  .compact {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px 10px 18px;
-    border-radius: var(--r-tile);
-  }
-  .compact strong {
-    font-size: 1rem;
-  }
-  .nums {
-    display: flex;
-    gap: 14px;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
   }
 </style>

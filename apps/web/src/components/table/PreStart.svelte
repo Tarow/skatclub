@@ -1,6 +1,5 @@
 <script lang="ts">
   import { socket } from '../../lib/socket.svelte';
-  import { CopyFeedback } from '../../lib/toast.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
@@ -23,7 +22,6 @@
   const row = $derived([slots[0], ...slots.slice(2), slots[1]].filter((x) => x !== undefined));
   const canStart = $derived(t.members.filter((x) => x.active && x.online).length >= 3);
 
-  const code = new CopyFeedback();
   let archiveOpen = $state(false);
   let rulesOpen = $state(false);
 </script>
@@ -46,14 +44,8 @@
     <div class="circle">
       <span class="label">{msg.lobby_code()}</span>
       <strong class="code">{t.inviteCode}</strong>
-      <span class="actions phone-only">
-        <Button variant="light" size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share()}</Button>
-      </span>
-      <span class="actions desk-only">
-        <Button variant="light" size="sm" onclick={() => code.copy(t.inviteCode)}>
-          {code.copied ? msg.wr_code_copied() : msg.wr_copy_code()}
-        </Button>
-        <button class="outline" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share_link()}</button>
+      <span class="actions">
+        <Button variant="light" size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.wr_share_link()}</Button>
       </span>
     </div>
     <button class="outline rules-btn phone-only" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
@@ -73,6 +65,12 @@
       </div>
     {/if}
   </div>
+  {#if m.myMember}
+    <div class="me-seat seat">
+      <Disc name={m.me.displayName} tone="you" size={48} />
+      <span class="name">{msg.seat_you()}</span>
+    </div>
+  {/if}
 </section>
 
 <aside class="side">
@@ -179,12 +177,14 @@
     display: flex;
     gap: 8px;
   }
-  .desk-only,
   .at,
   .top,
   .me-chip,
   .side {
     display: none;
+  }
+  .me-seat {
+    padding-bottom: 14px;
   }
   .outline {
     height: var(--tap);
@@ -232,11 +232,9 @@
       padding: 0 0 32px 28px;
     }
     .row,
+    .me-seat,
     .phone-only {
       display: none;
-    }
-    .desk-only {
-      display: flex;
     }
     .ring {
       position: relative;
@@ -365,9 +363,8 @@
       place-items: center;
       min-height: 180px;
       padding: 0 28px;
-      border-top: var(--bw) solid var(--line);
       border-radius: 0;
-      background: var(--surface);
+      background: var(--paper);
     }
     .start :global(.btn) {
       width: 360px;

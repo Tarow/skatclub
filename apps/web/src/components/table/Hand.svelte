@@ -17,10 +17,19 @@
     m,
     discard = $bindable(),
     selected = $bindable(),
-  }: { m: TableModel; discard: Card[]; selected: Card | null } = $props();
+    pushed = false,
+  }: {
+    m: TableModel;
+    discard: Card[];
+    selected: Card | null;
+    /** the two cards are pushed: the Ansage shows the ten that are left */
+    pushed?: boolean;
+  } = $props();
 
   const h = $derived(m.h!);
-  const cards = $derived(displayHand(h.hand, h.game ?? undefined));
+  const cards = $derived(
+    displayHand(pushed ? h.hand.filter((c) => !discard.includes(c)) : h.hand, h.game ?? undefined),
+  );
   const choosing = $derived(m.myTurn && h.phase === 'declaring' && h.skatTaken === true);
   const playing = $derived(m.myTurn && h.phase === 'playing');
 

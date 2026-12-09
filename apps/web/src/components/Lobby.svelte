@@ -1,32 +1,29 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { ArchivedTable, TableSummary } from '@skat/api';
+  import type { TableSummary } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
-  import { dateFmt } from '../lib/format';
   import { logout } from '../lib/session';
   import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
   import Dialog from './Dialog.svelte';
   import ProfileMenu from './ProfileMenu.svelte';
-  import TableCard, { type Chip } from './TableCard.svelte';
+  import TableCard from './TableCard.svelte';
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
-  let archived = $state<ArchivedTable[]>([]);
+  /** closed tables I played at; the Archiv row stays hidden while there are none */
+  let archived = $state(0);
   let codeOpen = $state(false);
   let code = $state('');
 
   async function load() {
     [tables, archived] = await Promise.all([
       api('GET /api/tables').catch(() => tables ?? []),
-      api('GET /api/tables/archived').catch(() => archived),
+      api('GET /api/tables/archived?offset=:offset', { offset: 0 }).then(
+        (a) => a.total,
+        () => archived,
+      ),
     ]);
-  }
-
-  function archivedMeta(a: ArchivedTable) {
-    const date = dateFmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(a.archivedAt);
-    const when = a.reason === 'manual' ? m.lobby_archived_manual({ date }) : m.lobby_archived_auto({ date });
-    return `${m.table_games_count({ n: a.games })} · ${when}`;
   }
 
   onMount(() => {
@@ -72,16 +69,16 @@
     return free(t) ? `${presence(t)} · ${m.lobby_seats_free({ n: free(t) })}` : presence(t);
   }
 
-  function card(t: TableSummary): { chip: Chip; action: string; variant: 'you' | 'primary' | 'secondary' } {
+  function card(t: TableSummary): { action: string; variant: 'you' | 'primary' | 'secondary' } {
     const mine = seated(t);
     if (t.status === 'waiting') {
-      if (mine) return { chip: 'waiting', action: m.lobby_open(), variant: 'secondary' };
-      if (free(t)) return { chip: 'waiting', action: m.lobby_join(), variant: 'primary' };
-      return { chip: 'waiting', action: m.lobby_watch(), variant: 'secondary' };
+      if (mine) return { action: m.lobby_open(), variant: 'secondary' };
+      if (free(t)) return { action: m.lobby_join(), variant: 'primary' };
+      return { action: m.lobby_watch(), variant: 'secondary' };
     }
-    if (!mine) return { chip: 'running', action: m.lobby_watch(), variant: 'secondary' };
-    if (myTurn(t)) return { chip: 'turn', action: m.lobby_continue(), variant: 'you' };
-    return { chip: 'running', action: m.lobby_continue(), variant: 'secondary' };
+    if (!mine) return { action: m.lobby_watch(), variant: 'secondary' };
+    if (myTurn(t)) return { action: m.lobby_continue(), variant: 'you' };
+    return { action: m.lobby_continue(), variant: 'secondary' };
   }
 
   let codeError = $state<unknown>(null);
@@ -126,7 +123,6 @@
             <TableCard
               name={t.name}
               meta={meta(t)}
-              chip={c.chip}
               seats={t.seats.map((s) => ({ name: s.name, you: s.userId === me.id }))}
               free={free(t)}
               action={c.action}
@@ -138,23 +134,22 @@
     {/each}
   {/if}
 
-  {#if archived.length}
-    <details class="group archive">
-      <summary><h2>{m.lobby_archive()} <span>{archived.length}</span></h2></summary>
-      <div class="grid">
-        {#each archived as a (a.id)}
-          <TableCard
-            name={a.name}
-            meta={archivedMeta(a)}
-            chip="archived"
-            seats={a.seats.map((s) => ({ name: s.name, you: s.userId === me.id }))}
-            free={0}
-            action={m.lobby_open_liste()}
-            variant="secondary"
-            href="#/table/{a.id}/liste" />
-        {/each}
-      </div>
-    </details>
+  {#if archived}
+    <div class="grid">
+      <a class="archive" href="#/archiv">
+        <span>{m.lobby_archive()}</span>
+        <small>{archived}</small>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M9 5l7 7-7 7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+      </a>
+    </div>
   {/if}
 
   <div class="phone-actions">{@render actions()}</div>
@@ -221,26 +216,28 @@
     font-weight: 900;
   }
   .archive {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 18px;
+    border: var(--bw) solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: var(--r-tile);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-md);
+    font-weight: 800;
+    text-decoration: none;
   }
-  .archive summary {
-    list-style: none;
-    cursor: pointer;
+  .archive span {
+    flex: 1;
   }
-  .archive summary::-webkit-details-marker {
-    display: none;
-  }
-  .archive summary h2::after {
-    content: ' ›';
-    display: inline-block;
-    margin-left: 4px;
-    transition: transform 0.15s;
-  }
-  .archive[open] summary h2::after {
-    transform: rotate(90deg);
-  }
-  .archive[open] summary {
-    margin-bottom: 10px;
+  .archive small {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
   .group h2 span {
     margin-left: 4px;

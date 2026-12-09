@@ -2,7 +2,7 @@
   import type { Card } from '@skat/engine';
   import { api } from '../lib/api';
   import { type Locale, locale } from '../lib/i18n.svelte';
-  import { DECKS, type DeckId } from '../lib/deck';
+  import { DECKS } from '../lib/deck';
   import { finePointer } from '../lib/pointer';
   import { type HighCard, settings } from '../lib/settings.svelte';
   import { THEMES, type ThemeId } from '../lib/theme';
@@ -14,7 +14,6 @@
   import Segmented from './Segmented.svelte';
 
   const preview: Card[] = ['CJ', 'HA', 'D10'];
-  const blurb: Record<DeckId, () => string> = { french: m.set_blurb_french, german: m.set_blurb_german };
   const themeName: Record<ThemeId, () => string> = {
     standard: m.set_theme_standard,
     klassik: m.set_theme_klassik,
@@ -63,45 +62,46 @@
 {/snippet}
 
 <section class="settings">
-  <PageHead title={m.set_title()} />
+  <PageHead title={m.set_title()} back="phone" />
 
   {@render language('phone-only')}
-  {@render themes('phone-only')}
 
+  <!-- one column on the phone in this order: Sprache, Kartenblatt, Darstellung, Spielen -->
   <div class="cols">
-    <fieldset class="group">
-      <div class="legend-row">
-        <legend>{m.set_deck()}</legend>
-      </div>
-      <div class="decks">
-        {#each Object.values(DECKS) as d (d.id)}
-          <label class="deck" class:on={settings.deckId === d.id}>
-            <input
-              type="radio"
-              class="sr-only"
-              name="deck"
-              value={d.id}
-              checked={settings.deckId === d.id}
-              onchange={() => settings.set({ deck: d.id })} />
-            <span class="fan" aria-hidden="true">
-              {#each preview as c, i (c)}
-                <span class="slot" style="--i:{i}"><PlayingCard card={c} deck={d.id} size="xs" /></span>
-              {/each}
-            </span>
-            <span class="meta">
-              <strong>{d.id === 'french' ? m.set_deck_french() : m.set_deck_german()}</strong>
-              <span>{blurb[d.id]()}</span>
-            </span>
-            {#if settings.deckId === d.id}<span class="check" aria-hidden="true">✓</span>{/if}
-          </label>
-        {/each}
-      </div>
-      <a class="all" href="#/deck">{m.set_all_cards()}</a>
+    <div class="col">
       {@render language('desk-only')}
-    </fieldset>
+      <fieldset class="group">
+        <div class="legend-row">
+          <legend>{m.set_deck()}</legend>
+        </div>
+        <div class="decks">
+          {#each Object.values(DECKS) as d (d.id)}
+            <label class="deck" class:on={settings.deckId === d.id}>
+              <input
+                type="radio"
+                class="sr-only"
+                name="deck"
+                value={d.id}
+                checked={settings.deckId === d.id}
+                onchange={() => settings.set({ deck: d.id })} />
+              <span class="fan" aria-hidden="true">
+                {#each preview as c, i (c)}
+                  <span class="slot" style="--i:{i}"><PlayingCard card={c} deck={d.id} size="xs" /></span>
+                {/each}
+              </span>
+              <span class="meta">
+                <strong>{d.id === 'french' ? m.set_deck_french() : m.set_deck_german()}</strong>
+              </span>
+              {#if settings.deckId === d.id}<span class="check" aria-hidden="true">✓</span>{/if}
+            </label>
+          {/each}
+        </div>
+        <a class="all" href="#/deck">{m.set_all_cards()}</a>
+      </fieldset>
+    </div>
 
     <div class="col">
-      {@render themes('desk-only')}
+      {@render themes('')}
       <section class="group" aria-labelledby="s-play">
         <h2 id="s-play">{m.set_play()}</h2>
         <div class="panel list">
@@ -282,10 +282,6 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .meta span {
-    font-size: var(--fs-sm);
-    color: var(--muted);
-  }
   .check {
     position: absolute;
     right: 12px;
@@ -296,8 +292,8 @@
     height: 32px;
     border: var(--bw-thin) solid var(--line);
     border-radius: 50%;
-    background: var(--you);
-    color: var(--onAccent);
+    background: var(--fill);
+    color: var(--onFill);
     font-size: var(--fs-sm);
     font-weight: 900;
     font-family: var(--font-display);
@@ -505,9 +501,6 @@
     }
     .meta strong {
       font-size: var(--fs-md);
-    }
-    .meta span {
-      font-size: var(--fs-xs);
     }
     .check {
       right: 10px;

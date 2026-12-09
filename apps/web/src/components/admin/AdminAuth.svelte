@@ -52,7 +52,6 @@
   });
 
   const locked = (s: Setting<unknown>) => s.source === 'env';
-  const anyLocked = $derived(!!a && (Object.keys(ENV) as (keyof typeof ENV)[]).some((k) => locked(a![k])));
   const provider = $derived(a?.oidcProviderName.value || 'SSO');
   const dirtyKeys = $derived(
     a
@@ -112,17 +111,19 @@
     <span>
       <strong id="lbl-{key}">{title}</strong>
     </span>
-    {#if locked(s)}
-      <span class="pill" title={m.aa_from_env({ env: ENV[key] })}>{s.value ? m.aa_on() : m.aa_off()}<LockIcon /></span>
-    {:else}
+    <span class="lockmark">
+      {#if locked(s)}<span title={m.aa_from_env({ env: ENV[key] })}>
+          <LockIcon /><span class="sr-only">{m.aa_from_env_sr({ env: ENV[key] })}</span>
+        </span>{/if}
       <input
         class="switch"
         type="checkbox"
         role="switch"
         aria-labelledby="lbl-{key}"
         checked={s.value}
+        disabled={locked(s)}
         onchange={(e) => toggle(key, e)} />
-    {/if}
+    </span>
   </div>
 {/snippet}
 
@@ -148,9 +149,6 @@
 <div class="auth">
   <header class="head">
     <h1 class="display">{m.adm_signin()}</h1>
-    {#if anyLocked}
-      <p class="envnote"><LockIcon /><span>{m.aa_env_note()}</span></p>
-    {/if}
   </header>
 
   {#if a}
@@ -167,19 +165,19 @@
                 <span class="chip bad">{m.aa_unreachable()}</span>
               {/if}
             </div>
-            {#if locked(a.oidcEnabled)}
-              <span class="pill" title={m.aa_from_env({ env: ENV.oidcEnabled })}>
-                {a.oidcEnabled.value ? m.aa_on() : m.aa_off()}<LockIcon />
-              </span>
-            {:else}
+            <span class="lockmark">
+              {#if locked(a.oidcEnabled)}<span title={m.aa_from_env({ env: ENV.oidcEnabled })}>
+                  <LockIcon /><span class="sr-only">{m.aa_from_env_sr({ env: ENV.oidcEnabled })}</span>
+                </span>{/if}
               <input
                 class="switch"
                 type="checkbox"
                 role="switch"
                 aria-label={m.aa_oidc_label()}
                 checked={a.oidcEnabled.value}
+                disabled={locked(a.oidcEnabled)}
                 onchange={(e) => toggle('oidcEnabled', e)} />
-            {/if}
+            </span>
           </div>
           {#if a.oidcTestedAt}<small class="tested">
               {m.aa_tested({ when: dateFmt({ dateStyle: 'medium', timeStyle: 'short' }).format(a.oidcTestedAt) })}
@@ -249,7 +247,6 @@
     font-size: 2.5rem;
     line-height: 1;
   }
-  .envnote,
   .claim {
     display: flex;
     align-items: center;
@@ -371,22 +368,12 @@
     font-weight: 800;
     cursor: pointer;
   }
-  .lockmark,
-  .pill {
+  .lockmark {
+    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     color: var(--muted);
-  }
-  .pill {
-    flex: none;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: calc(16px * var(--radius-scale));
-    background: var(--selected);
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--muted2);
   }
   .opt {
     display: flex;
@@ -427,9 +414,6 @@
     }
     .split {
       grid-template-columns: 1fr;
-    }
-    .split > .stack:last-child {
-      order: -1;
     }
     .grid {
       grid-template-columns: 1fr;

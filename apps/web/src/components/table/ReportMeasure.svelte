@@ -35,9 +35,12 @@
   );
 </script>
 
-{#snippet names()}
+<!-- desktop has the unit in this row, the phone above the bar -->
+{#snippet names(unit: string)}
   {#if r.kind === 'game'}
-    <div class="names"><span>{nameAt(r.declarer)}</span><span>{defenders}</span></div>
+    <div class="names" aria-hidden="true">
+      <span>{nameAt(r.declarer)}</span><span class="unit">{unit}</span><span>{defenders}</span>
+    </div>
   {/if}
 {/snippet}
 
@@ -55,12 +58,11 @@
       aria-label={msg.gr_null_bar_label({ name: nameAt(r.declarer), a: r.declarerTricks, b: opp })}>
       {#each slots as slot, i (i)}<span
           class={slot}
-          class:white={slot === 'decl' && tone(r.declarer) === 'surface'}
-          style:background={slot === 'decl' ? TONE_VAR[tone(r.declarer)] : undefined}></span
+          style:background={slot === 'decl' ? TONE_FILL[tone(r.declarer)] : undefined}></span
         >{/each}
     </div>
   </div>
-  {@render names()}
+  {@render names(msg.gr_null_measure())}
 {:else if r.kind === 'game'}
   <div class="measure">
     <strong aria-hidden="true">{r.declarerPoints}</strong><span aria-hidden="true">
@@ -70,15 +72,12 @@
       class="bar"
       role="img"
       aria-label={msg.rb_bar_label({ name: nameAt(r.declarer), a: r.declarerPoints, b: r.defenderPoints })}>
-      <span
-        class="fill"
-        class:white={tone(r.declarer) === 'surface'}
-        style:width="{(r.declarerPoints / 120) * 100}%"
-        style:background={TONE_VAR[tone(r.declarer)]}></span
+      <span class="fill" style:width="{(r.declarerPoints / 120) * 100}%" style:background={TONE_FILL[tone(r.declarer)]}
+      ></span
       ><span class="mark"></span>
     </div>
   </div>
-  {@render names()}
+  {@render names(msg.gr_points_measure())}
 {:else}
   <ul class="ramsch">
     {#each rows as row (row.s)}
@@ -158,9 +157,6 @@
     width: 3px;
     background: var(--surface);
   }
-  .fill.white {
-    border-right: 2px solid var(--line);
-  }
   .slots span {
     flex: 1;
   }
@@ -176,14 +172,18 @@
     gap: 12px;
   }
   .names span {
+    flex: 1;
     min-width: 0;
-    max-width: 50%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .names span + span {
+  .names span:last-child {
     text-align: right;
+  }
+  .names .unit {
+    display: none;
+    flex: none;
   }
   .ramsch {
     display: flex;
@@ -273,9 +273,11 @@
     .measure strong {
       font-size: 1.625rem;
     }
-    .measure > span,
-    .names {
+    .measure > span {
       display: none;
+    }
+    .names .unit {
+      display: block;
     }
     .bar {
       height: 14px;

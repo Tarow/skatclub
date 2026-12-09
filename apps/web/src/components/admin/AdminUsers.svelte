@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { userTone } from '../../lib/seats';
   import { onMount } from 'svelte';
   import { type Account, type AdminAuth, type Me, ago, api, describeError, oidcLinkText } from '../../lib/api';
   import { collator, dateFmt, genitive } from '../../lib/i18n.svelte';
@@ -161,7 +162,9 @@
         <span class="sr-only">{m.adm_search_label()}</span>
         <input type="search" bind:value={q} placeholder={m.adm_search()} />
       </label>
-      <Button variant="primary" size="sm" onclick={() => (createOpen = true)}>{m.adm_create()}</Button>
+      <span class="create">
+        <Button variant="primary" size="sm" onclick={() => (createOpen = true)}>{m.adm_create()}</Button>
+      </span>
     </div>
   </header>
 
@@ -186,7 +189,7 @@
           aria-current={u.id === selectedId ? 'true' : undefined}
           onclick={() => select(u)}>
           <span class="who">
-            <Disc name={u.displayName} tone={u.id === me.id ? 'you' : 'surface'} size={38} />
+            <Disc name={u.displayName} tone={userTone(me.id, u.id)} size={38} />
             <span>
               <strong>{u.id === me.id ? m.name_you({ name: u.displayName }) : u.displayName}</strong>
               <small>@{u.username} · {ago(u.lastLoginAt)}</small>
@@ -213,7 +216,7 @@
       <section class="panel detail" aria-label={m.adm_account_label({ name: selected.displayName })}>
         <button type="button" class="back" onclick={() => (selectedId = null)}>{m.adm_back()}</button>
         <div class="dhead">
-          <Disc name={selected.displayName} tone={selected.id === me.id ? 'you' : 'surface'} size={64} />
+          <Disc name={selected.displayName} tone={userTone(me.id, selected.id)} size={64} />
           <div>
             <strong>{selected.displayName}</strong>
             <small>
@@ -284,13 +287,18 @@
         <div class="spacer"></div>
         <hr />
         {#if selected.id !== me.id && !selected.isEnvAdmin}
-          <button type="button" class="danger" onclick={() => (deleteOpen = true)}>{m.adm_delete()}</button>
+          <button type="button" class="danger outline" onclick={() => (deleteOpen = true)}>{m.adm_delete()}</button>
         {/if}
         <Button variant="primary" block disabled={!dirty || saving || !editName.trim()} onclick={save}>
           {m.admin_save_changes()}
         </Button>
       </section>
     {/if}
+  </div>
+
+  <!-- phone: the create button sits in a bar at the bottom, as on the other phone list screens -->
+  <div class="create-bar">
+    <Button variant="primary" size="lg" block onclick={() => (createOpen = true)}>{m.adm_create()}</Button>
   </div>
 </div>
 
@@ -374,6 +382,9 @@
 </Dialog>
 
 <style>
+  .create-bar {
+    display: none;
+  }
   .users {
     display: flex;
     flex-direction: column;
@@ -595,16 +606,22 @@
   .danger {
     height: 50px;
     padding: 0 18px;
-    border: var(--bw) solid var(--line);
+    border: var(--bw) solid var(--alert);
     box-shadow: var(--shadow);
     border-radius: calc(25px * var(--radius-scale));
-    background: var(--seat2);
-    color: var(--onAccent);
+    background: var(--alert);
+    /* white on the light themes, the dark surface on the dark themes whose alert is light */
+    color: var(--surface);
     font: inherit;
     font-size: var(--fs-md);
     font-weight: 800;
     white-space: nowrap;
     cursor: pointer;
+  }
+  /* the first step only opens the confirmation, so it stays an outline */
+  .danger.outline {
+    background: var(--surface);
+    color: var(--alert);
   }
   .danger:disabled {
     background: transparent;
@@ -652,10 +669,25 @@
       display: none;
     }
     .tools {
+      flex-wrap: wrap;
       width: 100%;
     }
+    /* phone: the search gets its own row above the list */
     .search {
-      flex: 1;
+      flex: 1 0 100%;
+    }
+    .create {
+      display: none;
+    }
+    .create-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      display: block;
+      margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
+      padding: var(--sp-2) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-2));
+      border-top: var(--bw-hair) solid var(--divider);
+      background: var(--paper);
     }
     .search input {
       width: 100%;
@@ -691,6 +723,7 @@
       font-weight: 700;
     }
     .detail-open .head,
+    .detail-open .create-bar,
     .detail-open .banner,
     .detail-open .counts,
     .detail-open .list {

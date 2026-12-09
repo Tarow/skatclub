@@ -99,13 +99,22 @@
   const subtitle = $derived.by(() => {
     if (!m) return '';
     if (!h) return msg.wr_present({ n: m.t.members.length, seats: m.capacity });
-    return [msg.table_game_no({ n: m.gameNo }), m.t.currentBock && 'Bock'].filter(Boolean).join(' · ');
+    return msg.table_game_no({ n: m.gameNo });
   });
+  // phone: the game, your score and your place in one line
+  const subtitlePhone = $derived(
+    m && h && m.myMember
+      ? `${subtitle} · ${msg.table_you_score({ score: m.lossOf(me.id), place: m.rankOf(me.id) })}`
+      : subtitle,
+  );
+  const kontraTone = $derived(m && h?.kontra != null ? m.seatToneOf(h.kontra) : undefined);
   const meLine = $derived.by(() => {
     if (!m || !h || m.you === null) return '';
-    return m.myTurn ? msg.act_your_turn() : msg.seat_you();
+    return msg.seat_you();
   });
   let menuOpen = $state(false);
+  let rulesOpen = $state(false);
+  let leaveOpen = $state(false);
 
   const settling = $derived(h?.phase === 'done' && !!t?.lastResult);
   // after Nächstes Spiel: announce the new hand and move focus to the table
@@ -161,20 +170,36 @@
         </a>
         <div class="titles">
           <strong>{t.name}</strong>
-          <span>{subtitle}</span>
+          {#if subtitlePhone === subtitle}<span>{subtitle}</span>
+          {:else}<span class="desk-only">{subtitle}</span><span class="phone-only">{subtitlePhone}</span>{/if}
         </div>
       </div>
       <span class="steps">
         {#if h}<PhaseSteps {phases} now={stepNow} label={phaseLabel} />{/if}
       </span>
-      <span class="menu-desk"><ProfileMenu {me} onLogout={logout} /></span>
+      <span class="menu-desk">
+        <ProfileMenu {me} onLogout={logout}>
+          {#snippet head()}
+            <span class="label">{t.name}</span>
+            <a class="item" role="menuitem" href="#/table/{t.id}/auswertung">
+              {msg.tm_auswertung()}<span aria-hidden="true" class="chev">›</span>
+            </a>
+            <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
+              {msg.wr_rules()}<span aria-hidden="true" class="chev">›</span>
+            </button>
+            <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (leaveOpen = true)}>
+              {msg.tm_leave()}
+            </button>
+          {/snippet}
+        </ProfileMenu>
+      </span>
       <button class="menu-phone" aria-label={msg.tm_label()} aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
         </svg>
       </button>
     </header>
-    <TableMenu {m} bind:open={menuOpen} onLastTrick={() => (lastOpen = true)} />
+    <TableMenu {m} bind:open={menuOpen} bind:rulesOpen bind:leaveOpen onLastTrick={() => (lastOpen = true)} />
 
     {#if !h}
       <PreStart {m} oninvite={invite} copied={link.copied} />
@@ -192,16 +217,7 @@
         </div>
       {/if}
 
-      {#if m.contractLine}
-        <div class="contract">
-          <strong>{m.contractLine}</strong>
-          {#if m.kontraText}
-            <span class="chip seat2">{m.kontraText}</span>
-          {:else}
-            <span class="chip">{msg.table_bid_at({ bid: h.bid })}</span>
-          {/if}
-        </div>
-      {:else if h.phase === 'skat' && h.declarer === m.you}
+      {#if h.phase === 'skat' && h.declarer === m.you}
         <div class="contract you">
           <strong>{msg.table_you_play()}</strong><span>{msg.table_won_bidding({ bid: h.bid })}</span>
         </div>
@@ -212,9 +228,22 @@
           <div class="seat-l"><Seat {m} seat={m.seatAt(1)} winner={winnerSeat === m.seatAt(1)} /></div>
           {#if m.sittingOut.length}<div class="sitout"><SitOut {m} /></div>{/if}
           <div class="seat-r"><Seat {m} seat={m.seatAt(2)} winner={winnerSeat === m.seatAt(2)} /></div>
-          <div class="center"><TableCenter {m} {discard} /></div>
+          <div class="center">
+            {#if m.badge}
+              <p class="badge">
+                <strong>{m.badge}</strong>
+                {#if m.kontraText}<span
+                    class="chip player"
+                    style:--chip-bg={kontraTone && TONE_VAR[kontraTone]}
+                    style:--chip-fg={kontraTone && TONE_TEXT[kontraTone]}>
+                    {m.kontraText}
+                  </span>{/if}
+              </p>
+            {/if}
+            <TableCenter {m} {discard} {announcing} />
+          </div>
           {#if m.you !== null}
-            <div class="me-chip" class:turn={m.myTurn}>
+            <div class="me-chip">
               <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
               <span>{meLine}</span>
             </div>
@@ -229,13 +258,18 @@
             {#if t.currentBock || m.kontraText}
               <div class="chips">
                 {#if bockLine}<span class="chip">{bockLine}</span>{/if}
-                {#if m.kontraText}<span class="chip seat2">{m.kontraText}</span>{/if}
+                {#if m.kontraText}<span
+                    class="chip player"
+                    style:--chip-bg={kontraTone && TONE_VAR[kontraTone]}
+                    style:--chip-fg={kontraTone && TONE_TEXT[kontraTone]}>
+                    {m.kontraText}
+                  </span>{/if}
               </div>
             {/if}
           </div>
         {/if}
         <div class="sheet">
-          <ActionPanel {m} bind:discard bind:pressed {selected} onLastTrick={() => (lastOpen = true)} />
+          <ActionPanel {m} bind:discard bind:pressed {selected} />
         </div>
         {#if h.phase === 'playing' && h.lastTrick}
           <div class="panel last-card">
@@ -245,7 +279,7 @@
             {@render trickCards()}
           </div>
         {/if}
-        <div class="mini"><ListeCard {m} compact={announcing} /></div>
+        <div class="mini"><ListeCard {m} /></div>
       </aside>
 
       {#if m.you !== null}
@@ -255,19 +289,11 @@
               class="kontra-pill"
               aria-label={msg.kontra_say_label()}
               onclick={() => socket.act({ type: 'kontra' })}>
-              {msg.kontra_say()} ×2
+              {msg.kontra_say()}
             </button>
           {/if}
-          <div class="hand-label">
-            <strong>{msg.table_your_hand()}</strong>
-            {#if h.phase !== 'playing'}
-              <span>
-                {h.phase === 'bidding' ? msg.table_skat_hidden() : msg.table_cards_count({ n: h.hand.length })}
-              </span>
-            {/if}
-          </div>
           {#key t.handNo + '-' + t.dealer}
-            <Hand {m} bind:discard bind:selected />
+            <Hand {m} bind:discard bind:selected pushed={announcing && discard.length === 2} />
           {/key}
           {#if h.phase === 'playing'}
             <div class="hand-play"><PlayButton {m} {selected} /></div>
@@ -279,6 +305,8 @@
 {/if}
 
 <p class="sr-only" aria-live="polite">{announce}</p>
+<!-- the turn shows as the dashed slot and the enabled actions; screen readers get it said -->
+{#if m?.myTurn && view === 'table'}<p class="sr-only" role="status">{msg.act_your_turn()}</p>{/if}
 
 {#if m && playerId !== null && view !== 'table'}
   <PlayerCard {m} userId={playerId} back={`#/table/${tableId}/${view}${handNo ? `/${handNo}` : ''}`} />
@@ -307,7 +335,7 @@
     height: 2rem;
     border-radius: 50%;
     border: 3px solid var(--felt);
-    border-top-color: var(--you);
+    border-top-color: var(--onTable);
     animation: spin 0.9s linear infinite;
   }
   @keyframes spin {
@@ -399,8 +427,8 @@
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
     border-radius: var(--r-tile);
-    background: var(--seat2);
-    color: var(--onAccent);
+    background: var(--surface);
+    color: var(--ink);
     font-size: var(--fs-sm);
     font-weight: 700;
   }
@@ -463,13 +491,31 @@
   .center {
     grid-area: c;
     align-self: center;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     padding: 18px 0 10px;
     --circle: min(230px, 60vw);
   }
   .playing .center {
     --circle: min(250px, 66vw);
+  }
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 1;
+    margin-bottom: -14px;
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: 800;
+  }
+  .badge .chip {
+    padding: 1px 7px;
+    font-size: var(--fs-xs);
   }
   .me-chip {
     display: none;
@@ -499,7 +545,6 @@
     padding: 0 8px 12px;
     z-index: var(--z-hand);
   }
-  .hand-label,
   .hand-play {
     display: none;
   }
@@ -510,10 +555,10 @@
     display: block;
     height: var(--tap);
     margin: 0 0 8px 8px;
-    padding: 0 18px;
+    padding: 0 16px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
-    border-radius: var(--r-pill);
+    border-radius: calc(22px * var(--radius-scale));
     background: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -541,9 +586,9 @@
     padding-top: 4px;
   }
   /* phone Ansage: the table steps aside so the whole choice fits above the fold, as in the design */
-  .announcing .stage {
-    visibility: hidden;
-    max-height: 0;
+  /* phone Ansage: the game choice needs the room, so only the seats stay on the felt */
+  .announcing .center {
+    display: none;
   }
 
   .last {
@@ -643,7 +688,8 @@
     .banner {
       margin: 0 0 0 28px;
     }
-    .contract {
+    .contract,
+    .badge {
       display: none;
     }
     .stage {
@@ -718,12 +764,6 @@
       font-weight: 800;
       white-space: nowrap;
     }
-    .me-chip.turn {
-      background: var(--you);
-      color: var(--onAccent);
-      font-weight: 900;
-      font-family: var(--font-display);
-    }
     .side {
       grid-area: side;
       display: flex;
@@ -751,9 +791,8 @@
       gap: 10px;
       padding: 12px 20px 14px;
     }
-    .announcing .stage {
-      visibility: visible;
-      max-height: none;
+    .announcing .center {
+      display: grid;
     }
     .side.merge .sheet {
       margin-top: -12px;
@@ -836,13 +875,6 @@
     .hand-bar {
       position: relative;
     }
-    .hand-label {
-      align-self: center;
-      display: flex;
-      flex: none;
-      flex-direction: column;
-      gap: 4px;
-    }
     /* label and button take only their width, so a full hand of 10 cards fits between them */
     .hand-bar > :global(.hand) {
       flex: 1;
@@ -852,15 +884,6 @@
       align-self: center;
       display: flex;
       flex: none;
-    }
-    .hand-label strong {
-      font-size: var(--fs-lg);
-      font-weight: 900;
-      font-family: var(--font-display);
-    }
-    .hand-label span {
-      font-size: var(--fs-sm);
-      color: var(--muted);
     }
   }
 </style>

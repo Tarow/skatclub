@@ -7,43 +7,37 @@
   import type { TableModel } from './model';
   import TrickArea from './TrickArea.svelte';
 
-  let { m, discard }: { m: TableModel; discard: Card[] } = $props();
+  /** announcing: your own Ansage, after the Drücken */
+  let { m, discard, announcing = false }: { m: TableModel; discard: Card[]; announcing?: boolean } = $props();
 
   const h = $derived(m.h!);
   const b = $derived(h.bidding);
   const canTake = $derived(m.myTurn && h.phase === 'skat');
   const pressing = $derived(h.phase === 'declaring' && h.declarer === m.you && h.skatTaken === true);
-  // big bid disc (desktop): who is speaking and who listens
-  const speaker = $derived(b.awaiting === 'bidder' ? b.bidder : b.listener);
-  const listener = $derived(b.awaiting === 'bidder' ? b.listener : b.bidder);
-  const myBid = $derived(m.myTurn && h.phase === 'bidding');
+  // big bid disc (desktop): the bid that stands and who stands by it, "Anna hält 20"
+  const standing = $derived.by(() => {
+    if (!b.value) return null;
+    if (b.awaiting === 'listener')
+      return b.bidder === m.you ? msg.act_you_bid() : msg.center_says({ name: m.seatName(b.bidder) });
+    if (b.listener === null) return null;
+    return b.listener === m.you ? msg.center_you_hold() : msg.center_holds({ name: m.seatName(b.listener) });
+  });
 </script>
 
 <div class="table" class:wide={h.phase === 'playing'}>
   {#if h.phase === 'playing'}
     <TrickArea {m} />
+  {:else if announcing}
+    <div class="bid" aria-hidden="true"><span>{msg.center_bid()}</span><strong>{h.bid}</strong></div>
   {:else if pressing}
-    <div class="stack">
-      <div class="cards">
-        {#each [0, 1] as i (i)}
-          {#if discard[i]}
-            <PlayingCard card={discard[i]} size="sm" />
-          {:else}
-            <span class="empty" aria-hidden="true"></span>
-          {/if}
-        {/each}
-      </div>
-      <span class="label">
-        {discard.length ? msg.center_discarded({ points: sumPoints(discard) }) : msg.act_discard_title()}
-      </span>
-    </div>
+    <!-- the picked cards stay lifted in the hand; the felt only says what they are worth -->
+    <span class="label">{msg.center_discarded({ points: sumPoints(discard) })}</span>
   {:else if canTake}
-    <button class="stack take" onclick={() => socket.act({ type: 'takeSkat' })}>
+    <button class="stack take" aria-label={msg.act_take_skat()} onclick={() => socket.act({ type: 'takeSkat' })}>
       <span class="cards">
         <span class="ring"><PlayingCard size="sm" /></span>
         <span class="ring"><PlayingCard size="sm" /></span>
       </span>
-      <span class="label">{msg.phase_skat()}</span>
     </button>
   {:else}
     <div class="stack skat">
@@ -57,13 +51,10 @@
             : msg.act_declarer_declaring({ name: m.seatName(h.declarer) })}{/if}
       </span>
     </div>
-    {#if h.phase === 'bidding' && speaker !== null}
-      <div class="bid" class:mine={myBid} aria-hidden="true">
-        <span>{speaker === m.you ? msg.act_you_bid() : msg.center_says({ name: m.seatName(speaker) })}</span>
-        <strong>{b.value || 18}</strong>
-        {#if listener !== null}<span>
-            {listener === m.you ? msg.center_you_listen() : msg.center_listens({ name: m.seatName(listener) })}
-          </span>{/if}
+    {#if h.phase === 'bidding' && standing}
+      <div class="bid" aria-hidden="true">
+        <span>{standing}</span>
+        <strong>{b.value}</strong>
       </div>
     {/if}
   {/if}
@@ -126,56 +117,47 @@
     outline-color: var(--onTable);
     border-radius: calc(16px * var(--radius-scale));
   }
-  .empty {
-    display: block;
-    width: var(--card-w-sm);
-    aspect-ratio: var(--card-ratio);
-    border: 3px dashed var(--tableDash);
-    border-radius: calc(6px * var(--radius-scale));
+  /* the bid replaces the face-down skat: on the phone it fills the felt, on desktop a disc on it */
+  .skat:has(+ .bid) {
+    display: none;
   }
   .bid {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--onTable);
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  .bid span {
+    color: var(--tableMuted);
+  }
+  .bid strong {
+    font-size: 4.75rem;
+    font-weight: 900;
+    font-family: var(--font-display);
+    font-stretch: var(--wdth-bid);
+    line-height: 0.9;
   }
 
   /* desktop: the bid is the centre of attention, the face-down skat steps back */
   @media (min-width: 1024px) {
-    .skat:has(+ .bid) {
-      display: none;
-    }
     .take :global(.card),
     .stack:not(.skat) :global(.card) {
       --w: 86px;
-    }
-    .empty {
-      width: 86px;
     }
     .label {
       font-size: var(--fs-md);
     }
     .bid {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
       width: 51%;
       aspect-ratio: 1;
-      border: 3px solid var(--line);
       border-radius: 50%;
-      background: var(--surface);
-      color: var(--ink);
-      font-size: var(--fs-md);
-      font-weight: 700;
-    }
-    .bid.mine {
-      background: var(--you);
-      color: var(--onAccent);
+      background: var(--felt);
     }
     .bid strong {
       font-size: 6.875rem;
-      font-weight: 900;
-      font-family: var(--font-display);
-      font-stretch: var(--wdth-bid);
-      line-height: 0.9;
     }
   }
 </style>

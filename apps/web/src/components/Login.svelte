@@ -74,24 +74,16 @@
       <span class="c y"></span>
     </div>
     {#if mode === 'login'}<div class="discs" aria-hidden="true"><span></span><span></span><span></span></div>{/if}
-    <div class="copy">
-      <h1 class="display" class:reg={mode === 'register'}>
-        {#if mode === 'register'}
-          {m.login_hero_register()}
-        {:else}
-          <span class="phone">Skatclub</span>
-          <span class="desk">{m.login_hero_back()}</span>
-        {/if}
-      </h1>
-      {#if mode === 'login'}<p class="phone">{m.login_hero_back()}</p>{/if}
-    </div>
+    {#if mode === 'login'}
+      <div class="copy"><p class="display phone" aria-hidden="true">Skatclub</p></div>
+    {/if}
   </section>
 
   <div class="sheet">
     {#if !cfg}
       <p class="foot" aria-busy="true">{m.loading()}</p>
     {:else}
-      {#if canRegister}
+      {#if mode === 'register'}
         <Segmented
           bind:value={mode}
           label={m.login_mode_label()}
@@ -117,7 +109,12 @@
         {@render form()}
       {/if}
       {#if mode === 'login'}
-        <p class="foot">{m.login_forgot()}</p>
+        <p class="foot">
+          {#if canRegister}<button type="button" class="to-register" onclick={() => (mode = 'register')}>
+              {m.login_register()}
+            </button> ·
+          {/if}{m.login_forgot()}
+        </p>
       {/if}
     {/if}
   </div>
@@ -225,7 +222,7 @@
   .art .r {
     right: 300px;
     top: 330px;
-    background: var(--seat2);
+    background: var(--player1);
   }
   .art .w {
     right: 20px;
@@ -246,14 +243,10 @@
     gap: 14px;
     max-width: 440px;
   }
-  h1 {
-    font-size: 4rem;
-    line-height: 0.95;
-  }
   .copy p {
-    font-size: 1.125rem;
-    line-height: 1.5;
-    color: var(--tableMuted);
+    font-size: 2.875rem;
+    font-stretch: var(--wdth-display);
+    line-height: 0.95;
   }
   .phone {
     display: none;
@@ -337,7 +330,18 @@
   .foot {
     font-size: 0.875rem;
     font-weight: 600;
+    line-height: 1.5;
     color: var(--muted);
+  }
+  .to-register {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   @media (max-width: 900px) {
@@ -352,8 +356,7 @@
       padding: calc(env(safe-area-inset-top) + var(--sp-8)) var(--sp-7) var(--sp-8);
     }
     .brand,
-    .art,
-    .desk {
+    .art {
       display: none;
     }
     /* on the table-coloured hero the pill is outlined in --onTable */
@@ -367,7 +370,7 @@
       --ls-on-fg: var(--ink);
     }
     .phone {
-      display: inline;
+      display: block;
     }
     .discs {
       display: flex;
@@ -388,17 +391,7 @@
     }
     .discs span:nth-child(3) {
       margin-left: -20px;
-      background: var(--seat2);
-    }
-    h1 {
-      font-size: var(--fs-hero);
-    }
-    h1.reg {
-      font-size: 2.5rem;
-    }
-    .copy p {
-      font-size: var(--fs-lg);
-      line-height: 1.4;
+      background: var(--player1);
     }
     .foot {
       text-align: center;

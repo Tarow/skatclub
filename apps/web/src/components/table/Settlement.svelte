@@ -67,6 +67,7 @@
   </ul>
 
   <footer>
+    <span class="liste-link"><Button block href="#/table/{t.id}/liste">{msg.li_open()}</Button></span>
     {#if m.myMember}
       <Button variant="primary" size="lg" block onclick={nextGame}>{msg.res_next_game()}</Button>
     {:else}
@@ -196,6 +197,13 @@
   footer :global(.btn) {
     height: 56px;
   }
+  .liste-link {
+    display: block;
+    margin-bottom: 8px;
+  }
+  .liste-link :global(.btn) {
+    height: var(--tap);
+  }
   .sub {
     font-size: var(--fs-md);
     font-weight: 600;
@@ -281,6 +289,9 @@
       grid-area: name;
       max-width: 100%;
       font-size: var(--fs-xs);
+    }
+    .liste-link {
+      display: none;
     }
     footer {
       position: static;

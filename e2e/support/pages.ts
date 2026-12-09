@@ -24,13 +24,14 @@ export class TablePage {
     if (await main.count()) await main.click();
     else
       await this.page
-        .getByRole('group', { name: 'Springen' })
+        .getByRole('group', { name: 'höher' })
         .getByRole('button', { name: String(value) })
         .click();
   }
   hold = () => this.button(/^Ja, \d+$/).click();
   pass = () => this.button('Passe').click();
-  takeSkat = () => this.button('Skat aufnehmen').click();
+  // the skat on the felt and the panel button both take it
+  takeSkat = () => this.button('Skat aufnehmen').first().click();
   playHand = () => this.button('Hand spielen').click();
 
   // --- hand
@@ -58,7 +59,7 @@ export class TablePage {
     for (const ann of ['schneider', 'schwarz', 'ouvert'] as const)
       if (opts[ann])
         await this.page.getByRole('checkbox', { name: ann[0]!.toUpperCase() + ann.slice(1) }).check({ force: true });
-    await this.button(`${game} ansagen`).click();
+    await this.button(new RegExp(`^${game} ansagen`)).click();
   }
 
   // --- playing

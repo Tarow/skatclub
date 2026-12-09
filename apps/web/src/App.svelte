@@ -6,6 +6,7 @@
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
   import AppShell from './components/AppShell.svelte';
+  import ArchiveScreen from './components/ArchiveScreen.svelte';
   import DeckGallery from './components/DeckGallery.svelte';
   import Lobby from './components/Lobby.svelte';
   import Login from './components/Login.svelte';
@@ -78,6 +79,8 @@
         <SettingsScreen />
       {:else if route.startsWith('#/deck')}
         <DeckGallery />
+      {:else if route.startsWith('#/archiv')}
+        <ArchiveScreen {me} />
       {:else if route.startsWith('#/new')}
         <NewTable {me} />
       {:else}

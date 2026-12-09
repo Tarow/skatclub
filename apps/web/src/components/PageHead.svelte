@@ -1,7 +1,12 @@
 <script lang="ts">
+  import type { Me } from '../lib/api';
+  import { logout } from '../lib/session';
   import { m } from '../paraglide/messages.js';
+  import ProfileMenu from './ProfileMenu.svelte';
 
-  let { title }: { title: string } = $props();
+  /** me: the phone gets the profile menu next to the back button (desktop has it in the top bar) */
+  /** back: "phone" leaves the desktop without the back button, its top bar leads home */
+  let { title, me, back = 'always' }: { title: string; me?: Me; back?: 'always' | 'phone' } = $props();
 
   function goBack(e: MouseEvent) {
     // opened straight from a link or bookmark: there is no app screen to go back to
@@ -13,8 +18,9 @@
 </script>
 
 <div class="page-head">
-  <a class="back" href="#/" onclick={goBack}>{m.nav_back()}</a>
+  <a class="back" class:phone={back === 'phone'} href="#/" onclick={goBack}>{m.nav_back()}</a>
   <h1 class="display">{title}</h1>
+  {#if me}<span class="menu"><ProfileMenu {me} variant="phone" onLogout={logout} /></span>{/if}
 </div>
 
 <style>
@@ -44,10 +50,22 @@
     font-size: 2.5rem;
     line-height: 1;
   }
+  .menu {
+    display: none;
+  }
+  @media (min-width: 761px) {
+    .back.phone {
+      display: none;
+    }
+  }
   @media (max-width: 760px) {
     .page-head {
       flex-wrap: wrap;
       gap: 12px var(--sp-3);
+    }
+    .menu {
+      display: block;
+      margin-left: auto;
     }
     h1 {
       flex: 1 0 100%;
