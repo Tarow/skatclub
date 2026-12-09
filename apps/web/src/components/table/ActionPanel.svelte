@@ -6,6 +6,8 @@
     GRAND_BASE,
     type GameType,
     type HandView,
+    baseValue,
+    levelsOf,
     matadors,
     nullValue,
     SUITS,
@@ -62,14 +64,16 @@
     if (game.kind === 'ramsch') return null;
     const mat = matadors(h.hand, game);
     const n = Math.abs(mat);
-    const extra = ouvert ? 5 : schwarz ? 4 : schneider ? 2 : 0;
-    const levels = n + 1 + (isHand ? 1 : 0) + extra;
-    const base = game.kind === 'grand' ? GRAND_BASE : BASE_VALUE[game.trump];
+    // announcing Schwarz implies Schneider, Ouvert implies both, as the engine applies them
+    const announced = schneider || schwarz || ouvert;
+    const ann = { hand: isHand, schneider: announced, schwarz: schwarz || ouvert, ouvert };
+    const levels = n + 1 + levelsOf(ann, false, false).length;
+    const base = baseValue(game);
     const parts = [
       matadorText(mat),
       msg.act_level({ n: n + 1 }),
       isHand && 'Hand',
-      extra && msg.act_announcements(),
+      announced && msg.act_announcements(),
     ].filter(Boolean);
     return { text: `${parts.join(' · ')} · ${base} × ${levels}`, value: base * levels };
   });

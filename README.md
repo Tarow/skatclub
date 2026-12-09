@@ -21,3 +21,14 @@ services:
       ADMIN_PASSWORD: password
       ADMIN_EMAIL: admin@example.org
 ```
+
+## Development
+
+Tools come from the Nix devshell (`nix develop`).
+
+```sh
+pnpm install
+pnpm dev                # server on :3210 + Vite dev server
+pnpm test               # unit tests
+pnpm build && pnpm e2e  # Playwright tests
+```

@@ -14,7 +14,11 @@ async function register(browser: Browser, name: string): Promise<Page> {
 }
 
 test('three players register, meet at a table and pass a hand in', async ({ browser }) => {
-  const [anna, ben, cora] = await Promise.all(['anna', 'ben', 'cora'].map((n) => register(browser, n)));
+  const [anna, ben, cora] = (await Promise.all(['anna', 'ben', 'cora'].map((n) => register(browser, n)))) as [
+    Page,
+    Page,
+    Page,
+  ];
 
   await anna.getByRole('button', { name: 'Tisch eröffnen' }).click();
   await anna.getByLabel('Name des Tisches').fill('E2E-Tisch');

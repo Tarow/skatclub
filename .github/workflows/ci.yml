@@ -32,6 +32,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # the rules engine must stay at ≥ 95 % line/branch coverage (packages/engine/vitest.config.ts)
+      - run: pnpm --filter @skat/engine coverage
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
@@ -39,7 +41,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-traces
-          path: test-results/
+          path: |
+            test-results/
+            playwright-report/
           retention-days: 7
 
   docker:
