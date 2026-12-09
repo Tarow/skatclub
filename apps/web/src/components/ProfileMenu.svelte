@@ -1,28 +1,43 @@
+<script lang="ts" module>
+  import type { Me } from '../lib/api';
+  import { m } from '../paraglide/messages.js';
+
+  /** the profile part of every menu, also the phone table menu's */
+  export function profileItems(me: Me) {
+    return [
+      { href: '#/stats', label: m.st_mine() },
+      { href: '#/account', label: m.acc_title() },
+      { href: '#/settings', label: m.set_title() },
+      ...(me.isAdmin ? [{ href: '#/admin/users', label: m.adm_title() }] : []),
+    ];
+  }
+
+  export function moveMenuFocus(root: HTMLElement | undefined, e: KeyboardEvent) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const links = [...(root?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const i = links.indexOf(document.activeElement as HTMLElement);
+    links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length]?.focus();
+    e.preventDefault();
+  }
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { fade, fly } from 'svelte/transition';
-  import type { Me } from '../lib/api';
   import { motion } from '../lib/cardMotion';
-  import { m } from '../paraglide/messages.js';
   import Disc from './Disc.svelte';
 
   let {
     me,
     variant = 'desk',
     open = $bindable(false),
-    trigger = true,
-    sheet = false,
     head,
     onLogout,
   }: {
     me: Me;
     variant?: 'desk' | 'phone';
     open?: boolean;
-    /** false: opened from elsewhere (the phone table menu), without its own disc button */
-    trigger?: boolean;
-    /** always a bottom sheet, also on wider screens */
-    sheet?: boolean;
     /** menu items above the profile part, e.g. the current table's */
     head?: Snippet;
     onLogout: () => void;
@@ -32,12 +47,7 @@
   let button = $state<HTMLButtonElement>();
   const narrow = new MediaQuery('max-width: 760px');
 
-  const items = $derived([
-    { href: '#/stats', label: m.st_mine() },
-    { href: '#/account', label: m.acc_title() },
-    { href: '#/settings', label: m.set_title() },
-    ...(me.isAdmin ? [{ href: '#/admin/users', label: m.adm_title() }] : []),
-  ]);
+  const items = $derived(profileItems(me));
 
   function close(focus = false) {
     open = false;
@@ -47,12 +57,7 @@
   function onKey(e: KeyboardEvent) {
     if (!open) return;
     if (e.key === 'Escape') close(true);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const links = [...(root?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-      const i = links.indexOf(document.activeElement as HTMLElement);
-      links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length]?.focus();
-      e.preventDefault();
-    }
+    moveMenuFocus(root, e);
   }
 
   function onPointer(e: PointerEvent) {
@@ -62,29 +67,27 @@
 
 <svelte:window onkeydown={onKey} onpointerdown={onPointer} onhashchange={() => close()} />
 
-<div class="pm" class:sheet={sheet || narrow.current} bind:this={root}>
-  {#if trigger}
-    <button
-      bind:this={button}
-      class="trigger {variant}"
-      aria-label={m.menu_label()}
-      aria-haspopup="menu"
-      aria-expanded={open}
-      onclick={() => (open = !open)}>
-      <Disc name={me.displayName} tone="you" size={variant === 'phone' ? 44 : 32} />
-      {#if variant !== 'phone'}
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path
-            d="M2.5 4.5L6 8l3.5-3.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
-        </svg>
-      {/if}
-    </button>
-  {/if}
+<div class="pm" class:sheet={narrow.current} bind:this={root}>
+  <button
+    bind:this={button}
+    class="trigger {variant}"
+    aria-label={m.menu_label()}
+    aria-haspopup="menu"
+    aria-expanded={open}
+    onclick={() => (open = !open)}>
+    <Disc name={me.displayName} tone="you" size={variant === 'phone' ? 44 : 32} />
+    {#if variant !== 'phone'}
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path
+          d="M2.5 4.5L6 8l3.5-3.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+    {/if}
+  </button>
 
   {#if open}
     <button

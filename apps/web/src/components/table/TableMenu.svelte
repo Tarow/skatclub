@@ -7,7 +7,7 @@
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
-  import ProfileMenu from '../ProfileMenu.svelte';
+  import { moveMenuFocus, profileItems } from '../ProfileMenu.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
   import ListeCard from './ListeCard.svelte';
   import RulesList from './RulesList.svelte';
@@ -35,11 +35,18 @@
       .filter(Boolean)
       .join(', '),
   );
+  const items = $derived(profileItems(m.me));
   let archiveOpen = $state(false);
-  let profileOpen = $state(false);
+  let sheet = $state<HTMLElement>();
+
+  function onKey(e: KeyboardEvent) {
+    if (!open || rulesOpen || leaveOpen || archiveOpen) return;
+    if (e.key === 'Escape') open = false;
+    moveMenuFocus(sheet, e);
+  }
 </script>
 
-<svelte:window onkeydown={(e) => open && e.key === 'Escape' && (open = false)} />
+<svelte:window onkeydown={onKey} />
 
 {#if open}
   <button
@@ -50,56 +57,60 @@
     transition:fade={{ duration: motion(160) }}></button>
   <div
     class="sheet"
-    role="dialog"
-    aria-modal="true"
+    role="menu"
     aria-label={msg.tm_label()}
+    bind:this={sheet}
     transition:fly={{ y: 40, duration: motion(220) }}
-    {@attach (el) => el.querySelector<HTMLElement>('a, button')?.focus()}>
+    {@attach (el) => el.querySelector<HTMLElement>('[role="menuitem"]')?.focus()}>
     <span class="grip" aria-hidden="true"></span>
     <div class="title">
-      <div>
-        <strong>{t.name}</strong>
-        {#if h}<span>{msg.table_game_no({ n: m.gameNo })}</span>{/if}
-      </div>
+      <strong>{t.name}</strong>
+      {#if h}<span>{msg.table_game_no({ n: m.gameNo })}</span>{/if}
     </div>
 
-    <ListeCard {m} more />
+    <ListeCard {m} more role="menuitem" />
 
     <div class="panel list">
       {#if h?.lastTrick}
-        <button class="item" onclick={() => ((open = false), onLastTrick())}>
+        <button class="item" role="menuitem" onclick={() => ((open = false), onLastTrick())}>
           <span>{msg.table_last_trick()}</span>
           <small>{m.lastTrickLine} ›</small>
         </button>
       {/if}
-      <a class="item" href="#/table/{t.id}/auswertung">
+      <a class="item" role="menuitem" href="#/table/{t.id}/auswertung">
         <span>{msg.tm_auswertung()}</span><small aria-hidden="true">›</small>
       </a>
-      <button class="item" aria-haspopup="dialog" onclick={() => ((open = false), (rulesOpen = true))}>
+      <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => ((open = false), (rulesOpen = true))}>
         <span>{msg.wr_rules()}</span><small>{rulesSummary} ›</small>
       </button>
-      {#if h && m.running && h.bid}
-        <div class="item static">
-          <span>{msg.tm_this_game()}</span><small>{msg.table_bid_at({ bid: h.bid })}</small>
-        </div>
+      {#if m.isHost && !m.running}
+        <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (archiveOpen = true)}>
+          {msg.tm_archive()}
+        </button>
       {/if}
+      <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (leaveOpen = true)}>
+        {msg.tm_leave()}
+      </button>
     </div>
 
     <div class="panel list">
-      <button class="item" onclick={() => ((open = false), (profileOpen = true))}>
-        <span class="me"><Disc name={m.me.displayName} tone="you" size={30} />{msg.tm_all_settings()}</span>
-        <small aria-hidden="true">›</small>
-      </button>
+      <div class="who">
+        <Disc name={m.me.displayName} tone="you" size={32} />
+        <div>
+          <strong>{m.me.displayName}</strong>
+          <span>@{m.me.username}</span>
+        </div>
+      </div>
+      {#each items as it (it.href)}
+        <a class="item" role="menuitem" href={it.href}>
+          <span>{it.label}</span><small aria-hidden="true">›</small>
+        </a>
+      {/each}
     </div>
 
-    {#if m.isHost && !m.running}
-      <button class="leave" onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>
-    {/if}
-    <button class="leave" onclick={() => (leaveOpen = true)}>{msg.tm_leave()}</button>
+    <button class="out" role="menuitem" onclick={() => ((open = false), logout())}>{msg.sign_out()}</button>
   </div>
 {/if}
-
-<ProfileMenu me={m.me} trigger={false} sheet bind:open={profileOpen} onLogout={logout} />
 
 <ArchiveDialog bind:open={archiveOpen} onDone={() => (open = false)} />
 
@@ -141,8 +152,8 @@
     overflow: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
+    gap: 10px;
+    padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     background: var(--paper);
     color: var(--ink);
@@ -158,17 +169,12 @@
     background: var(--line-soft);
   }
   .title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
     padding: 0 4px;
   }
-  .title > div {
-    min-width: 0;
-  }
   .title strong,
-  .title span {
+  .title span,
+  .who strong,
+  .who span {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -179,7 +185,7 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .title > div > span {
+  .title span {
     font-size: var(--fs-sm);
     color: var(--muted);
   }
@@ -187,13 +193,14 @@
     display: flex;
     flex-direction: column;
     padding: 0 16px;
+    border-radius: calc(22px * var(--radius-scale));
   }
   .item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 48px;
+    min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
@@ -205,28 +212,44 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .list > :global(* + *) {
+  .item + .item {
     border-top: var(--bw-hair) solid var(--divider);
-  }
-  .item.static {
-    cursor: default;
   }
   .item small {
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--muted);
   }
-  .me {
+  .who {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-height: 52px;
+    border-bottom: var(--bw) solid var(--line);
+  }
+  .who > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+  }
+  .who strong {
+    font-size: var(--fs-md);
+    font-weight: 900;
+    font-family: var(--font-display);
+  }
+  .who span {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--muted);
   }
   .note {
     font-size: var(--fs-sm);
     line-height: 1.45;
     color: var(--muted);
   }
-  .leave {
+  .out {
+    flex: none;
     height: var(--tap);
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);

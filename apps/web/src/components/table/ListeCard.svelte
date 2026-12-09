@@ -4,11 +4,11 @@
   import type { TableModel } from './model';
 
   /** more: spell out "Ganze Liste" next to the arrow (phone table menu); otherwise just the round arrow */
-  let { m, more = false }: { m: TableModel; more?: boolean } = $props();
+  let { m, more = false, role }: { m: TableModel; more?: boolean; role?: 'menuitem' } = $props();
   const t = $derived(m.t);
 </script>
 
-<a class="liste-card on-table" href="#/table/{t.id}/liste" aria-label={msg.lc_open()}>
+<a class="liste-card on-table" class:menu={more} href="#/table/{t.id}/liste" aria-label={msg.lc_open()} {role}>
   <span class="head">
     <strong>{msg.table_liste()}</strong>
     {#if more}
@@ -37,6 +37,13 @@
     background: var(--table);
     color: var(--onTable);
     text-decoration: none;
+  }
+  .liste-card.menu {
+    padding: 14px 16px;
+    border-radius: calc(22px * var(--radius-scale));
+  }
+  .menu .totals b {
+    font-size: var(--fs-xl);
   }
   .liste-card:focus-visible {
     outline: 3px solid var(--focus);

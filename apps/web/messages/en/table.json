@@ -21,7 +21,6 @@
   "contract_player": "{name} plays {contract}",
   "table_connecting": "Connecting to the table …",
   "table_game_no": "Game {n}",
-  "table_you_score": "You {score} · Place {place}",
   "table_phases_label": "Game phase",
   "table_liste": "Score sheet",
   "table_offline": [
@@ -190,8 +189,6 @@
   "lc_open": "Open score sheet",
   "tm_label": "Table menu",
   "tm_auswertung": "Analysis",
-  "tm_this_game": "This game",
-  "tm_all_settings": "Settings & account",
   "tm_leave": "Leave table …",
   "tm_leave_title": "Leave the table?",
   "tm_back": "Back to the tables",

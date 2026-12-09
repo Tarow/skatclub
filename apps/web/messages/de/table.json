@@ -21,7 +21,6 @@
   "contract_player": "{name} spielt {contract}",
   "table_connecting": "Verbinde mit dem Tisch …",
   "table_game_no": "Spiel {n}",
-  "table_you_score": "Du {score} · Platz {place}",
   "table_phases_label": "Spielphase",
   "table_liste": "Liste",
   "table_offline": [
@@ -190,8 +189,6 @@
   "lc_open": "Liste öffnen",
   "tm_label": "Tischmenü",
   "tm_auswertung": "Auswertung",
-  "tm_this_game": "Dieses Spiel",
-  "tm_all_settings": "Einstellungen & Konto",
   "tm_leave": "Tisch verlassen …",
   "tm_leave_title": "Tisch verlassen?",
   "tm_back": "Zurück zu den Tischen",

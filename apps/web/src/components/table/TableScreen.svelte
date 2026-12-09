@@ -101,12 +101,6 @@
     if (!h) return msg.wr_present({ n: m.t.members.length, seats: m.capacity });
     return msg.table_game_no({ n: m.gameNo });
   });
-  // phone: the game, your score and your place in one line
-  const subtitlePhone = $derived(
-    m && h && m.myMember
-      ? `${subtitle} · ${msg.table_you_score({ score: m.lossOf(me.id), place: m.rankOf(me.id) })}`
-      : subtitle,
-  );
   const kontraTone = $derived(m && h?.kontra != null ? m.seatToneOf(h.kontra) : undefined);
   const meLine = $derived.by(() => {
     if (!m || !h || m.you === null) return '';
@@ -170,8 +164,7 @@
         </a>
         <div class="titles">
           <strong>{t.name}</strong>
-          {#if subtitlePhone === subtitle}<span>{subtitle}</span>
-          {:else}<span class="desk-only">{subtitle}</span><span class="phone-only">{subtitlePhone}</span>{/if}
+          <span>{subtitle}</span>
         </div>
       </div>
       <span class="steps">
@@ -193,7 +186,7 @@
           {/snippet}
         </ProfileMenu>
       </span>
-      <button class="menu-phone" aria-label={msg.tm_label()} aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
+      <button class="menu-phone" aria-label={msg.tm_label()} aria-haspopup="menu" onclick={() => (menuOpen = true)}>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
           <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
         </svg>
