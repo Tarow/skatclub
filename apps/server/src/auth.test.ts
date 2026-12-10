@@ -43,6 +43,7 @@ describe('registration and password login toggles', () => {
     expect((await s.call('GET', '/api/config/auth')).body).toEqual({
       registrationEnabled: false,
       passwordLoginEnabled: false,
+      guestsEnabled: false,
       oidc: { enabled: false, providerName: 'SSO' },
     });
     await s.app.close();

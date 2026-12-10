@@ -5,18 +5,21 @@ import {
   type ErrorCode,
   DELETED_MARK,
   DISPLAY_NAME_MAX,
+  GUEST_MARK,
   OIDC_PROVIDER,
   USERNAME_MAX,
   USERNAME_RE,
   isRecord,
+  guestSignIn,
   registration,
 } from '@skat/api';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
-import { genericOAuth, username } from 'better-auth/plugins';
+import { anonymous, genericOAuth, username } from 'better-auth/plugins';
 import { type AuthEnv, isEnvAdmin } from './config.ts';
 import { type DB, query } from './db.ts';
+import { GUEST_SESSION_MS, guestEmail, guestUsername, isGuest } from './guests.ts';
 import { type AuthSettings, oidcActive } from './settings.ts';
 
 export { verifyPassword };
@@ -28,15 +31,21 @@ export const AUTH_BASE_PATH = '/api/auth';
 export const OIDC_CALLBACK_PATH = `${AUTH_BASE_PATH}/callback/${OIDC_PROVIDER}`;
 const CLAIMS_TTL_MS = 60_000;
 
-/** SQL for the name shown in games and stats; deleted accounts keep their history under a marked name */
+/** SQL for the name shown in games and stats; deleted accounts and guests keep their history under a marked name */
 export const nameSql = (alias: string) =>
-  `CASE WHEN ${alias}.deleted_at IS NULL THEN ${alias}.display_name ELSE ${alias}.display_name || '${DELETED_MARK}' END`;
+  `CASE WHEN ${alias}.is_anonymous = 1 THEN ${alias}.display_name || '${GUEST_MARK}'
+     WHEN ${alias}.deleted_at IS NULL THEN ${alias}.display_name ELSE ${alias}.display_name || '${DELETED_MARK}' END`;
+
+/** the name a signed-in user gets at a table, the same nameSql yields */
+export const seatName = (u: Pick<User, 'displayName' | 'isGuest'>) =>
+  u.isGuest ? `${u.displayName}${GUEST_MARK}` : u.displayName;
 
 export interface User {
   id: number;
   username: string;
   displayName: string;
   isAdmin: boolean;
+  isGuest: boolean;
   mustChangePassword: boolean;
   /** the raw session token, as stored in the session table */
   sessionToken: string;
@@ -48,7 +57,11 @@ export interface AuthDeps {
   settings(): AuthSettings;
   /** provider claims of the latest OIDC logins by subject, read once by the callback hook */
   claims: Map<string, { claims: Record<string, unknown>; at: number }>;
+  /** a guest signed in to an account in the same browser: the guest is done */
+  guestReplaced(userId: number): void;
 }
+
+const GUEST_SIGN_IN = '/sign-in/anonymous';
 
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
 
@@ -272,7 +285,9 @@ export function createAuth(deps: AuthDeps) {
                 for (let n = 2; usernameTaken(db, name); n++) name = `${base}_${n}`;
                 const displayName =
                   [profile.name, profile.given_name, name]
-                    .map((v) => (typeof v === 'string' ? v.replaceAll(DELETED_MARK, '').trim() : ''))
+                    .map((v) =>
+                      typeof v === 'string' ? v.replaceAll(DELETED_MARK, '').replaceAll(GUEST_MARK, '').trim() : '',
+                    )
                     .find(Boolean) ?? name;
                 return { username: name, name: displayName.slice(0, DISPLAY_NAME_MAX) };
               },
@@ -367,10 +382,11 @@ export function createAuth(deps: AuthDeps) {
       storage: 'database',
       modelName: 'rate_limit',
       fields: { lastRequest: 'last_request' },
-      // these two are limited by the Fastify mount instead, keyed by address and account name
+      // these three are limited by the Fastify mount instead, keyed by address (and account name for logins)
       customRules: {
         '/sign-in/username': false,
         '/sign-up/email': false,
+        '/sign-in/anonymous': false,
         // the default of 3 per 10 s per address is too tight for a club signing in behind one NAT
         '/sign-in/social': { window: 60, max: 30 },
       },
@@ -389,6 +405,15 @@ export function createAuth(deps: AuthDeps) {
         usernameValidator: (u) => USERNAME_RE.test(u),
         usernameNormalization: false,
         displayUsername: false,
+      }),
+      anonymous({
+        schema: { user: { fields: { isAnonymous: 'is_anonymous' } } },
+        // the before hook has validated the body
+        generateName: (ctx) => ctx.body.name,
+        generateRandomEmail: guestEmail,
+        // hands keep referencing the guest, so it is retired instead
+        disableDeleteAnonymousUser: true,
+        onLinkAccount: async ({ anonymousUser }) => deps.guestReplaced(Number(anonymousUser.user.id)),
       }),
       ...oidc,
     ],
@@ -409,8 +434,19 @@ export function createAuth(deps: AuthDeps) {
           if (emailTaken(db, p.data.email)) throw err('CONFLICT', 'email_taken');
           return { context: { body: { ...p.data, name: p.data.username } } };
         }
+        if (ctx.path === GUEST_SIGN_IN) {
+          if (!s.guestsEnabled.value) throw err('FORBIDDEN', 'guests_disabled');
+          const p = guestSignIn.strict().safeParse(ctx.body);
+          if (!p.success) throw err('BAD_REQUEST', 'invalid_input');
+          return { context: { body: p.data } };
+        }
         if (ctx.path === '/sign-in/username' && !s.passwordLoginEnabled.value)
           throw err('FORBIDDEN', 'password_login_disabled');
+        if (ctx.path === '/link-social') {
+          // a guest has no account to link a provider identity to
+          const session = await getSessionFromCtx(ctx);
+          if (session && isGuest(db, Number(session.user.id))) throw err('FORBIDDEN', 'guest_forbidden');
+        }
         if (ctx.path === '/sign-in/social' || ctx.path === '/link-social') {
           const body: unknown = ctx.body;
           const provider = isRecord(body) ? body.provider : undefined;
@@ -442,11 +478,16 @@ export function createAuth(deps: AuthDeps) {
           before: async (user, ctx) => {
             // accounts created through the provider need an address it vouches for
             if (ctx?.path === '/callback/:id' && !user.emailVerified) throw err('FORBIDDEN', 'no_email');
+            if (ctx?.path === GUEST_SIGN_IN) return { data: { ...user, username: guestUsername() } };
           },
         },
       },
       session: {
         create: {
+          before: async (session) => {
+            if (isGuest(db, Number(session.userId)))
+              return { data: { ...session, expiresAt: new Date(Date.now() + GUEST_SESSION_MS) } };
+          },
           after: async (session) => {
             db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(Date.now(), Number(session.userId));
           },

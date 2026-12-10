@@ -81,5 +81,8 @@
         "countPlural=*": "{names} sind offline. Es wurde ohne sie neu gegeben."
       }
     }
-  ]
+  ],
+  "error_guests_disabled": "Gäste sind gerade nicht zugelassen.",
+  "error_guest_forbidden": "Das geht nur mit einem Konto.",
+  "error_invite_required": "Als Gast kommst du nur mit dem Einladungscode an diesen Tisch."
 }

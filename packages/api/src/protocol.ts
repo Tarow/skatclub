@@ -65,7 +65,8 @@ export interface TableSummary {
 }
 
 export type ClientMessage =
-  | { type: 'join'; tableId: number }
+  /** a guest who is not a member yet needs the table's invite code */
+  | { type: 'join'; tableId: number; code?: string }
   | { type: 'leave' }
   | { type: 'start' }
   | { type: 'nextHand' }

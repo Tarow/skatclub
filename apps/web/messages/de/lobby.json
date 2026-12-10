@@ -62,5 +62,7 @@
   "new_trigger_kontra_lost": "Kontra-Spiel verloren",
   "new_trigger_value100": "Spielwert ab 100",
   "new_scoring": "Wertung",
-  "new_seats": "Plätze"
+  "new_seats": "Plätze",
+  "lobby_guest_title": "Willkommen am Skattisch",
+  "lobby_guest_text": "Gib den Einladungscode ein, den du bekommen hast, oder öffne den Einladungslink."
 }

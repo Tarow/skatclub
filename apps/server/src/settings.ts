@@ -11,6 +11,7 @@ const DEFAULTS = {
   oidcClientId: '',
   oidcClientSecret: '',
   oidcAutoCreate: false,
+  guestsEnabled: false,
 };
 type Defaults = typeof DEFAULTS;
 type SettingKey = keyof Defaults;
@@ -55,6 +56,7 @@ function settingsOf(f: <K extends SettingKey>(key: K) => Setting<Defaults[K]>): 
     oidcClientId: f('oidcClientId'),
     oidcClientSecret: f('oidcClientSecret'),
     oidcAutoCreate: f('oidcAutoCreate'),
+    guestsEnabled: f('guestsEnabled'),
   };
 }
 

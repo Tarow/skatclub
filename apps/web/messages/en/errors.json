@@ -81,5 +81,8 @@
         "countPlural=*": "{names} are offline. The cards were dealt again without them."
       }
     }
-  ]
+  ],
+  "error_guests_disabled": "Guests are not allowed right now.",
+  "error_guest_forbidden": "This needs an account.",
+  "error_invite_required": "As a guest you need the invite code to join this table."
 }

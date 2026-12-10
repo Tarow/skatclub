@@ -21,6 +21,7 @@ export const account = z.object({
   email: z.string(),
   isAdmin: z.boolean(),
   isEnvAdmin: z.boolean(),
+  isGuest: z.boolean(),
   mustChangePassword: z.boolean(),
   hasPassword: z.boolean(),
   passwordChangedAt: timestamp.nullable(),
@@ -38,6 +39,7 @@ export const accountWithPassword = z.object({ user: account, oneTimePassword: z.
 export const authConfig = z.object({
   registrationEnabled: z.boolean(),
   passwordLoginEnabled: z.boolean(),
+  guestsEnabled: z.boolean(),
   oidc: z.object({ enabled: z.boolean(), providerName: z.string() }),
 });
 
@@ -58,6 +60,7 @@ export const adminAuth = z.object({
   oidcClientId: setting(z.string()),
   oidcClientSecret: setting(z.string()),
   oidcAutoCreate: setting(z.boolean()),
+  guestsEnabled: setting(z.boolean()),
   oidcActive: z.boolean(),
   oidcTestedAt: timestamp.nullable(),
   oidcAdminClaim: z.string().nullable(),
@@ -96,8 +99,8 @@ export type HandRecord = HandState & { players: number[]; sittingOut: number[]; 
 export const hand = z.object({ record: z.custom<HandRecord>(), result: z.custom<HandResult>() });
 
 export const stats = z.object({
-  /** username is the display name; handle is the sign-in name */
-  user: z.object({ id: z.number(), username: z.string(), handle: z.string(), createdAt: timestamp }),
+  /** username is the display name; handle is the sign-in name, which guests do not have */
+  user: z.object({ id: z.number(), username: z.string(), handle: z.string().nullable(), createdAt: timestamp }),
   summary: z.object({
     handsPlayed: z.number(),
     declarerGames: z.number(),

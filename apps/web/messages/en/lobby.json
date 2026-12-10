@@ -62,5 +62,7 @@
   "new_trigger_kontra_lost": "Kontra game lost",
   "new_trigger_value100": "game value of 100 or more",
   "new_scoring": "Scoring",
-  "new_seats": "Seats"
+  "new_seats": "Seats",
+  "lobby_guest_title": "Welcome to the Skat table",
+  "lobby_guest_text": "Enter the invite code you were given, or open the invite link."
 }

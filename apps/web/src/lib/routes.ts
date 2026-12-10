@@ -3,12 +3,21 @@ export type TableTab = 'table' | 'liste' | 'auswertung';
 export type AdminTab = 'users' | 'auth';
 
 export type Route =
-  | { name: 'table'; tableId: number; view: TableTab; handNo: number | null; playerId: number | null }
+  | {
+      name: 'table';
+      tableId: number;
+      view: TableTab;
+      handNo: number | null;
+      playerId: number | null;
+      /** the invite code a shared link carries; guests need it to join */
+      invite: string | null;
+    }
   | { name: 'stats'; userId: number | null }
   | { name: 'admin'; tab: AdminTab }
   | { name: 'account' | 'settings' | 'deck' | 'archive' | 'newTable' | 'lobby' };
 
-const table = (id: number) => `#/table/${id}`;
+const table = (id: number, invite?: string) =>
+  `#/table/${id}${invite ? `?invite=${invite.replace(/[^A-Za-z0-9]/g, '')}` : ''}`;
 const tab = (id: number, view: TableTab, handNo?: number | null) =>
   view === 'table' ? table(id) : `${table(id)}/${view}${handNo ? `/${handNo}` : ''}`;
 
@@ -46,6 +55,7 @@ export function parseRoute(hash: string): Route {
       view: isTab(t[2]) ? t[2] : 'table',
       handNo: num(t[3]),
       playerId: num(t[4]),
+      invite: new URLSearchParams(hash.split('?')[1] ?? '').get('invite'),
     };
   }
   const s = STATS_RE.exec(hash);
@@ -63,3 +73,8 @@ export function parseRoute(hash: string): Route {
 export const go = (to: string) => {
   location.hash = to;
 };
+
+const GUEST_SCREENS: ReadonlySet<Route['name']> = new Set(['table', 'settings', 'deck', 'lobby']);
+
+/** guests only play at the tables they were invited to; any other screen shows their lobby */
+export const guestRoute = (route: Route): Route => (GUEST_SCREENS.has(route.name) ? route : { name: 'lobby' });

@@ -8,7 +8,7 @@
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
-  import { moveMenuFocus, profileItems } from '../ProfileMenu.svelte';
+  import { handleOf, moveMenuFocus, profileItems, signOutLabel } from '../ProfileMenu.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
   import ListeCard from './ListeCard.svelte';
   import RulesList from './RulesList.svelte';
@@ -99,7 +99,7 @@
         <Disc name={m.me.displayName} tone="you" size={32} />
         <div>
           <strong>{m.me.displayName}</strong>
-          <span>@{m.me.username}</span>
+          <span>{handleOf(m.me)}</span>
         </div>
       </div>
       {#each items as it (it.href)}
@@ -109,7 +109,7 @@
       {/each}
     </div>
 
-    <button class="out" role="menuitem" onclick={() => ((open = false), logout())}>{msg.sign_out()}</button>
+    <button class="out" role="menuitem" onclick={() => ((open = false), logout())}>{signOutLabel(m.me)}</button>
   </div>
 {/if}
 

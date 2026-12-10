@@ -18,6 +18,8 @@
   $effect(() => {
     const id = userId;
     stats = null;
+    // a guest sees only what happened at this table
+    if (m.me.isGuest) return;
     api('GET /api/users/:id/stats', { id })
       .then((d) => {
         if (userId === id) stats = d;
@@ -55,7 +57,7 @@
       <Disc {name} tone={m.toneOf(userId)} size={56} />
       <div>
         <strong>{name}</strong>
-        {#if stats}<span>@{stats.user.handle}</span>{/if}
+        {#if stats?.user.handle}<span>@{stats.user.handle}</span>{/if}
       </div>
     </div>
     <button class="x" aria-label={msg.close()} onclick={close}>✕</button>
@@ -75,27 +77,29 @@
     </dl>
   </section>
 
-  <section class="panel all" aria-busy={!stats}>
-    <h2 class="sr-only">{msg.pc_all()}</h2>
-    <dl>
-      <div>
-        <dt>{msg.aw_games()}</dt>
-        <dd>{stats?.summary.handsPlayed ?? '–'}</dd>
-      </div>
-      <div>
-        <dt>{msg.st_decl_won()}</dt>
-        <dd>{stats ? pct(stats.summary.declarerWins, stats.summary.declarerGames) : '–'}</dd>
-      </div>
-      <div>
-        <dt>{msg.pc_favourite()}</dt>
-        <dd>{favourite}</dd>
-      </div>
-      <div>
-        <dt>{msg.pc_avg_bid()}</dt>
-        <dd>{stats?.summary.avgBid ?? '–'}</dd>
-      </div>
-    </dl>
-  </section>
+  {#if !m.me.isGuest}
+    <section class="panel all" aria-busy={!stats}>
+      <h2 class="sr-only">{msg.pc_all()}</h2>
+      <dl>
+        <div>
+          <dt>{msg.aw_games()}</dt>
+          <dd>{stats?.summary.handsPlayed ?? '–'}</dd>
+        </div>
+        <div>
+          <dt>{msg.st_decl_won()}</dt>
+          <dd>{stats ? pct(stats.summary.declarerWins, stats.summary.declarerGames) : '–'}</dd>
+        </div>
+        <div>
+          <dt>{msg.pc_favourite()}</dt>
+          <dd>{favourite}</dd>
+        </div>
+        <div>
+          <dt>{msg.pc_avg_bid()}</dt>
+          <dd>{stats?.summary.avgBid ?? '–'}</dd>
+        </div>
+      </dl>
+    </section>
+  {/if}
 </div>
 
 <style>

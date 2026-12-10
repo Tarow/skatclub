@@ -5,6 +5,7 @@
 
   /** the profile part of every menu, also the phone table menu's */
   export function profileItems(me: Me) {
+    if (me.isGuest) return [{ href: links.settings, label: m.set_title() }];
     return [
       { href: links.stats(), label: m.st_mine() },
       { href: links.account, label: m.acc_title() },
@@ -12,6 +13,11 @@
       ...(me.isAdmin ? [{ href: links.admin('users'), label: m.adm_title() }] : []),
     ];
   }
+
+  /** the line under the name: the handle, which a guest does not have */
+  export const handleOf = (me: Me) => (me.isGuest ? m.guest_label() : `@${me.username}`);
+  /** a guest who signs out cannot come back as the same guest */
+  export const signOutLabel = (me: Me) => (me.isGuest ? m.guest_sign_out() : m.sign_out());
 
   export function moveMenuFocus(root: HTMLElement | undefined, e: KeyboardEvent) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -111,7 +117,7 @@
         <Disc name={me.displayName} tone="you" size={44} />
         <div>
           <strong>{me.displayName}</strong>
-          <span>@{me.username}</span>
+          <span>{handleOf(me)}</span>
         </div>
       </div>
       <nav>
@@ -122,7 +128,7 @@
           </a>
         {/each}
       </nav>
-      <button class="out" role="menuitem" onclick={() => (close(), onLogout())}>{m.sign_out()}</button>
+      <button class="out" role="menuitem" onclick={() => (close(), onLogout())}>{signOutLabel(me)}</button>
     </div>
   {/if}
 </div>

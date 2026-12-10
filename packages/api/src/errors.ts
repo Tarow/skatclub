@@ -48,6 +48,10 @@ export const ERROR_CODES = [
   'password_login_required',
   'oidc_missing_config',
   'oidc_test_failed',
+  // guests
+  'guests_disabled',
+  'guest_forbidden',
+  'invite_required',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -84,3 +88,5 @@ export const errorBody = (code: ErrorCode, params?: ErrorParams) =>
 
 /** appended by the server to names of deleted accounts; the web app shows it as a translated suffix */
 export const DELETED_MARK = '\uE000';
+/** appended by the server to names of guests, also after they expired; shown as a translated suffix */
+export const GUEST_MARK = '\uE001';

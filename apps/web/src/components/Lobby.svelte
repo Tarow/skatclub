@@ -20,10 +20,12 @@
   async function load() {
     [tables, archived] = await Promise.all([
       api('GET /api/tables').catch(() => tables ?? []),
-      api('GET /api/tables/archived?offset=:offset', { offset: 0 }).then(
-        (a) => a.total,
-        () => archived,
-      ),
+      me.isGuest
+        ? 0
+        : api('GET /api/tables/archived?offset=:offset', { offset: 0 }).then(
+            (a) => a.total,
+            () => archived,
+          ),
     ]);
   }
 
@@ -91,7 +93,7 @@
     if (/^\d+$/.test(typed)) go(links.table(Number(typed)));
     else
       await api('GET /api/tables/code/:code', { code: typed })
-        .then(({ id }) => go(links.table(id)))
+        .then(({ id }) => go(links.table(id, typed)))
         .catch((err) => (codeError = err));
   }
 </script>
@@ -111,8 +113,13 @@
     </div>
   {:else if tables.length === 0}
     <div class="empty on-table">
-      <h2>{m.lobby_empty_title()}</h2>
-      <p>{m.lobby_empty_text()}</p>
+      {#if me.isGuest}
+        <h2>{m.lobby_guest_title()}</h2>
+        <p>{m.lobby_guest_text()}</p>
+      {:else}
+        <h2>{m.lobby_empty_title()}</h2>
+        <p>{m.lobby_empty_text()}</p>
+      {/if}
     </div>
   {:else}
     {#each groups as g, i (g.id)}
@@ -158,7 +165,9 @@
 
 {#snippet actions()}
   <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
-  <Button variant="primary" onclick={() => go(links.newTable)}>{m.lobby_open_table()}</Button>
+  {#if !me.isGuest}
+    <Button variant="primary" onclick={() => go(links.newTable)}>{m.lobby_open_table()}</Button>
+  {/if}
 {/snippet}
 
 <Dialog bind:open={codeOpen} title={m.lobby_join_code()}>

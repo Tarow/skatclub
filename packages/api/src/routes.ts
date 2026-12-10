@@ -6,6 +6,7 @@ import type {
   CreateUser,
   Credentials,
   DeleteUser,
+  GuestSignIn,
   OidcTest,
   PasswordChange,
   Registration,
@@ -56,6 +57,7 @@ export interface Routes {
   // Better Auth, mounted by the server under /api/auth; the app only reads the session cookie these set
   'POST /api/auth/sign-up/email': { body: Registration; res: unknown };
   'POST /api/auth/sign-in/username': { body: Credentials; res: unknown };
+  'POST /api/auth/sign-in/anonymous': { body: GuestSignIn; res: unknown };
   'POST /api/auth/sign-in/social': { body: OidcRedirect; res: { url: string } };
   'POST /api/auth/link-social': { body: OidcRedirect; res: { url: string } };
   'POST /api/auth/sign-out': { res: unknown };

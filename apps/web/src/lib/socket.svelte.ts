@@ -11,12 +11,19 @@ class TableSocket {
   connected = $state(false);
   private ws: WebSocket | null = null;
   private tableId: number | null = null;
+  private invite: string | undefined;
   private retry: ReturnType<typeof setTimeout> | null = null;
 
-  join(tableId: number) {
+  /** `invite` is the table's code from a shared link; guests need it to become members */
+  join(tableId: number, invite?: string) {
     this.tableId = tableId;
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.send({ type: 'join', tableId });
+    this.invite = invite;
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.sendJoin();
     else this.connect();
+  }
+
+  private sendJoin() {
+    if (this.tableId !== null) this.send({ type: 'join', tableId: this.tableId, code: this.invite });
   }
 
   private connect() {
@@ -25,7 +32,7 @@ class TableSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.connected = true;
-      if (this.tableId !== null) this.send({ type: 'join', tableId: this.tableId });
+      this.sendJoin();
     };
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data, reviveNames) as ServerMessage;
@@ -34,8 +41,11 @@ class TableSocket {
         this.table = null;
         this.tableId = null;
         go(links.lobby);
-      } else if (msg.type === 'error') toasts.push('error', errorText(msg.code, msg.params));
-      else if (msg.type === 'redealt')
+      } else if (msg.type === 'error') {
+        toasts.push('error', errorText(msg.code, msg.params));
+        // a guest without the invitation never gets the table, so there is nothing to wait for
+        if (msg.code === 'invite_required') go(links.lobby);
+      } else if (msg.type === 'redealt')
         toasts.push('info', m.notice_redealt({ names: listNames(msg.offline), count: msg.offline.length }), 8000);
     };
     ws.onclose = (e) => {

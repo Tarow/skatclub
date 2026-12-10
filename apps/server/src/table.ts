@@ -49,6 +49,10 @@ interface CurrentHand {
 
 export class TableError extends CodedError {}
 
+/** a member now or at any time before, also of an archived table */
+export const everMember = (db: DB, tableId: number, userId: number) =>
+  !!db.prepare('SELECT 1 FROM table_members WHERE table_id = ? AND user_id = ?').get(tableId, userId);
+
 /** Where each hand's cards come from: a fresh random seed in production, scripted deals in E2E runs. */
 export type DealSource = (table: { id: number; name: string; handNo: number }) => { deal: Deal; seed: number };
 
@@ -133,6 +137,10 @@ export class Table {
 
   isMember(userId: number) {
     return this.members.some((m) => m.userId === userId);
+  }
+
+  admits(code: string) {
+    return !this.archived && normalizeInviteCode(code) === this.inviteCode;
   }
 
   get archived() {

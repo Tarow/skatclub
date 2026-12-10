@@ -17,6 +17,7 @@ export interface AuthEnv {
   oidcAdminClaim?: string;
   oidcAdminValue?: string;
   oidcScopes: string;
+  guestsEnabled?: boolean;
 }
 
 // development and tests only; loadAuthEnv refuses it in production
@@ -61,6 +62,7 @@ export function loadAuthEnv(env: Record<string, string | undefined>): AuthEnv {
     oidcAdminClaim: str(env.OIDC_ADMIN_CLAIM),
     oidcAdminValue: str(env.OIDC_ADMIN_VALUE),
     oidcScopes: str(env.OIDC_SCOPES) ?? DEFAULT_AUTH_ENV.oidcScopes,
+    guestsEnabled: bool('GUESTS_ENABLED', env.GUESTS_ENABLED),
   };
 }
 

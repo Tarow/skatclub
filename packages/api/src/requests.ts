@@ -1,6 +1,6 @@
 import { type Card, type TableSettings, MAX_SEATS, MIN_SEATS, SCORING_MODE_IDS, SUITS, isCard } from '@skat/engine';
 import { type ClientMessage, LOCALES } from './protocol.ts';
-import { DELETED_MARK } from './errors.ts';
+import { DELETED_MARK, GUEST_MARK } from './errors.ts';
 import { z } from 'zod';
 
 export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
@@ -10,14 +10,14 @@ export const USERNAME_MAX = 24;
 
 const username = z.string().trim().min(2).max(USERNAME_MAX).regex(USERNAME_RE);
 const newPassword = z.string().min(8).max(200);
-// DELETED_MARK in a name would make it show as a deleted account
+// a mark in a name would make it show as a deleted account or a guest
 const text = (max: number) =>
   z
     .string()
     .trim()
     .min(1)
     .max(max)
-    .refine((s) => !s.includes(DELETED_MARK));
+    .refine((s) => !s.includes(DELETED_MARK) && !s.includes(GUEST_MARK));
 const displayName = text(DISPLAY_NAME_MAX);
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const locale = z.enum(LOCALES);
@@ -34,6 +34,7 @@ export const registration = z.object({
   password: newPassword,
   locale: locale.optional(),
 });
+export const guestSignIn = z.object({ name: displayName });
 export const credentials = z.object({
   username: z.string().trim().min(1).max(USERNAME_MAX),
   password: z.string().min(1).max(200),
@@ -77,6 +78,7 @@ export const authPatch = z
     oidcClientId: z.string().trim().max(200),
     oidcClientSecret: z.string().max(500),
     oidcAutoCreate: z.boolean(),
+    guestsEnabled: z.boolean(),
   })
   .partial();
 
@@ -113,7 +115,7 @@ const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('play'), card }),
 ]);
 export const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('join'), tableId: z.number().int() }),
+  z.object({ type: z.literal('join'), tableId: z.number().int(), code: z.string().max(40).optional() }),
   z.object({ type: z.literal('leave') }),
   z.object({ type: z.literal('start') }),
   z.object({ type: z.literal('nextHand') }),
@@ -125,6 +127,7 @@ export const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('typ
 
 export type Registration = z.input<typeof registration>;
 export type Credentials = z.input<typeof credentials>;
+export type GuestSignIn = z.input<typeof guestSignIn>;
 export type CreateTable = z.input<typeof createTable>;
 export type AccountPatch = z.input<typeof accountPatch>;
 export type PasswordChange = z.input<typeof passwordChange>;

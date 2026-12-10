@@ -61,7 +61,7 @@ export default defineConfig({
       command: `rm -f ${GAME_DB}* && cd apps/server && npx tsx ../../e2e/support/server.ts`,
       url: `http://127.0.0.1:${GAME_PORT}/api/health`,
       reuseExistingServer: false,
-      env: { PORT: String(GAME_PORT), SKAT_DB: GAME_DB, SKAT_WEB_DIST: WEB_DIST },
+      env: { PORT: String(GAME_PORT), SKAT_DB: GAME_DB, SKAT_WEB_DIST: WEB_DIST, GUESTS_ENABLED: 'true' },
     },
   ],
 });

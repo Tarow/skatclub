@@ -20,6 +20,7 @@ services:
       ADMIN_USERNAME: admin
       ADMIN_PASSWORD: password
       ADMIN_EMAIL: admin@example.org
+      # GUESTS_ENABLED: true # guests without an account join tables by invitation; otherwise set in Admin › Anmeldung
 ```
 
 ## Development

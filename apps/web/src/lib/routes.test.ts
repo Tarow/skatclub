@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { links, parseRoute } from './routes';
+import { guestRoute, links, parseRoute } from './routes';
 
 describe('parseRoute', () => {
   it('reads every table view, with game and player', () => {
@@ -9,7 +9,10 @@ describe('parseRoute', () => {
       view: 'table',
       handNo: null,
       playerId: null,
+      invite: null,
     });
+    expect(links.table(7, 'K7 · PIK · 42')).toBe('#/table/7?invite=K7PIK42');
+    expect(parseRoute(links.table(7, 'K7 · PIK · 42'))).toMatchObject({ view: 'table', invite: 'K7PIK42' });
     expect(parseRoute(links.liste(7))).toMatchObject({ view: 'liste', handNo: null });
     expect(parseRoute(links.liste(7, 3))).toMatchObject({ view: 'liste', handNo: 3 });
     expect(parseRoute(links.auswertung(7))).toMatchObject({ view: 'auswertung' });
@@ -34,6 +37,13 @@ describe('parseRoute', () => {
     expect(parseRoute(links.deck)).toEqual({ name: 'deck' });
     expect(parseRoute(links.archive)).toEqual({ name: 'archive' });
     expect(parseRoute(links.newTable)).toEqual({ name: 'newTable' });
+  });
+
+  it('keeps guests on the screens they may use', () => {
+    expect(guestRoute(parseRoute(links.table(7)))).toMatchObject({ name: 'table', tableId: 7 });
+    expect(guestRoute(parseRoute(links.settings))).toEqual({ name: 'settings' });
+    for (const to of [links.stats(), links.account, links.archive, links.newTable, links.admin('users')])
+      expect(guestRoute(parseRoute(to))).toEqual({ name: 'lobby' });
   });
 
   it('keeps the screen when the hash carries flags', () => {

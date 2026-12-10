@@ -1,14 +1,16 @@
 import { type ClientMessage, type ServerMessage, WS_CLOSE, clientMessage } from '@skat/api';
 import type { FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
-import { type User, sessionValid } from './auth.ts';
+import { type User, sessionValid, seatName } from './auth.ts';
 import type { AuthEnv } from './config.ts';
 import type { DB } from './db.ts';
-import { type Table, TableError, type TableManager } from './table.ts';
+import type { InviteLimiter } from './guests.ts';
+import { type Table, TableError, type TableManager, everMember } from './table.ts';
 import type { App } from './zod.ts';
 
 interface Conn {
   user: User;
+  ip: string;
   socket: WebSocket;
   table: Table | null;
   /** start of the current rate window and messages received in it */
@@ -30,6 +32,7 @@ export interface GameHubOptions {
   reconnectGraceMs: number;
   /** how long a table stays active after its last member disconnected; spectators do not count */
   archiveAfterMs: number;
+  invites: InviteLimiter;
 }
 
 /** The game sockets: who watches which table, the reconnect and idle timers, and the `/ws` route. */
@@ -83,7 +86,21 @@ export function createGameHub(app: App, o: GameHubOptions) {
     }
   };
 
+  /** retired guests who still hold a seat, because the running hand needed it */
+  const leaving = new Map<Table, Set<number>>();
+  const freeSeats = (t: Table) => {
+    const ids = leaving.get(t);
+    if (!ids) return;
+    for (const id of ids)
+      if (!t.isMember(id) || !(t.handInProgress && t.current!.players.includes(id))) {
+        ids.delete(id);
+        if (t.leave(id)) manager.drop(t);
+      }
+    if (!ids.size) leaving.delete(t);
+  };
+
   const refresh = (t: Table) => {
+    freeSeats(t);
     watchRedeal(t);
     watchIdle(t);
     broadcast(t);
@@ -95,14 +112,25 @@ export function createGameHub(app: App, o: GameHubOptions) {
     watchIdle(t);
   };
 
+  /** guests only come in by invitation; afterwards the table is theirs to return to */
+  const admitGuest = (c: Conn, t: Table, code: string | undefined) => {
+    if (everMember(db, t.id, c.user.id)) return;
+    if (code === undefined) throw new TableError('invite_required');
+    if (o.invites.blocked(c.ip)) throw new TableError('rate_limited');
+    if (t.admits(code)) return;
+    o.invites.failed(c.ip);
+    throw new TableError('invite_required');
+  };
+
   const handle = (c: Conn, msg: ClientMessage) => {
     if (msg.type === 'join') {
       const t = manager.open(msg.tableId);
       if (!t) throw new TableError('table_not_found');
+      if (c.user.isGuest) admitGuest(c, t, msg.code);
       const prev = c.table;
       c.table = t;
       // an archived table is only viewed
-      if (!t.archived) t.join(c.user.id, c.user.displayName);
+      if (!t.archived) t.join(c.user.id, seatName(c.user));
       if (prev && prev !== t) refresh(prev);
       refresh(t);
       return;
@@ -204,7 +232,7 @@ export function createGameHub(app: App, o: GameHubOptions) {
       (user) => {
         if (socket.readyState !== socket.OPEN) return;
         if (!user || user.mustChangePassword) return socket.close(WS_CLOSE.unauthorized, 'unauthorized');
-        const conn: Conn = { user, socket, table: null, windowStart: Date.now(), messages: 0 };
+        const conn: Conn = { user, ip: req.ip, socket, table: null, windowStart: Date.now(), messages: 0 };
         c = conn;
         conns.add(conn);
         for (const raw of early.splice(0)) onMessage(conn, raw);
@@ -222,6 +250,17 @@ export function createGameHub(app: App, o: GameHubOptions) {
     /** closes the sockets of the matching users, e.g. after a sign-out or password change */
     disconnect(match: (user: User) => boolean) {
       for (const c of conns) if (match(c.user)) c.socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+    },
+    /** a retired guest: closes its sockets and gives up its seats */
+    retire(userId: number) {
+      for (const c of conns) if (c.user.id === userId) c.socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+      for (const t of [...manager.tables.values()])
+        if (t.isMember(userId)) {
+          // no new deal includes them, also while their seat is still needed
+          t.setActive(userId, false);
+          leaving.set(t, (leaving.get(t) ?? new Set()).add(userId));
+          refresh(t);
+        }
     },
     /** a renamed or deleted account: update open sockets and the tables showing the name */
     renamed(userId: number, displayName: string | undefined) {

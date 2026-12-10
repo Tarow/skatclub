@@ -1,4 +1,4 @@
-import { DELETED_MARK, type ErrorCode, type ErrorParams, isErrorCode } from '@skat/api';
+import { DELETED_MARK, GUEST_MARK, type ErrorCode, type ErrorParams, isErrorCode } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 
 type Text = (p: ErrorParams) => string;
@@ -64,6 +64,9 @@ const TEXT: Record<ErrorCode, Text> = {
   password_login_required: () => m.error_password_login_required(),
   oidc_missing_config: () => m.error_oidc_missing_config(),
   oidc_test_failed: (p) => m.error_oidc_test_failed({ detail: String(p.detail ?? '') }),
+  guests_disabled: () => m.error_guests_disabled(),
+  guest_forbidden: () => m.error_guest_forbidden(),
+  invite_required: () => m.error_invite_required(),
 };
 
 export function errorText(code: unknown, params: ErrorParams = {}, status?: number): string {
@@ -71,11 +74,12 @@ export function errorText(code: unknown, params: ErrorParams = {}, status?: numb
   return status === undefined ? m.error_unknown() : m.error_unknown_status({ status });
 }
 
-/** turns the server's marker for deleted accounts into the translated suffix */
+/** turns the server's markers for deleted accounts and guests into translated suffixes */
 function shownName(name: string): string {
-  return name.endsWith(DELETED_MARK) ? `${name.slice(0, -DELETED_MARK.length)} ${m.user_deleted_suffix()}` : name;
+  if (name.endsWith(DELETED_MARK)) return `${name.slice(0, -DELETED_MARK.length)} ${m.user_deleted_suffix()}`;
+  if (name.endsWith(GUEST_MARK)) return `${name.slice(0, -GUEST_MARK.length)} ${m.user_guest_suffix()}`;
+  return name;
 }
 
 /** JSON.parse reviver applied to everything the server sends */
-export const reviveNames = (_key: string, v: unknown) =>
-  typeof v === 'string' && v.endsWith(DELETED_MARK) ? shownName(v) : v;
+export const reviveNames = (_key: string, v: unknown) => (typeof v === 'string' ? shownName(v) : v);

@@ -18,7 +18,7 @@ const PER_TABLE = 8;
 export function statsFor(db: DB, id: number, viewerId: number): Stats | null {
   const user = query<Stats['user']>(
     db,
-    `SELECT u.id, ${nameSql('u')} AS username, u.username AS handle,
+    `SELECT u.id, ${nameSql('u')} AS username, CASE WHEN u.is_anonymous = 0 THEN u.username END AS handle,
             CAST(unixepoch(u.created_at, 'subsec') * 1000 AS INTEGER) AS createdAt
        FROM users u WHERE u.id = ?`,
   ).get(id);

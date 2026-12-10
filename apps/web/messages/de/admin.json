@@ -88,5 +88,6 @@
         "nPlural=*": "{n} Konten"
       }
     }
-  ]
+  ],
+  "aa_guests": "Gäste ohne Konto (nur per Einladung)"
 }

@@ -9,9 +9,11 @@ import type { App } from './zod.ts';
 const SIGN_UP = `${AUTH_BASE_PATH}/sign-up/email`;
 const SIGN_IN = `${AUTH_BASE_PATH}/sign-in/username`;
 const SIGN_OUT = `${AUTH_BASE_PATH}/sign-out`;
+const GUEST = `${AUTH_BASE_PATH}/sign-in/anonymous`;
 const ALLOWED = new Set([
   SIGN_UP,
   SIGN_IN,
+  GUEST,
   `${AUTH_BASE_PATH}/sign-in/social`,
   `${AUTH_BASE_PATH}/link-social`,
   OIDC_CALLBACK_PATH,
@@ -71,8 +73,13 @@ function parseBody(body: unknown): Record<string, unknown> {
   }
 }
 
-/** onSignedOut receives the raw token of a session that just signed out, so its sockets can be closed */
-export function registerAuthHandler(app: App, db: DB, getAuth: () => Auth, onSignedOut: (token: string) => void) {
+/** onSignedOut receives the raw token and user of a session that just signed out, so its sockets can be closed */
+export function registerAuthHandler(
+  app: App,
+  db: DB,
+  getAuth: () => Auth,
+  onSignedOut: (token: string, userId: number) => void,
+) {
   app.register(async (scope) => {
     // Better Auth parses bodies itself, so pass them through untouched
     scope.removeAllContentTypeParsers();
@@ -85,10 +92,9 @@ export function registerAuthHandler(app: App, db: DB, getAuth: () => Auth, onSig
       const headers = fromNodeHeaders(req.headers);
       headers.set('x-skat-client-ip', req.ip);
       const body = req.method === 'GET' || !Buffer.isBuffer(req.body) ? undefined : new Uint8Array(req.body);
-      const signingOut =
-        url.pathname === SIGN_OUT ? (await getAuth().api.getSession({ headers }))?.session.token : undefined;
+      const signingOut = url.pathname === SIGN_OUT ? await getAuth().api.getSession({ headers }) : null;
       const res = await getAuth().handler(new Request(url, { method: req.method, headers, body }));
-      if (signingOut && res.ok) onSignedOut(signingOut);
+      if (signingOut && res.ok) onSignedOut(signingOut.session.token, Number(signingOut.user.id));
 
       reply.code(res.status);
       for (const [k, v] of res.headers)
@@ -134,6 +140,8 @@ export function registerAuthHandler(app: App, db: DB, getAuth: () => Auth, onSig
     const limited = (rateLimit: object) => ({ config: { rateLimit }, handler });
     scope.post(SIGN_IN, limited({ max: 10, timeWindow: '15 minutes', hook: 'preHandler', keyGenerator: loginKey }));
     scope.post(SIGN_UP, limited({ max: 20, timeWindow: '1 hour' }));
+    // every guest is a new users row
+    scope.post(GUEST, limited({ max: 20, timeWindow: '1 hour' }));
     scope.route({ method: ['GET', 'POST'], url: `${AUTH_BASE_PATH}/*`, handler });
   });
 }

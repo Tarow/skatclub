@@ -87,8 +87,13 @@ export function takeHashFlags(): { authError: string | null; linked: boolean } {
   const [path, query] = location.hash.split('?');
   if (!query) return { authError: null, linked: false };
   const q = new URLSearchParams(query);
-  history.replaceState(null, '', path || links.lobby);
-  return { authError: q.get('authError'), linked: q.get('linked') === '1' };
+  const flags = { authError: q.get('authError'), linked: q.get('linked') === '1' };
+  // other flags, like a table's invitation, stay for the screen they belong to
+  q.delete('authError');
+  q.delete('linked');
+  const rest = q.toString();
+  history.replaceState(null, '', `${path || links.lobby}${rest ? `?${rest}` : ''}`);
+  return flags;
 }
 
 export const authErrorText = (code: string) => (isAuthRedirectError(code) ? AUTH_ERRORS[code] : m.auth_error_unknown)();

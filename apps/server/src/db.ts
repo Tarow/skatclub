@@ -10,6 +10,7 @@ const MIGRATIONS: string[] = [
     email_verified INTEGER NOT NULL DEFAULT 0,
     image TEXT,
     is_admin INTEGER NOT NULL DEFAULT 0,
+    is_anonymous INTEGER NOT NULL DEFAULT 0, -- guest, see guests.ts
     must_change_password INTEGER NOT NULL DEFAULT 0,
     password_changed_at INTEGER,
     oidc_email TEXT,

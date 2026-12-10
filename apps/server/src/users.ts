@@ -52,6 +52,7 @@ interface UserRow {
   password_changed_at: number | null;
   must_change_password: number;
   is_admin: number;
+  is_anonymous: number;
   oidc_linked: number;
   oidc_email: string | null;
   last_login_at: number | null;
@@ -73,8 +74,13 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   const { db, env } = ctx;
   const providers = { credential: CREDENTIAL_PROVIDER, oidc: OIDC_PROVIDER };
   const userById = query<UserRow>(db, `${USER_SQL} AND u.id = :id`);
-  const allUsers = query<UserRow>(db, `${USER_SQL} ORDER BY u.display_name COLLATE NOCASE`);
+  const allUsers = query<UserRow>(db, `${USER_SQL} AND u.is_anonymous = 0 ORDER BY u.display_name COLLATE NOCASE`);
   const row = (id: number) => userById.get({ ...providers, id });
+  // admins manage accounts; guests come and go on their own
+  const accountRow = (id: number) => {
+    const r = row(id);
+    return r?.is_anonymous ? undefined : r;
+  };
   const envAdmin = (r: UserRow) => isEnvAdmin(env, r.username);
   const USERNAME_TAKEN = errorBody('username_taken');
   const EMAIL_TAKEN = errorBody('email_taken');
@@ -89,6 +95,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     email: r.email,
     isAdmin: !!r.is_admin,
     isEnvAdmin: envAdmin(r),
+    isGuest: !!r.is_anonymous,
     mustChangePassword: !!r.must_change_password,
     hasPassword: !!r.has_password,
     passwordChangedAt: r.password_changed_at,
@@ -126,6 +133,9 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   app.patch('/api/account', accountRoute, async (req, reply) => {
     const u = await ctx.requireUser(req, reply);
     if (!u) return reply;
+    // a guest only picks a language
+    if (u.isGuest && (req.body.displayName !== undefined || req.body.email !== undefined))
+      return reply.code(403).send(errorBody('guest_forbidden'));
     if (req.body.email !== undefined && emailTaken(db, req.body.email, u.id)) return reply.code(409).send(EMAIL_TAKEN);
     updateProfile(u.id, req.body);
     if (req.body.locale !== undefined)
@@ -138,7 +148,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     schema: { body: passwordChange, response: responds(accountSchema) },
   } as const;
   app.post('/api/account/password', passwordRoute, async (req, reply) => {
-    const u = await ctx.requireUser(req, reply, { allowPendingPassword: true });
+    const u = await ctx.requireAccount(req, reply, { allowPendingPassword: true });
     if (!u) return reply;
     const r = row(u.id);
     if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
@@ -151,7 +161,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   });
 
   app.delete('/api/account/oidc', { schema: { response: responds(accountSchema) } }, async (req, reply) => {
-    const u = await ctx.requireUser(req, reply);
+    const u = await ctx.requireAccount(req, reply);
     if (!u) return reply;
     const r = row(u.id);
     if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
@@ -200,7 +210,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   app.patch('/api/admin/users/:id', patchRoute, async (req, reply) => {
     const me = await ctx.requireAdmin(req, reply);
     if (!me) return reply;
-    const r = row(req.params.id);
+    const r = accountRow(req.params.id);
     if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     if (req.body.isAdmin === false && r.is_admin) {
       if (r.id === me.id) return reply.code(409).send(errorBody('cannot_demote_self'));
@@ -217,7 +227,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   const resetRoute = { schema: { params: idParams, response: responds(accountWithPassword) } };
   app.post('/api/admin/users/:id/reset-password', resetRoute, async (req, reply) => {
     if (!(await ctx.requireAdmin(req, reply))) return reply;
-    const r = row(req.params.id);
+    const r = accountRow(req.params.id);
     if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     if (envAdmin(r)) return reply.code(409).send(errorBody('env_password'));
     const oneTimePassword = generateOneTimePassword();
@@ -230,7 +240,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   app.delete('/api/admin/users/:id', { schema: { params: idParams, response: responds(ok) } }, async (req, reply) => {
     const me = await ctx.requireAdmin(req, reply);
     if (!me) return reply;
-    const r = row(req.params.id);
+    const r = accountRow(req.params.id);
     if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     // validated here, not by the schema, because the error names the username to type
     const p = deleteUser.safeParse(req.body);
@@ -279,6 +289,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
       throw e;
     }
     ctx.authChanged();
+    ctx.sweepGuests();
     return authView(req);
   });
 

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
   import { accountLocaleSaved, reconcileAccountLocale } from './lib/i18n.svelte';
-  import { parseRoute } from './lib/routes';
+  import { guestRoute, parseRoute } from './lib/routes';
   import { logout, onSignedOut } from './lib/session';
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
@@ -29,7 +29,7 @@
     return () => window.removeEventListener('hashchange', onHash);
   });
 
-  const route = $derived(parseRoute(hash));
+  const route = $derived(me?.isGuest ? guestRoute(parseRoute(hash)) : parseRoute(hash));
 
   function setMe(u: Me) {
     me = u;
@@ -55,7 +55,13 @@
     <SetPasswordScreen {me} onDone={setMe} onLogout={logout} />
   {:else if route.name === 'table'}
     {#key route.tableId}
-      <TableScreen {me} tableId={route.tableId} view={route.view} handNo={route.handNo} playerId={route.playerId} />
+      <TableScreen
+        {me}
+        tableId={route.tableId}
+        view={route.view}
+        handNo={route.handNo}
+        playerId={route.playerId}
+        invite={route.invite} />
     {/key}
   {:else}
     <AppShell {me}>

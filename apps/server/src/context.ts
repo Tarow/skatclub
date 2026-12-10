@@ -16,7 +16,15 @@ export interface Ctx {
     reply: FastifyReply,
     opts?: { allowPendingPassword?: boolean },
   ): Promise<User | null>;
+  /** requireUser for what guests may not do */
+  requireAccount(
+    req: FastifyRequest,
+    reply: FastifyReply,
+    opts?: { allowPendingPassword?: boolean },
+  ): Promise<User | null>;
   requireAdmin(req: FastifyRequest, reply: FastifyReply): Promise<User | null>;
+  /** retires expired guests, or all of them once guests are switched off */
+  sweepGuests(): void;
   /** ends all sessions and sockets of a user, optionally sparing the current session */
   kickUser(userId: number, keepToken?: string): void;
   /** propagates a changed display name or deletion to loaded tables and open sockets */

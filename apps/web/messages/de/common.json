@@ -53,5 +53,8 @@
   "nav_back": "‹ Zurück",
   "menu_label": "Dein Menü",
   "rule_on": "an",
-  "rule_off": "aus"
+  "rule_off": "aus",
+  "user_guest_suffix": "(Gast)",
+  "guest_label": "Gast",
+  "guest_sign_out": "Gast-Sitzung beenden"
 }

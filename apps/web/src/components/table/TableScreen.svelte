@@ -1,7 +1,7 @@
 <script lang="ts">
   import { links, type TableTab } from '../../lib/routes';
   import type { Card } from '@skat/engine';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { fly } from 'svelte/transition';
   import type { Me } from '../../lib/api';
   import { motion } from '../../lib/cardMotion';
@@ -39,15 +39,23 @@
     view,
     handNo,
     playerId,
+    invite,
   }: {
     me: Me;
     tableId: number;
     view: TableTab;
     handNo: number | null;
     playerId: number | null;
+    invite: string | null;
   } = $props();
 
-  $effect(() => socket.join(tableId));
+  // the invitation only matters for the first join; switching tabs drops it from the link
+  $effect(() =>
+    socket.join(
+      tableId,
+      untrack(() => invite ?? undefined),
+    ),
+  );
   onDestroy(() => socket.close());
 
   const m = $derived(socket.table ? tableModel(socket.table, me) : null);
@@ -82,7 +90,7 @@
   const offlineNames = $derived(t && m ? listNames(t.waitingFor.map(m.nameOf)) : '');
 
   const link = new CopyFeedback();
-  const invite = () => link.copy(`${location.origin}${location.pathname}${links.table(tableId)}`);
+  const shareLink = () => link.copy(`${location.origin}${location.pathname}${links.table(tableId, t?.inviteCode)}`);
 
   let lastOpen = $state(false);
   const winnerSeat = $derived(h && h.trick.length === 0 && h.lastTrick ? h.lastTrick.winner : null);
@@ -153,7 +161,7 @@
     <p>{msg.table_connecting()}</p>
   </div>
 {:else if view === 'liste' || (view === 'table' && t.archived)}
-  <Liste {m} {handNo} oninvite={invite} copied={link.copied} />
+  <Liste {m} {handNo} oninvite={shareLink} copied={link.copied} />
 {:else if view === 'auswertung'}
   <Auswertung {m} />
 {:else}
@@ -196,7 +204,7 @@
     <TableMenu {m} bind:open={menuOpen} bind:rulesOpen bind:leaveOpen onLastTrick={() => (lastOpen = true)} />
 
     {#if !h}
-      <PreStart {m} oninvite={invite} copied={link.copied} />
+      <PreStart {m} oninvite={shareLink} copied={link.copied} />
     {:else if settling}
       <Settlement {m} onnext={() => (awaitingNext = true)} />
     {:else}

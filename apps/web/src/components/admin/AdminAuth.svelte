@@ -12,7 +12,7 @@
 
   const TEXT_KEYS = ['oidcProviderName', 'oidcIssuerUrl', 'oidcClientId', 'oidcClientSecret'] as const;
   type TextKey = (typeof TEXT_KEYS)[number];
-  type BoolKey = 'registrationEnabled' | 'passwordLoginEnabled' | 'oidcEnabled' | 'oidcAutoCreate';
+  type BoolKey = 'registrationEnabled' | 'passwordLoginEnabled' | 'oidcEnabled' | 'oidcAutoCreate' | 'guestsEnabled';
 
   const ENV: Record<TextKey | BoolKey, string> = {
     registrationEnabled: 'REGISTRATION_ENABLED',
@@ -23,6 +23,7 @@
     oidcClientId: 'OIDC_CLIENT_ID',
     oidcClientSecret: 'OIDC_CLIENT_SECRET',
     oidcAutoCreate: 'OIDC_AUTO_CREATE',
+    guestsEnabled: 'GUESTS_ENABLED',
   };
 
   let a = $state<AdminAuth | null>(null);
@@ -225,6 +226,7 @@
         <div class="panel list">
           {@render sw('registrationEnabled', m.aa_registration())}
           {@render sw('passwordLoginEnabled', m.aa_password())}
+          {@render sw('guestsEnabled', m.aa_guests())}
         </div>
       </div>
     </div>

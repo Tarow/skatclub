@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { DISPLAY_NAME_MAX } from '@skat/api';
   import { api, authErrorText, type AuthConfig, describeError, startOidc, takeHashFlags } from '../lib/api';
   import { locale } from '../lib/i18n.svelte';
   import { m } from '../paraglide/messages.js';
@@ -21,6 +22,8 @@
   let error = $state<unknown>(null);
   let oidcError = $state<string | null>(takeHashFlags().authError);
   let busy = $state(false);
+  let guestName = $state('');
+  let guestError = $state<unknown>(null);
 
   onMount(() => {
     api('GET /api/config/auth')
@@ -30,6 +33,7 @@
           (cfg = {
             registrationEnabled: false,
             passwordLoginEnabled: true,
+            guestsEnabled: false,
             oidc: { enabled: false, providerName: '' },
           }),
       );
@@ -45,6 +49,20 @@
   $effect(() => {
     if (!canRegister) mode = 'login';
   });
+
+  async function playAsGuest(e: SubmitEvent) {
+    e.preventDefault();
+    busy = true;
+    guestError = null;
+    try {
+      await api('POST /api/auth/sign-in/anonymous', { name: guestName.trim() });
+      onLogin();
+    } catch (err) {
+      guestError = err;
+    } finally {
+      busy = false;
+    }
+  }
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -116,9 +134,36 @@
           {/if}{m.login_forgot()}
         </p>
       {/if}
+      {#if mode === 'login' && cfg.guestsEnabled}
+        {#if cfg.passwordLoginEnabled || provider}
+          <div class="or"><span></span>{m.login_or_guest()}<span></span></div>
+        {/if}
+        {@render guestForm()}
+      {/if}
     {/if}
   </div>
 </main>
+
+{#snippet guestForm()}
+  <form class="form" onsubmit={playAsGuest}>
+    <label class="field">
+      <span class="field-label">{m.field_guest_name()}</span>
+      <input
+        bind:value={guestName}
+        autocomplete="nickname"
+        required
+        maxlength={DISPLAY_NAME_MAX}
+        aria-invalid={!!guestError}
+        aria-describedby={guestError ? 'guest-error' : 'guest-hint'} />
+      {#if guestError}
+        <span class="field-error" id="guest-error" role="alert">{describeError(guestError)}</span>
+      {:else}
+        <span class="field-hint" id="guest-hint">{m.login_guest_hint()}</span>
+      {/if}
+    </label>
+    <Button type="submit" size="lg" block disabled={busy || !guestName.trim()}>{m.login_as_guest()}</Button>
+  </form>
+{/snippet}
 
 {#snippet form()}
   <form class="form" onsubmit={submit}>
