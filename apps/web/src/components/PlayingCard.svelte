@@ -104,7 +104,7 @@
   const suit = $derived(card ? suitOf(card) : null);
   const rank = $derived(card ? rankOf(card) : null);
   const label = $derived(rank ? deck.ranks[rank].label : '');
-  const court = $derived(rank === 'J' || rank === 'Q' || rank === 'K');
+  const court = $derived<CourtRank | null>(rank === 'J' || rank === 'Q' || rank === 'K' ? rank : null);
   const name = $derived(card ? cardName(card, deck) : m.card_face_down());
   // Karo/Schellen tabs are light enough to need ink text
   const tabInk = $derived(suit === 'D' && deck.id === 'french');
@@ -120,7 +120,7 @@
 {#snippet face()}
   <span class="surface">
     {#if court}
-      <span class="art"><CourtArt deck={deck.id} suit={suit!} rank={rank as CourtRank} /></span>
+      <span class="art"><CourtArt deck={deck.id} suit={suit!} rank={court} /></span>
     {:else if rank === 'A' && deck.id === 'german'}
       <!-- the Daus (from "deuce") carries two signs -->
       <span class="daus">

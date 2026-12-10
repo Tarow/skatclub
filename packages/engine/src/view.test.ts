@@ -31,7 +31,7 @@ describe('per-player view', () => {
     for (const seat of SEATS) expect(handView(s.state, seat).skat).toBeNull();
     s.takeSkat();
     expect(handView(s.state, 1).skat).toEqual(['DA', 'D10']);
-    for (const seat of [0, 2, null]) expect(handView(s.state, seat as Seat | null).skat).toBeNull();
+    for (const seat of [0, 2, null] as const) expect(handView(s.state, seat).skat).toBeNull();
     s.declare('grand', { discard: ['DA', 'D10'] });
     for (const seat of SEATS) expect(handView(s.state, seat).skat).toBeNull();
   });
@@ -55,9 +55,9 @@ describe('per-player view', () => {
 
   it('Kontra and Re flags follow the seat', () => {
     const s = givenDeal({}).biddingWonBy('forehand').playHand().declare('grand');
-    expect([0, 1, 2].map((p) => handView(s.state, p as Seat).canKontra)).toEqual([false, true, true]);
+    expect(([0, 1, 2] as const).map((p) => handView(s.state, p).canKontra)).toEqual([false, true, true]);
     s.kontra('middlehand');
-    expect([0, 1, 2].map((p) => handView(s.state, p as Seat).canRe)).toEqual([true, false, false]);
+    expect(([0, 1, 2] as const).map((p) => handView(s.state, p).canRe)).toEqual([true, false, false]);
     expect(handView(s.state, null).canKontra).toBe(false);
   });
 

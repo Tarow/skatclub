@@ -1,8 +1,9 @@
+import { WS_CLOSE } from '@skat/api';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
 import { openDb } from './db.ts';
-import { sessionCookie } from './testing.ts';
+import { listenLocal, sessionCookie } from './testing.ts';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 let app: App | undefined;
@@ -11,8 +12,7 @@ let base: string;
 async function start() {
   const a = await buildApp({ dbPath: ':memory:' });
   app = a;
-  await a.listen({ port: 0, host: '127.0.0.1' });
-  base = `127.0.0.1:${(a.server.address() as { port: number }).port}`;
+  base = await listenLocal(a);
 }
 afterEach(() => app?.close());
 
@@ -84,17 +84,17 @@ describe('hardening', () => {
     expect((await post('/api/account/password', { current: 'secret123', next: 'secret456' }, a.cookie)).status).toBe(
       200,
     );
-    expect(await other.closed).toBe(4001);
+    expect(await other.closed).toBe(WS_CLOSE.unauthorized);
     expect(kept.ws.readyState).toBe(WebSocket.OPEN);
 
     await post('/api/auth/sign-out', {}, a.cookie);
-    expect(await kept.closed).toBe(4001);
+    expect(await kept.closed).toBe(WS_CLOSE.unauthorized);
   });
 
   it('rejects sockets opened from a foreign origin', async () => {
     await start();
     const a = await register('heinz');
-    expect(await socket(a.cookie, 'https://evil.example').closed).toBe(4003);
+    expect(await socket(a.cookie, 'https://evil.example').closed).toBe(WS_CLOSE.forbiddenOrigin);
     const same = socket(a.cookie, `http://${base}`);
     await same.opened;
     same.ws.close();

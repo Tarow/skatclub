@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GameResult, RamschResult, Seat } from '@skat/engine';
+  import { type GameResult, HAND_SIZE, type RamschResult, type Seat, SEATS } from '@skat/engine';
   import { TONE_FILL, TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -11,8 +11,7 @@
   const nameAt = (s: number) => m.nameOf(players[s]);
   const defenders = $derived(
     r.kind === 'game'
-      ? ([0, 1, 2] as Seat[])
-          .filter((s) => s !== r.declarer)
+      ? SEATS.filter((s) => s !== r.declarer)
           .map(nameAt)
           .join(' & ')
       : '',
@@ -20,7 +19,7 @@
   // a lost Null ends at the declarer's first trick, which is always the last one played; the rest were never played
   const slots = $derived(
     r.kind === 'game'
-      ? Array.from({ length: 10 }, (_, i) =>
+      ? Array.from({ length: HAND_SIZE }, (_, i) =>
           i >= r.tricksPlayed ? 'open' : !r.won && i === r.tricksPlayed - 1 ? 'decl' : 'def',
         )
       : [],
@@ -28,9 +27,9 @@
   const jungfrau = (s: Seat) => r.kind === 'ramsch' && r.jungfrau > 0 && r.tricks[s] === 0;
   const rows = $derived(
     r.kind === 'ramsch'
-      ? ([0, 1, 2] as Seat[])
-          .map((s) => ({ s, points: r.points[s], tricks: r.tricks[s], loses: r.losers.includes(s) }))
-          .sort((a, b) => b.points - a.points)
+      ? SEATS.map((s) => ({ s, points: r.points[s], tricks: r.tricks[s], loses: r.losers.includes(s) })).sort(
+          (a, b) => b.points - a.points,
+        )
       : [],
   );
 </script>

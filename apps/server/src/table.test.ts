@@ -1,5 +1,6 @@
 import {
   type Action,
+  type Card,
   type Deal,
   type HandState,
   type Seat,
@@ -7,7 +8,10 @@ import {
   DEFAULT_SETTINGS,
   apply,
   deal,
+  dealFrom,
+  fullDeck,
   handConfigFor,
+  isSeat,
   legalMoves,
   newHand,
   toAct,
@@ -148,22 +152,16 @@ describe('table views', () => {
     for (const uid of members) {
       const seat = t.current!.players.indexOf(uid);
       const json = JSON.stringify(t.view(uid, new Set(members)));
-      const seen = visibleTo(s, seat < 0 ? null : (seat as Seat));
+      const seen = visibleTo(s, isSeat(seat) ? seat : null);
       for (const c of secret)
         if (!seen.has(c)) expect(json, `user ${uid} sees ${c} in ${s.phase}`).not.toContain(`"${c}"`);
     }
   }
 
   it('never send a member hidden cards, through a whole Null Ouvert and with a member sitting out', () => {
-    const low = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'D7', 'D8'] as const;
-    const rest = deal(1)
-      .hands.flat()
-      .concat(deal(1).skat)
-      .filter((c) => !(low as readonly string[]).includes(c));
-    const scripted: Deal = {
-      hands: [rest.slice(0, 10), [...low], rest.slice(10, 20)] as Deal['hands'],
-      skat: rest.slice(20, 22) as Deal['skat'],
-    };
+    const low: Card[] = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'D7', 'D8'];
+    const rest = fullDeck().filter((c) => !low.includes(c));
+    const scripted = dealFrom([rest.slice(0, 10), low, rest.slice(10, 20)], rest.slice(20, 22));
     const { ids, table } = setup(4, {}, [scripted]);
     table.start(ids[0]!);
     const [vh, mh, hh] = table.current!.players as [number, number, number];
@@ -187,5 +185,20 @@ describe('table views', () => {
       expectNoLeak(table, ids);
     }
     expect(table.current!.state.result).toMatchObject({ kind: 'game', won: true, gameValue: 59 });
+  });
+});
+
+describe('stored table settings', () => {
+  it('loads tables saved before the optional settings existed', () => {
+    const { db, table } = setup(3);
+    const { jungfrau: _j, durchmarsch: _d, seats: _s, ...legacy } = DEFAULT_SETTINGS;
+    db.prepare('UPDATE tables SET settings_json = ? WHERE id = ?').run(JSON.stringify(legacy), table.id);
+    expect(new TableManager(db).tables.get(table.id)?.settings).toEqual(legacy);
+  });
+
+  it('refuses a damaged settings row instead of playing with half the rules', () => {
+    const { db, table } = setup(3);
+    db.prepare('UPDATE tables SET settings_json = ? WHERE id = ?').run('{"ramsch":"yes"}', table.id);
+    expect(() => new TableManager(db)).toThrow();
   });
 });

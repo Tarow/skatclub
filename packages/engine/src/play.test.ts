@@ -3,11 +3,11 @@ import type { Card } from './cards.ts';
 import { legalMoves, toAct } from './hand.ts';
 import { givenDeal } from './testing/scenario.ts';
 
-const deal = {
-  forehand: ['CJ', 'S7', 'S8', 'S9', 'SQ', 'SK', 'S10', 'SA', 'H7', 'H8'] as Card[],
-  middlehand: ['C7', 'C8', 'H9', 'HQ', 'HK', 'H10', 'HA', 'D7', 'D8', 'D9'] as Card[],
-  rearhand: ['DJ', 'C9', 'CQ', 'CK', 'C10', 'CA', 'DQ', 'DK', 'D10', 'DA'] as Card[],
-  skat: ['SJ', 'HJ'] as Card[],
+const deal: Record<'forehand' | 'middlehand' | 'rearhand' | 'skat', Card[]> = {
+  forehand: ['CJ', 'S7', 'S8', 'S9', 'SQ', 'SK', 'S10', 'SA', 'H7', 'H8'],
+  middlehand: ['C7', 'C8', 'H9', 'HQ', 'HK', 'H10', 'HA', 'D7', 'D8', 'D9'],
+  rearhand: ['DJ', 'C9', 'CQ', 'CK', 'C10', 'CA', 'DQ', 'DK', 'D10', 'DA'],
+  skat: ['SJ', 'HJ'],
 };
 const grand = () => givenDeal(deal).biddingWonBy('middlehand', 18).playHand().declare('grand');
 

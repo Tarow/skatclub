@@ -4,7 +4,8 @@ import { applyTheme, isTheme, type ThemeId } from './theme';
 
 export type HighCard = 'left' | 'right';
 
-const KEY = 'skatclub.settings';
+/** index.html reads the theme from here before first paint, so keep the key and the `theme` field in sync there */
+export const SETTINGS_KEY = 'skatclub.settings';
 
 interface Stored {
   deck: DeckId;
@@ -33,22 +34,36 @@ function parse(s: Partial<Record<keyof Stored, unknown>>): Stored {
 
 function load(): Stored {
   try {
-    return parse(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
+    return parse(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}'));
   } catch {
     return parse({});
   }
 }
 
-const initial = load();
-
 class Settings {
-  deckId = $state(initial.deck);
-  theme = $state(initial.theme);
-  reducedMotion = $state(initial.reducedMotion);
-  doubleTap = $state(initial.doubleTap);
-  turnSound = $state(initial.turnSound);
-  highlightPlayable = $state(initial.highlightPlayable);
-  highCard = $state(initial.highCard);
+  #v = $state<Stored>(load());
+
+  get deckId() {
+    return this.#v.deck;
+  }
+  get theme() {
+    return this.#v.theme;
+  }
+  get reducedMotion() {
+    return this.#v.reducedMotion;
+  }
+  get doubleTap() {
+    return this.#v.doubleTap;
+  }
+  get turnSound() {
+    return this.#v.turnSound;
+  }
+  get highlightPlayable() {
+    return this.#v.highlightPlayable;
+  }
+  get highCard() {
+    return this.#v.highCard;
+  }
 
   constructor() {
     this.apply();
@@ -64,25 +79,8 @@ class Settings {
   }
 
   set(patch: Partial<Stored>) {
-    if (patch.deck) this.deckId = patch.deck;
-    if (patch.theme) this.theme = patch.theme;
-    if (patch.reducedMotion !== undefined) this.reducedMotion = patch.reducedMotion;
-    if (patch.doubleTap !== undefined) this.doubleTap = patch.doubleTap;
-    if (patch.turnSound !== undefined) this.turnSound = patch.turnSound;
-    if (patch.highlightPlayable !== undefined) this.highlightPlayable = patch.highlightPlayable;
-    if (patch.highCard) this.highCard = patch.highCard;
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        deck: this.deckId,
-        theme: this.theme,
-        reducedMotion: this.reducedMotion,
-        doubleTap: this.doubleTap,
-        turnSound: this.turnSound,
-        highlightPlayable: this.highlightPlayable,
-        highCard: this.highCard,
-      }),
-    );
+    this.#v = parse({ ...this.#v, ...patch });
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.#v));
     this.apply();
   }
 

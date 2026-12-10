@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { links } from '../lib/routes';
   import { m } from '../paraglide/messages.js';
 </script>
 
-<a class="brand" href="#/" aria-label={m.brand_home()}>
+<a class="brand" href={links.lobby} aria-label={m.brand_home()}>
   <span class="mark" aria-hidden="true"></span>
   <span class="word">Skatclub</span>
 </a>

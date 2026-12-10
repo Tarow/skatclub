@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../lib/routes';
   import type { Card } from '@skat/engine';
   import { api } from '../lib/api';
   import { type Locale, locale } from '../lib/i18n.svelte';
@@ -96,7 +97,7 @@
             </label>
           {/each}
         </div>
-        <a class="all" href="#/deck">{m.set_all_cards()}</a>
+        <a class="all" href={links.deck}>{m.set_all_cards()}</a>
       </fieldset>
     </div>
 

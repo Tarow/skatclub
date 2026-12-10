@@ -5,8 +5,11 @@
     type Card,
     GRAND_BASE,
     type GameType,
+    MIN_BID,
+    NULL_VALUE,
     type HandView,
     baseValue,
+    gameKey,
     levelsOf,
     matadors,
     nullValue,
@@ -47,11 +50,11 @@
   let ouvert = $state(false);
 
   const options: { game: GameType; base: number }[] = [
-    ...SUITS.map((s) => ({ game: { kind: 'suit', trump: s } as GameType, base: BASE_VALUE[s] })),
+    ...SUITS.map((trump) => ({ game: { kind: 'suit', trump } as const, base: BASE_VALUE[trump] })),
     { game: { kind: 'grand' }, base: GRAND_BASE },
-    { game: { kind: 'null' }, base: 23 },
+    { game: { kind: 'null' }, base: NULL_VALUE.plain },
   ];
-  const same = (x: GameType, y: GameType) => JSON.stringify(x) === JSON.stringify(y);
+  const same = (x: GameType, y: GameType) => gameKey(x) === gameKey(y);
   const isHand = $derived(h.announcements.hand);
   const needsDiscard = $derived(h.phase === 'declaring' && h.skatTaken === true);
   const nullVal = $derived(nullValue({ hand: isHand, ouvert, schneider: false, schwarz: false }));
@@ -132,7 +135,7 @@
       {@render head(msg.act_all_passed(), true)}
       <div class="row bid">
         <Button size="lg" onclick={() => socket.act({ type: 'pass' })}>{msg.act_pass_in()}</Button>
-        <Button size="lg" variant="you" onclick={() => socket.act({ type: 'bid', value: 18 })}>
+        <Button size="lg" variant="you" onclick={() => socket.act({ type: 'bid', value: MIN_BID })}>
           {msg.act_play_18()}
         </Button>
       </div>
@@ -193,7 +196,7 @@
           </button>{/if}
       </div>
       <div class="games" role="radiogroup" aria-label={msg.act_game_type()}>
-        {#each options as o (JSON.stringify(o.game))}
+        {#each options as o (gameKey(o.game))}
           {@const on = same(game, o.game)}
           <button role="radio" aria-checked={on} class="game" class:on onclick={() => (game = o.game)}>
             <span class="gname">

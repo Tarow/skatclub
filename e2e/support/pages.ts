@@ -1,7 +1,9 @@
 import { type Locator, type Page, expect } from '@playwright/test';
-import type { Card } from '../../packages/engine/src/index.ts';
+import { type Card, isCard } from '../../packages/engine/src/index.ts';
 
 const CARD = /"([CSHD](?:10|[789QKAJ]))"/g;
+
+const cardsOf = (values: (string | undefined)[]): Card[] => values.filter(isCard);
 
 /** One player's browser at the table, with every WebSocket frame the server sent to it. */
 export class TablePage {
@@ -43,7 +45,7 @@ export class TablePage {
     return this.hand.locator(`[data-card="${c}"]`);
   }
   async handCards(): Promise<Card[]> {
-    return (await this.hand.locator('[data-card]').evaluateAll((els) => els.map((e) => e.dataset.card))) as Card[];
+    return cardsOf(await this.hand.locator('[data-card]').evaluateAll((els) => els.map((e) => e.dataset.card)));
   }
   async discard(a: Card, b: Card) {
     await this.card(a).click();
@@ -80,17 +82,19 @@ export class TablePage {
   }
   async playAnyLegal() {
     const legal = this.hand.locator('[role=option][data-card]:not([aria-disabled="true"])').first();
-    await this.play((await legal.getAttribute('data-card')) as Card);
+    const card = await legal.getAttribute('data-card');
+    if (!isCard(card)) throw new Error(`no playable card in the hand, got ${card}`);
+    await this.play(card);
   }
   openCards(): Locator {
     return this.page.locator('[aria-label^="Offene Karten von"] [data-card]');
   }
   async openCardList(): Promise<Card[]> {
-    return (await this.openCards().evaluateAll((els) => els.map((e) => e.dataset.card))) as Card[];
+    return cardsOf(await this.openCards().evaluateAll((els) => els.map((e) => e.dataset.card)));
   }
   /** every card face rendered anywhere on the page */
   async visibleCards(): Promise<Card[]> {
-    return (await this.page.locator('[data-card]').evaluateAll((els) => els.map((e) => e.dataset.card))) as Card[];
+    return cardsOf(await this.page.locator('[data-card]').evaluateAll((els) => els.map((e) => e.dataset.card)));
   }
 
   // --- result

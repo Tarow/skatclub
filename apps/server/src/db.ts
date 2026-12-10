@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 const MIGRATIONS: string[] = [
   `
@@ -137,10 +137,32 @@ const MIGRATIONS: string[] = [
 
 export type DB = DatabaseSync;
 
+type Named = Record<string, SQLInputValue>;
+type Params = SQLInputValue[] | [named: Named];
+const isNamed = (p: Params): p is [Named] =>
+  p.length === 1 && typeof p[0] === 'object' && p[0] !== null && !ArrayBuffer.isView(p[0]);
+
+export interface Query<T> {
+  get(...params: Params): T | undefined;
+  all(...params: Params): T[];
+}
+
+/**
+ * A prepared statement whose rows the caller describes. node:sqlite returns untyped rows, so this is the one place
+ * they are cast: keep T in line with the selected columns.
+ */
+export function query<T>(db: DB, sql: string): Query<T> {
+  const st = db.prepare(sql);
+  return {
+    get: (...p) => (isNamed(p) ? st.get(p[0]) : st.get(...p)) as T | undefined,
+    all: (...p) => (isNamed(p) ? st.all(p[0]) : st.all(...p)) as T[],
+  };
+}
+
 export function openDb(path: string): DB {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-  const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  const version = query<{ user_version: number }>(db, 'PRAGMA user_version').get()?.user_version ?? 0;
   for (let v = version; v < MIGRATIONS.length; v++)
     tx(db, () => {
       db.exec(MIGRATIONS[v]!);
@@ -165,6 +187,6 @@ const SQLITE_CONSTRAINT_UNIQUE = 2067;
 
 /** the column of a violated UNIQUE constraint, e.g. "users.email", or null for any other error */
 export function uniqueViolation(e: unknown): string | null {
-  if (!(e instanceof Error) || (e as { errcode?: number }).errcode !== SQLITE_CONSTRAINT_UNIQUE) return null;
+  if (!(e instanceof Error) || !('errcode' in e) || e.errcode !== SQLITE_CONSTRAINT_UNIQUE) return null;
   return /UNIQUE constraint failed: (\S+)/.exec(e.message)?.[1] ?? '';
 }

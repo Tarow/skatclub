@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links, go } from '../lib/routes';
   import { onMount } from 'svelte';
   import type { TableSummary } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
@@ -87,10 +88,10 @@
     codeError = null;
     // a bare number is the table number, anything else the word code
     const typed = code.trim();
-    if (/^\d+$/.test(typed)) location.hash = `#/table/${typed}`;
+    if (/^\d+$/.test(typed)) go(links.table(Number(typed)));
     else
       await api('GET /api/tables/code/:code', { code: typed })
-        .then(({ id }) => (location.hash = `#/table/${id}`))
+        .then(({ id }) => go(links.table(id)))
         .catch((err) => (codeError = err));
   }
 </script>
@@ -127,7 +128,7 @@
               free={free(t)}
               action={c.action}
               variant={c.variant}
-              href="#/table/{t.id}" />
+              href={links.table(t.id)} />
           {/each}
         </div>
       </section>
@@ -136,7 +137,7 @@
 
   {#if archived}
     <div class="grid">
-      <a class="archive" href="#/archiv">
+      <a class="archive" href={links.archive}>
         <span>{m.lobby_archive()}</span>
         <small>{archived}</small>
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -157,7 +158,7 @@
 
 {#snippet actions()}
   <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
-  <Button variant="primary" onclick={() => (location.hash = '#/new')}>{m.lobby_open_table()}</Button>
+  <Button variant="primary" onclick={() => go(links.newTable)}>{m.lobby_open_table()}</Button>
 {/snippet}
 
 <Dialog bind:open={codeOpen} title={m.lobby_join_code()}>

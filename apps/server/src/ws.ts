@@ -1,0 +1,235 @@
+import { type ClientMessage, type ServerMessage, WS_CLOSE, clientMessage } from '@skat/api';
+import type { FastifyRequest } from 'fastify';
+import type { WebSocket } from 'ws';
+import { type User, sessionValid } from './auth.ts';
+import type { AuthEnv } from './config.ts';
+import type { DB } from './db.ts';
+import { type Table, TableError, type TableManager } from './table.ts';
+import type { App } from './zod.ts';
+
+interface Conn {
+  user: User;
+  socket: WebSocket;
+  table: Table | null;
+  /** start of the current rate window and messages received in it */
+  windowStart: number;
+  messages: number;
+}
+
+export const WS_MAX_PAYLOAD = 16 * 1024;
+const WS_WINDOW_MS = 10_000;
+/** per rate window, and also the most messages buffered while a new socket's session is checked */
+export const WS_MAX_MESSAGES = 100;
+
+export interface GameHubOptions {
+  db: DB;
+  env: AuthEnv;
+  manager: TableManager;
+  currentUser(req: FastifyRequest): Promise<User | null>;
+  /** how long a running hand waits for a disconnected player before it is re-dealt without them */
+  reconnectGraceMs: number;
+  /** how long a table stays active after its last member disconnected; spectators do not count */
+  archiveAfterMs: number;
+}
+
+/** The game sockets: who watches which table, the reconnect and idle timers, and the `/ws` route. */
+export function createGameHub(app: App, o: GameHubOptions) {
+  const { db, env, manager } = o;
+  const conns = new Set<Conn>();
+  const timers = new Map<Table, ReturnType<typeof setTimeout>>();
+  const idleTimers = new Map<Table, ReturnType<typeof setTimeout>>();
+
+  const send = (c: Conn, m: ServerMessage) => {
+    if (c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify(m));
+  };
+  const at = (t: Table) => [...conns].filter((c) => c.table === t);
+
+  const broadcast = (t: Table) => {
+    const watching = at(t);
+    const online = new Set(watching.map((c) => c.user.id));
+    for (const c of watching) send(c, { type: 'table', table: t.view(c.user.id, online) });
+  };
+
+  const watchRedeal = (t: Table) => {
+    clearTimeout(timers.get(t));
+    timers.delete(t);
+    const due = t.updateRedeal(o.reconnectGraceMs);
+    if (due === null) return;
+    const fire = () => {
+      timers.delete(t);
+      const offline = t.redealIfDue();
+      if (offline) {
+        const names = offline.map((id) => t.nameOf(id));
+        for (const c of at(t)) send(c, { type: 'redealt', offline: names });
+      }
+      refresh(t);
+    };
+    timers.set(t, setTimeout(fire, Math.max(0, due - Date.now())));
+  };
+
+  const watchIdle = (t: Table) => {
+    const since = t.updateIdle();
+    if (since === null) {
+      clearTimeout(idleTimers.get(t));
+      idleTimers.delete(t);
+    } else if (!idleTimers.has(t)) {
+      const fire = () => {
+        idleTimers.delete(t);
+        t.archive('auto');
+        manager.drop(t);
+        refresh(t);
+      };
+      idleTimers.set(t, setTimeout(fire, Math.max(0, since + o.archiveAfterMs - Date.now())));
+    }
+  };
+
+  const refresh = (t: Table) => {
+    watchRedeal(t);
+    watchIdle(t);
+    broadcast(t);
+  };
+
+  /** a table the hub did not see being created: wire its online check and start its idle clock */
+  const adopt = (t: Table) => {
+    t.isOnline = (uid) => at(t).some((c) => c.user.id === uid);
+    watchIdle(t);
+  };
+
+  const handle = (c: Conn, msg: ClientMessage) => {
+    if (msg.type === 'join') {
+      const t = manager.open(msg.tableId);
+      if (!t) throw new TableError('table_not_found');
+      const prev = c.table;
+      c.table = t;
+      // an archived table is only viewed
+      if (!t.archived) t.join(c.user.id, c.user.displayName);
+      if (prev && prev !== t) refresh(prev);
+      refresh(t);
+      return;
+    }
+    const t = c.table;
+    if (!t) throw new TableError('not_joined');
+    if (t.archived) throw new TableError('table_archived');
+    switch (msg.type) {
+      case 'leave':
+        if (t.leave(c.user.id)) manager.drop(t);
+        for (const other of at(t))
+          if (other.user.id === c.user.id) {
+            other.table = null;
+            send(other, { type: 'left' });
+          }
+        break;
+      case 'archive':
+        t.close(c.user.id);
+        manager.drop(t);
+        break;
+      case 'start':
+        t.start(c.user.id);
+        break;
+      case 'nextHand':
+        t.nextHand(c.user.id);
+        break;
+      case 'abort':
+        t.abort(c.user.id);
+        break;
+      case 'setActive':
+        t.setActive(c.user.id, msg.active);
+        break;
+      case 'action':
+        t.act(c.user.id, msg.action);
+        break;
+    }
+    refresh(t);
+  };
+
+  // SameSite=lax cookies still reach the socket from sibling subdomains, so a browser Origin must match
+  const originAllowed = (req: FastifyRequest) => {
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    try {
+      return new URL(origin).host === (env.publicUrl ? new URL(env.publicUrl).host : req.host);
+    } catch {
+      return false;
+    }
+  };
+
+  app.get('/ws', { websocket: true }, (socket, req) => {
+    if (!originAllowed(req)) {
+      socket.close(WS_CLOSE.forbiddenOrigin, 'forbidden origin');
+      return;
+    }
+    let c: Conn | null = null;
+    // messages that arrive while the session is being checked are handled afterwards, in order
+    const early: unknown[] = [];
+
+    const onMessage = (c: Conn, raw: unknown) => {
+      const now = Date.now();
+      if (now - c.windowStart > WS_WINDOW_MS) {
+        c.windowStart = now;
+        c.messages = 0;
+      }
+      if (++c.messages > WS_MAX_MESSAGES) return socket.close(WS_CLOSE.rateLimit, 'rate limit');
+      // sessions can expire or be revoked while the socket stays open; checked synchronously to keep the game loop sync
+      if (!sessionValid(db, c.user.sessionToken)) return socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(String(raw));
+      } catch {
+        return send(c, { type: 'error', code: 'invalid_message' });
+      }
+      const p = clientMessage.safeParse(parsed);
+      if (!p.success) return send(c, { type: 'error', code: 'invalid_message' });
+      try {
+        handle(c, p.data);
+      } catch (e) {
+        if (e instanceof TableError) send(c, { type: 'error', code: e.code, params: e.params });
+        else {
+          app.log.error(e);
+          send(c, { type: 'error', code: 'server_error' });
+        }
+      }
+    };
+
+    socket.on('message', (raw) => {
+      if (c) onMessage(c, raw);
+      else if (early.push(raw) > WS_MAX_MESSAGES) socket.close(WS_CLOSE.rateLimit, 'rate limit');
+    });
+    socket.on('close', () => {
+      if (!c) return;
+      conns.delete(c);
+      if (c.table) refresh(c.table);
+    });
+
+    o.currentUser(req).then(
+      (user) => {
+        if (socket.readyState !== socket.OPEN) return;
+        if (!user || user.mustChangePassword) return socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+        const conn: Conn = { user, socket, table: null, windowStart: Date.now(), messages: 0 };
+        c = conn;
+        conns.add(conn);
+        for (const raw of early.splice(0)) onMessage(conn, raw);
+      },
+      (e: unknown) => {
+        app.log.error(e);
+        socket.close(WS_CLOSE.serverError, 'server error');
+      },
+    );
+  });
+
+  return {
+    adopt,
+    refresh,
+    /** closes the sockets of the matching users, e.g. after a sign-out or password change */
+    disconnect(match: (user: User) => boolean) {
+      for (const c of conns) if (match(c.user)) c.socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+    },
+    /** a renamed or deleted account: update open sockets and the tables showing the name */
+    renamed(userId: number, displayName: string | undefined) {
+      if (displayName !== undefined) for (const c of conns) if (c.user.id === userId) c.user.displayName = displayName;
+      for (const t of manager.refreshName(userId)) refresh(t);
+    },
+    dispose() {
+      for (const t of [...timers.values(), ...idleTimers.values()]) clearTimeout(t);
+    },
+  };
+}

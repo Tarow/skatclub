@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../lib/routes';
   import type { Me } from '../lib/api';
   import { logout } from '../lib/session';
   import { m } from '../paraglide/messages.js';
@@ -18,7 +19,7 @@
 </script>
 
 <div class="page-head">
-  <a class="back" class:phone={back === 'phone'} href="#/" onclick={goBack}>{m.nav_back()}</a>
+  <a class="back" class:phone={back === 'phone'} href={links.lobby} onclick={goBack}>{m.nav_back()}</a>
   <h1 class="display">{title}</h1>
   {#if me}<span class="menu"><ProfileMenu {me} variant="phone" onLogout={logout} /></span>{/if}
 </div>

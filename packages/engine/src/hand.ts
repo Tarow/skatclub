@@ -20,9 +20,17 @@ export const SEATS: readonly Seat[] = [0, 1, 2];
 export const FOREHAND: Seat = 0;
 export const MIDDLEHAND: Seat = 1;
 export const REARHAND: Seat = 2;
+/** players in a hand; further table members sit out */
+export const PLAYERS = SEATS.length;
 
-const KONTRA_FACTOR = 2;
-const JUNGFRAU_FACTOR = 2;
+export const isSeat = (n: number): n is Seat => n === 0 || n === 1 || n === 2;
+/** the seat `steps` places after `seat`, clockwise */
+export const seatAfter = (seat: Seat, steps: number): Seat => SEATS[(((seat + steps) % PLAYERS) + PLAYERS) % PLAYERS]!;
+
+/** Kontra doubles the game value, Re doubles it again */
+export const KONTRA_FACTOR = 2;
+/** Ramsch: each player without a trick doubles the loss */
+export const JUNGFRAU_FACTOR = 2;
 
 /** House-rule details that tables play differently; each can later become a table option. */
 export interface RuleVariants {
@@ -205,12 +213,12 @@ export function newHandFromDeal(d: Deal, config: HandConfig, at = Date.now(), se
 function assertValidDeal(d: Deal) {
   const all = [...d.hands.flat(), ...d.skat];
   // deals can come from outside the type system (scripted E2E deals), so the shape is checked at runtime
-  const sizesOk = d.hands.every((h) => h.length === HAND_SIZE) && all.length === 3 * HAND_SIZE + SKAT_SIZE;
+  const sizesOk = d.hands.every((h) => h.length === HAND_SIZE) && all.length === PLAYERS * HAND_SIZE + SKAT_SIZE;
   if (!sizesOk || new Set(all).size !== all.length || !all.every(isCard)) throw new Error('Invalid deal');
 }
 
 function cardsPlayed(s: HandState): number {
-  return s.tricks.length * 3 + s.trick.length;
+  return s.tricks.length * PLAYERS + s.trick.length;
 }
 
 function playLeader(s: HandState): Seat {
@@ -226,7 +234,7 @@ export function toAct(s: HandState): Seat | null {
     case 'declaring':
       return s.declarer;
     case 'playing':
-      return ((playLeader(s) + s.trick.length) % 3) as Seat;
+      return seatAfter(playLeader(s), s.trick.length);
     case 'done':
       return null;
   }
@@ -407,7 +415,7 @@ function doPlay(s: HandState, seat: Seat, a: Action) {
   if (!legalMoves(s, seat).includes(a.card)) fail('illegal_card');
   s.hands[seat] = s.hands[seat].filter((c) => c !== a.card);
   s.trick.push({ seat, card: a.card });
-  if (s.trick.length < 3) return;
+  if (s.trick.length < PLAYERS) return;
   const w = trickWinner(
     s.trick.map((t) => t.card),
     s.game!,

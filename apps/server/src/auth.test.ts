@@ -6,12 +6,11 @@ import { DELETED_MARK } from '@skat/api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
 import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
-import { cookiesOf, sessionCookie } from './testing.ts';
+import { cookiesOf, listenLocal, sessionCookie } from './testing.ts';
 
 async function start(auth: Partial<AuthEnv> = {}, dbPath = ':memory:') {
   const app = await buildApp({ dbPath, auth: { ...DEFAULT_AUTH_ENV, ...auth } });
-  await app.listen({ port: 0, host: '127.0.0.1' });
-  const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+  const base = `http://${await listenLocal(app)}`;
   const call = async (method: string, path: string, cookie = '', body?: unknown) => {
     const res = await fetch(base + path, {
       method,

@@ -1,4 +1,4 @@
-import { DELETED_MARK, type ErrorCode, type ErrorParams } from '@skat/api';
+import { DELETED_MARK, type ErrorCode, type ErrorParams, isErrorCode } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 
 type Text = (p: ErrorParams) => string;
@@ -67,8 +67,7 @@ const TEXT: Record<ErrorCode, Text> = {
 };
 
 export function errorText(code: unknown, params: ErrorParams = {}, status?: number): string {
-  const t = typeof code === 'string' && Object.hasOwn(TEXT, code) ? TEXT[code as ErrorCode] : undefined;
-  if (t) return t(params);
+  if (isErrorCode(code)) return TEXT[code](params);
   return status === undefined ? m.error_unknown() : m.error_unknown_status({ status });
 }
 

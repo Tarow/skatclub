@@ -70,8 +70,6 @@
   "auth_error_taken": "Dieses Anbieter-Konto ist schon mit einem anderen Konto verknüpft.",
   "auth_error_expired": "Die Anmeldung hat zu lange gedauert. Versuch es noch einmal.",
   "auth_error_denied": "Die Anmeldung wurde beim Anbieter abgebrochen.",
-  "auth_error_disabled": "Die Anmeldung über den Anbieter ist ausgeschaltet.",
-  "auth_error_session": "Bitte melde dich zuerst an.",
   "auth_error_provider": "Der Anbieter ist gerade nicht erreichbar.",
   "auth_error_unknown": "Anmeldung fehlgeschlagen",
   "notice_redealt": [

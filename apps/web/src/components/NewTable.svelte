@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { DEFAULT_SETTINGS, SCORING_MODES, type ScoringModeId, type TableSettings } from '@skat/engine';
+  import { links, go } from '../lib/routes';
+  import { DEFAULT_SETTINGS, MAX_SEATS, MIN_SEATS, SCORING_MODE_IDS, type TableSettings } from '@skat/engine';
   import { api, describeError, type Me } from '../lib/api';
   import { scoringName } from '../lib/scoring';
   import { m } from '../paraglide/messages.js';
@@ -12,6 +13,10 @@
   let error = $state<unknown>(null);
   let busy = $state(false);
   const seats = $derived(settings.seats ?? 4);
+  const seatOptions = Array.from({ length: MAX_SEATS - MIN_SEATS + 1 }, (_, i) => String(MIN_SEATS + i)).map((n) => ({
+    value: n,
+    label: n,
+  }));
 
   const triggers: { key: keyof TableSettings['bockTriggers']; label: () => string }[] = [
     { key: 'sixtySixty', label: () => '60 : 60' },
@@ -28,7 +33,7 @@
         name: name.trim() || m.new_default_name({ name: me.displayName }),
         settings,
       });
-      location.hash = `#/table/${id}`;
+      go(links.table(id));
     } catch (err) {
       error = err;
     } finally {
@@ -39,7 +44,7 @@
 
 <form class="new" onsubmit={create}>
   <div class="head">
-    <a class="back" href="#/">{m.nav_back_tables()}</a>
+    <a class="back" href={links.lobby}>{m.nav_back_tables()}</a>
     <h1 class="display">{m.new_title()}</h1>
   </div>
 
@@ -51,15 +56,11 @@
   <div class="field seats">
     <span class="field-label" id="seats-label">{m.new_seats()}</span>
     <Segmented
-      bind:value={() => String(seats) as '3' | '4' | '5', (v) => (settings.seats = +v)}
+      bind:value={() => String(seats), (v) => (settings.seats = +v)}
       label={m.new_seats()}
-      options={[
-        { value: '3', label: '3' },
-        { value: '4', label: '4' },
-        { value: '5', label: '5' },
-      ]} />
+      options={seatOptions} />
     <!-- kept in the layout at 3 seats too, so switching the seat count doesn't shift the form -->
-    <span class="field-hint" class:unused={seats === 3} aria-hidden={seats === 3}>
+    <span class="field-hint" class:unused={seats === MIN_SEATS} aria-hidden={seats === MIN_SEATS}>
       {m.wr_dealer_sits_out()}
     </span>
   </div>
@@ -116,17 +117,14 @@
         bind:value={settings.scoringMode}
         label={m.new_scoring()}
         height={52}
-        options={Object.keys(SCORING_MODES).map((id) => ({
-          value: id as ScoringModeId,
-          label: scoringName(id as ScoringModeId),
-        }))} />
+        options={SCORING_MODE_IDS.map((id) => ({ value: id, label: scoringName(id) }))} />
     </div>
   </div>
 
   <div class="submit">
     {#if error}<p class="field-error" role="alert">{describeError(error)}</p>{/if}
     <div class="buttons">
-      <span class="desk-only"><Button href="#/" size="lg">{m.cancel()}</Button></span>
+      <span class="desk-only"><Button href={links.lobby} size="lg">{m.cancel()}</Button></span>
       <Button type="submit" variant="primary" size="lg" block disabled={busy}>{m.lobby_open_table()}</Button>
     </div>
   </div>

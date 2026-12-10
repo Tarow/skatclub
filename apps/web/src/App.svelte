@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
   import { accountLocaleSaved, reconcileAccountLocale } from './lib/i18n.svelte';
+  import { parseRoute } from './lib/routes';
   import { logout, onSignedOut } from './lib/session';
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
@@ -19,20 +20,16 @@
 
   let me = $state<Me | null>(null);
   let ready = $state(false);
-  let route = $state(location.hash);
+  let hash = $state(location.hash);
 
   onMount(() => {
-    const onHash = () => (route = location.hash);
+    const onHash = () => (hash = location.hash);
     window.addEventListener('hashchange', onHash);
     loadMe().finally(() => (ready = true));
     return () => window.removeEventListener('hashchange', onHash);
   });
 
-  // #/table/:id, …/liste, …/liste/:handNo, …/auswertung and …/spieler/:userId all stay on the same table connection
-  const tableRoute = $derived(
-    route.match(/^#\/table\/(\d+)(?:\/(liste|auswertung)(?:\/(\d+))?(?:\/spieler\/(\d+))?)?/),
-  );
-  const statsId = $derived(route.match(/^#\/stats(?:\/(\d+))?/));
+  const route = $derived(parseRoute(hash));
 
   function setMe(u: Me) {
     me = u;
@@ -56,32 +53,27 @@
     <Login onLogin={loadMe} />
   {:else if me.mustChangePassword}
     <SetPasswordScreen {me} onDone={setMe} onLogout={logout} />
-  {:else if tableRoute}
-    {#key tableRoute[1]}
-      <TableScreen
-        {me}
-        tableId={+tableRoute[1]!}
-        view={(tableRoute[2] as 'liste' | 'auswertung' | undefined) ?? 'table'}
-        handNo={tableRoute[3] ? +tableRoute[3] : null}
-        playerId={tableRoute[4] ? +tableRoute[4] : null} />
+  {:else if route.name === 'table'}
+    {#key route.tableId}
+      <TableScreen {me} tableId={route.tableId} view={route.view} handNo={route.handNo} playerId={route.playerId} />
     {/key}
   {:else}
     <AppShell {me}>
-      {#if statsId}
-        {#key statsId[1]}
-          <StatsScreen userId={statsId[1] ? +statsId[1] : me.id} {me} />
+      {#if route.name === 'stats'}
+        {#key route.userId}
+          <StatsScreen userId={route.userId ?? me.id} {me} />
         {/key}
-      {:else if route.startsWith('#/account')}
+      {:else if route.name === 'account'}
         <AccountScreen {me} onChange={(a) => (me = a)} onLogout={logout} />
-      {:else if route.startsWith('#/admin')}
-        <AdminScreen {me} tab={route.startsWith('#/admin/auth') ? 'auth' : 'users'} />
-      {:else if route.startsWith('#/settings')}
+      {:else if route.name === 'admin'}
+        <AdminScreen {me} tab={route.tab} />
+      {:else if route.name === 'settings'}
         <SettingsScreen />
-      {:else if route.startsWith('#/deck')}
+      {:else if route.name === 'deck'}
         <DeckGallery />
-      {:else if route.startsWith('#/archiv')}
+      {:else if route.name === 'archive'}
         <ArchiveScreen {me} />
-      {:else if route.startsWith('#/new')}
+      {:else if route.name === 'newTable'}
         <NewTable {me} />
       {:else}
         <Lobby {me} />

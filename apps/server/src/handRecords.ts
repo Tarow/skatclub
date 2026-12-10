@@ -1,6 +1,6 @@
-import type { ScoreRow } from '@skat/api';
-import { type HandResult, type HandState, type ScoringModeId, gameKey } from '@skat/engine';
-import type { DB } from './db.ts';
+import type { HandRole, ScoreRow } from '@skat/api';
+import { type HandResult, type HandState, type ScoringModeId, PLAYERS, gameKey } from '@skat/engine';
+import { type DB, query } from './db.ts';
 
 /** A finished hand with everything the analysis tables store about it. */
 export interface FinishedHand {
@@ -22,12 +22,12 @@ export function insertHand(db: DB, h: FinishedHand) {
   const r = s.result!;
   const g = r.kind === 'game' ? r : null;
   const game = s.game ? gameKey(s.game) : null;
-  const roleOf = (seat: number) => {
-    if (!g) return r.kind;
-    return seat === g.declarer ? 'declarer' : 'defender';
+  const roleOf = (seat: number): HandRole => {
+    if (r.kind !== 'game') return r.kind;
+    return seat === r.declarer ? 'declarer' : 'defender';
   };
-  const seatPoints = [0, 0, 0];
-  const seatTricks = [0, 0, 0];
+  const seatPoints = Array<number>(PLAYERS).fill(0);
+  const seatTricks = Array<number>(PLAYERS).fill(0);
   for (const t of s.tricks) {
     seatPoints[t.winner]! += t.points;
     seatTricks[t.winner]!++;
@@ -85,16 +85,13 @@ export function insertHand(db: DB, h: FinishedHand) {
   h.players.forEach((uid, seat) =>
     ins.run(handId, uid, seat, roleOf(seat), seatPoints[seat]!, seatTricks[seat]!, h.deltas[uid] ?? 0),
   );
-  for (const uid of h.sittingOut) ins.run(handId, uid, null, 'out', null, null, 0);
+  const out: HandRole = 'out';
+  for (const uid of h.sittingOut) ins.run(handId, uid, null, out, null, null, 0);
 }
 
 export function loadScores(db: DB, tableId: number): ScoreRow[] {
   const scores: ScoreRow[] = [];
-  const hands = db
-    .prepare(
-      `SELECT id, hand_no, dealer_id, vh_id, mh_id, hh_id, bock, result_json FROM hands WHERE table_id = ? ORDER BY hand_no`,
-    )
-    .all(tableId) as {
+  const hands = query<{
     id: number;
     hand_no: number;
     dealer_id: number;
@@ -103,13 +100,20 @@ export function loadScores(db: DB, tableId: number): ScoreRow[] {
     hh_id: number;
     bock: number;
     result_json: string;
-  }[];
-  const deltaStmt = db.prepare('SELECT user_id, delta FROM hand_players WHERE hand_id = ? AND delta != 0');
+  }>(
+    db,
+    `SELECT id, hand_no, dealer_id, vh_id, mh_id, hh_id, bock, result_json FROM hands WHERE table_id = ? ORDER BY hand_no`,
+  ).all(tableId);
+  const deltaStmt = query<{ user_id: number; delta: number }>(
+    db,
+    'SELECT user_id, delta FROM hand_players WHERE hand_id = ? AND delta != 0',
+  );
   for (const h of hands) {
     const players = [h.vh_id, h.mh_id, h.hh_id];
     const deltas: Record<number, number> = {};
-    for (const d of deltaStmt.all(h.id) as { user_id: number; delta: number }[]) deltas[d.user_id] = d.delta;
-    const result = JSON.parse(h.result_json) as HandResult;
+    for (const d of deltaStmt.all(h.id)) deltas[d.user_id] = d.delta;
+    // written by insertHand from the engine's own result
+    const result: HandResult = JSON.parse(h.result_json);
     scores.push({
       handNo: h.hand_no,
       dealer: h.dealer_id,

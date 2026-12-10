@@ -80,6 +80,18 @@ export type ServerMessage =
   | { type: 'left' }
   | { type: 'redealt'; offline: string[] };
 
+/** close codes of the game socket */
+export const WS_CLOSE = {
+  rateLimit: 1008,
+  serverError: 1011,
+  /** no valid session (signed out, expired, password changed): the web app reloads into the login screen */
+  unauthorized: 4001,
+  forbiddenOrigin: 4003,
+} as const;
+
+/** Better Auth provider id of the configured OpenID Connect provider */
+export const OIDC_PROVIDER = 'oidc';
+
 /** languages the web app offers; an account without a stored one has none yet */
 export const LOCALES = ['de', 'en'] as const;
 export type LocaleId = (typeof LOCALES)[number];

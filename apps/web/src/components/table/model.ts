@@ -5,8 +5,13 @@ import {
   type Level,
   type RamschResult,
   type Seat,
+  JUNGFRAU_FACTOR,
+  KONTRA_FACTOR,
+  LOST_FACTOR,
   SEATS,
+  TOTAL_POINTS,
   levelsOf,
+  seatAfter,
 } from '@skat/engine';
 import type { TableView } from '@skat/api';
 import { listNames } from '../../lib/i18n.svelte';
@@ -60,13 +65,14 @@ export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) =>
 
   if (r.kind === 'ramsch') {
     if (r.durchmarsch !== null) {
-      v = 120;
-      rows.push({ label: 'Durchmarsch', op: '120' });
+      v = TOTAL_POINTS;
+      rows.push({ label: 'Durchmarsch', op: String(TOTAL_POINTS) });
     } else {
       v = r.points[r.losers[0]!]!;
       rows.push({ label: listNames(r.losers.map(nameAt)), op: String(v) });
       if (r.jungfrau > 0)
-        for (const s of SEATS.filter((s) => r.tricks[s] === 0)) times(msg.rb_jungfrau({ name: nameAt(s) }), 2);
+        for (const s of SEATS.filter((s) => r.tricks[s] === 0))
+          times(msg.rb_jungfrau({ name: nameAt(s) }), JUNGFRAU_FACTOR);
     }
     if (r.bock > 1) times(msg.table_bock_round(), r.bock);
     // the Punkte row already says who loses how much
@@ -104,10 +110,10 @@ export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) =>
       });
     }
   }
-  if (r.kontra !== null) times('Kontra', 2);
-  if (r.re) times('Re', 2);
+  if (r.kontra !== null) times('Kontra', KONTRA_FACTOR);
+  if (r.re) times('Re', KONTRA_FACTOR);
   if (r.bock > 1) times(msg.table_bock_round(), r.bock);
-  if (!r.won) times(msg.rb_lost(), 2);
+  if (!r.won) times(msg.rb_lost(), LOST_FACTOR);
   return rows;
 }
 
@@ -115,8 +121,7 @@ export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) =>
 export function tableModel(t: TableView, me: Me) {
   const h: HandView | null = t.hand;
   const you = h?.you ?? null;
-  const base = you ?? 0;
-  const seatAt = (offset: number) => ((base + offset) % 3) as Seat;
+  const seatAt = (offset: number) => seatAfter(you ?? 0, offset);
   const memberIds = t.members.map((m) => m.userId);
   const member = (id: number | undefined) => t.members.find((m) => m.userId === id);
   const nameOf = (id: number | undefined) => member(id)?.name ?? msg.member_former();

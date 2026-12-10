@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../../lib/routes';
   import { nextDealer } from '@skat/engine';
   import { lossPoints } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
@@ -41,7 +42,7 @@
 
 <section class="settle" aria-labelledby="settle-title">
   <div class="nav">
-    <a class="back" href="#/" aria-label={msg.tm_back()}><span aria-hidden="true">‹</span></a>
+    <a class="back" href={links.lobby} aria-label={msg.tm_back()}><span aria-hidden="true">‹</span></a>
     <strong id="settle-title">{t.name}</strong>
     <span>{msg.table_game_no({ n: row.handNo })}</span>
   </div>
@@ -50,7 +51,7 @@
 
   <div class="liste-head">
     <h2>{msg.table_liste()}</h2>
-    <Button size="sm" href="#/table/{t.id}/liste">{msg.li_open()}</Button>
+    <Button size="sm" href={links.liste(t.id)}>{msg.li_open()}</Button>
   </div>
   <ul class="standings" aria-label={msg.res_standings()}>
     {#each standings as s (s.id)}
@@ -67,7 +68,7 @@
   </ul>
 
   <footer>
-    <span class="liste-link"><Button block href="#/table/{t.id}/liste">{msg.li_open()}</Button></span>
+    <span class="liste-link"><Button block href={links.liste(t.id)}>{msg.li_open()}</Button></span>
     {#if m.myMember}
       <Button variant="primary" size="lg" block onclick={nextGame}>{msg.res_next_game()}</Button>
     {:else}

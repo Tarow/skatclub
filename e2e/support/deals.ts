@@ -1,22 +1,12 @@
-import { type Card, type Deal, deal, fullDeck } from '../../packages/engine/src/index.ts';
+import { type Card, type Deal, deal } from '../../packages/engine/src/index.ts';
+import { type DealSpec, dealOf } from '../../packages/engine/src/testing/deals.ts';
+
+export type { SeatName } from '../../packages/engine/src/testing/deals.ts';
 
 /**
  * Scripted deals for E2E tables. A table named `e2e:<scenario> …` gets the scenario's deals, one per hand
  * (later hands fall back to fixed seeds), so every test is reproducible and tests can run in parallel.
  */
-export type SeatName = 'forehand' | 'middlehand' | 'rearhand';
-type DealSpec = Partial<Record<SeatName | 'skat', Card[]>>;
-
-const SEAT_NAMES: SeatName[] = ['forehand', 'middlehand', 'rearhand'];
-
-/** Hands that aren't given are filled with the remaining cards in deck order. */
-export function dealOf(spec: DealSpec): Deal {
-  const given = Object.values(spec).flat();
-  const rest = fullDeck().filter((c) => !given.includes(c));
-  const take = (n: number, cards?: Card[]) => cards ?? rest.splice(0, n);
-  const skat = take(2, spec.skat);
-  return { hands: SEAT_NAMES.map((n) => take(10, spec[n])) as Deal['hands'], skat: skat as Deal['skat'] };
-}
 
 const FOUR_JACKS_AND_CLUBS: Card[] = ['CJ', 'SJ', 'HJ', 'DJ', 'CA', 'C10', 'CK', 'CQ', 'C9', 'C8'];
 /** Null: never takes a trick, whatever anyone plays */

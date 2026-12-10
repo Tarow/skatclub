@@ -23,8 +23,10 @@ export function sumPoints(cards: readonly Card[]): number {
   return cards.reduce((s, c) => s + POINTS[rankOf(c)], 0);
 }
 
+export const cardOf = (suit: Suit, rank: Rank): Card => `${suit}${rank}`;
+
 export function fullDeck(): Card[] {
-  return SUITS.flatMap((s) => RANKS.map((r) => `${s}${r}` as Card));
+  return SUITS.flatMap((s) => RANKS.map((r) => cardOf(s, r)));
 }
 
 const ALL_CARDS: ReadonlySet<unknown> = new Set(fullDeck());
@@ -60,16 +62,37 @@ export interface Deal {
   skat: [Card, Card];
 }
 
+/** cards written as text, e.g. `'CJ C7 DJ'`; throws on anything that is not a card */
+export function parseCards(text: string): Card[] {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((c) => {
+      if (!isCard(c)) throw new Error(`Not a card: ${c}`);
+      return c;
+    });
+}
+
+/** a Deal from three hands and the Skat; throws unless there are exactly three hands and two Skat cards */
+export function dealFrom(hands: readonly Card[][], skat: readonly Card[]): Deal {
+  const [vh, mh, hh] = hands;
+  const [s1, s2] = skat;
+  if (hands.length !== 3 || !vh || !mh || !hh || skat.length !== SKAT_SIZE || !s1 || !s2)
+    throw new Error('A deal needs three hands and two Skat cards');
+  return { hands: [vh, mh, hh], skat: [s1, s2] };
+}
+
 // Traditional 3-skat-4-3 dealing order, starting with Vorhand (seat 0).
 export function deal(seed: number): Deal {
   const d = shuffle(seed);
   const hands: [Card[], Card[], Card[]] = [[], [], []];
   let i = 0;
   const give = (n: number) => {
-    for (let p = 0; p < 3; p++) hands[p]!.push(...d.slice(i, (i += n)));
+    for (const h of hands) h.push(...d.slice(i, (i += n)));
   };
   give(3);
-  const skat = d.slice(i, (i += 2)) as [Card, Card];
+  const skat: [Card, Card] = [d[i]!, d[i + 1]!];
+  i += SKAT_SIZE;
   give(4);
   give(3);
   return { hands, skat };

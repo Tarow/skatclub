@@ -1,4 +1,4 @@
-import { type Card, type ScoringModeId, type TableSettings, isCard, SCORING_MODES, SUITS } from '@skat/engine';
+import { type Card, type TableSettings, MAX_SEATS, MIN_SEATS, SCORING_MODE_IDS, SUITS, isCard } from '@skat/engine';
 import { type ClientMessage, LOCALES } from './protocol.ts';
 import { DELETED_MARK } from './errors.ts';
 import { z } from 'zod';
@@ -39,15 +39,16 @@ export const credentials = z.object({
   password: z.string().min(1).max(200),
 });
 
-const tableSettings: z.ZodType<TableSettings> = z.object({
+/** also parses the settings stored with each table, so a damaged row fails loudly instead of misbehaving */
+export const tableSettings: z.ZodType<TableSettings> = z.object({
   ramsch: z.boolean(),
   jungfrau: z.boolean().optional(),
   durchmarsch: z.boolean().optional(),
   kontra: z.boolean(),
   bock: z.boolean(),
   bockTriggers: z.object({ sixtySixty: z.boolean(), kontraLost: z.boolean(), value100: z.boolean() }),
-  scoringMode: z.enum(Object.keys(SCORING_MODES) as [ScoringModeId, ...ScoringModeId[]]),
-  seats: z.number().int().min(3).max(5).optional(),
+  scoringMode: z.enum(SCORING_MODE_IDS),
+  seats: z.number().int().min(MIN_SEATS).max(MAX_SEATS).optional(),
 });
 export const createTable = z.object({ name: text(40), settings: tableSettings.optional() });
 

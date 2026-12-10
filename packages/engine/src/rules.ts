@@ -1,4 +1,4 @@
-import { type Card, SUITS, type Suit, rankOf, suitOf } from './cards.ts';
+import { type Card, type Rank, SUITS, type Suit, cardOf, rankOf, suitOf } from './cards.ts';
 
 export type GameType = { kind: 'suit'; trump: Suit } | { kind: 'grand' } | { kind: 'null' } | { kind: 'ramsch' };
 
@@ -56,8 +56,8 @@ export function baseValue(g: GameType): number {
 }
 
 const JACK_ORDER: Suit[] = ['C', 'S', 'H', 'D'];
-const PLAIN_ORDER = ['A', '10', 'K', 'Q', '9', '8', '7'];
-const NULL_ORDER = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
+const PLAIN_ORDER: Rank[] = ['A', '10', 'K', 'Q', '9', '8', '7'];
+const NULL_ORDER: Rank[] = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
 
 const TRUMP = 'trump';
 
@@ -102,9 +102,9 @@ export function trickWinner(trick: readonly Card[], g: GameType): number {
 }
 
 function trumpSequence(g: GameType): Card[] {
-  const jacks = JACK_ORDER.map((s) => `${s}J` as Card);
+  const jacks = JACK_ORDER.map((s) => cardOf(s, 'J'));
   if (g.kind === 'grand') return jacks;
-  if (g.kind === 'suit') return [...jacks, ...PLAIN_ORDER.map((r) => `${g.trump}${r}` as Card)];
+  if (g.kind === 'suit') return [...jacks, ...PLAIN_ORDER.map((r) => cardOf(g.trump, r))];
   return [];
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../lib/routes';
   import { onMount } from 'svelte';
   import type { ArchivedTable } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
@@ -89,7 +90,7 @@
 
 <section class="archive">
   <header>
-    <a class="back" href="#/">{m.ar_back()}</a>
+    <a class="back" href={links.lobby}>{m.ar_back()}</a>
     <h1 class="display">{m.lobby_archive()}</h1>
     {#if total}<span class="count">{m.ar_count({ n: total })}</span>{/if}
   </header>
@@ -116,7 +117,7 @@
               {#each mo.list as t (t.id)}
                 <li>
                   <!-- phone: the row opens the Liste; desktop: it selects the table for the Endstand panel -->
-                  <a class="row phone-row" href="#/table/{t.id}/liste" aria-label={rowLabel(t)}>
+                  <a class="row phone-row" href={links.liste(t.id)} aria-label={rowLabel(t)}>
                     {@render cells(t)}
                   </a>
                   <button
@@ -164,8 +165,8 @@
             </ol>
           </div>
           <div class="actions">
-            <Button variant="primary" size="lg" href="#/table/{selected.id}/liste">{m.lobby_open_liste()}</Button>
-            <Button size="lg" href="#/table/{selected.id}/auswertung">{m.tm_auswertung()}</Button>
+            <Button variant="primary" size="lg" href={links.liste(selected.id)}>{m.lobby_open_liste()}</Button>
+            <Button size="lg" href={links.auswertung(selected.id)}>{m.tm_auswertung()}</Button>
           </div>
         </aside>
       {/if}

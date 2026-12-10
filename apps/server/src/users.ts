@@ -14,12 +14,13 @@ import {
   passwordChange,
   userPatch,
   type LocaleId,
+  OIDC_PROVIDER,
   errorBody,
 } from '@skat/api';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-  OIDC_PROVIDER,
+  CREDENTIAL_PROVIDER,
   discover,
   emailTaken,
   generateOneTimePassword,
@@ -31,8 +32,15 @@ import {
 } from './auth.ts';
 import { isEnvAdmin } from './config.ts';
 import type { Ctx } from './context.ts';
-import { uniqueViolation } from './db.ts';
-import { type SettingsPatch, SettingsError, oidcActive, storeSetting, updateAuthSettings } from './settings.ts';
+import { query, uniqueViolation } from './db.ts';
+import {
+  type SettingsPatch,
+  SettingsError,
+  markOidcTested,
+  oidcActive,
+  oidcTestedAt,
+  updateAuthSettings,
+} from './settings.ts';
 import { type App, responds } from './zod.ts';
 
 interface UserRow {
@@ -53,19 +61,26 @@ interface UserRow {
 }
 
 const USER_SQL = `SELECT u.*,
-    EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = 'credential') AS has_password,
-    EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = '${OIDC_PROVIDER}') AS oidc_linked,
+    EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = :credential) AS has_password,
+    EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = :oidc) AS oidc_linked,
     (SELECT COUNT(*) FROM hand_players hp WHERE hp.user_id = u.id AND hp.seat IS NOT NULL) AS hands_played
   FROM users u WHERE u.deleted_at IS NULL`;
 
+/** username and email of a deleted account: unique, never valid input, and frees the real ones for reuse */
+const deletedHandle = (id: number) => `deleted:${id}`;
+
 export function registerUserRoutes(app: App, ctx: Ctx) {
   const { db, env } = ctx;
-  const row = (id: number) => db.prepare(`${USER_SQL} AND u.id = ?`).get(id) as UserRow | undefined;
+  const providers = { credential: CREDENTIAL_PROVIDER, oidc: OIDC_PROVIDER };
+  const userById = query<UserRow>(db, `${USER_SQL} AND u.id = :id`);
+  const allUsers = query<UserRow>(db, `${USER_SQL} ORDER BY u.display_name COLLATE NOCASE`);
+  const row = (id: number) => userById.get({ ...providers, id });
   const envAdmin = (r: UserRow) => isEnvAdmin(env, r.username);
   const USERNAME_TAKEN = errorBody('username_taken');
   const EMAIL_TAKEN = errorBody('email_taken');
+  const ACCOUNT_NOT_FOUND = errorBody('account_not_found');
   const adminCount = () =>
-    (db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND deleted_at IS NULL').get() as { n: number }).n;
+    query<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND deleted_at IS NULL').get()?.n ?? 0;
 
   const account = (r: UserRow): Account => ({
     id: r.id,
@@ -84,6 +99,12 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     createdAt: Date.parse(r.created_at),
   });
 
+  // the account can be deleted by an admin between the session check and this read
+  const accountOr404 = (reply: FastifyReply, id: number) => {
+    const r = row(id);
+    return r ? account(r) : reply.code(404).send(ACCOUNT_NOT_FOUND);
+  };
+
   const updateProfile = (id: number, p: { email?: string; displayName?: string }) => {
     if (p.email !== undefined) db.prepare('UPDATE users SET email = ? WHERE id = ?').run(p.email, id);
     if (p.displayName !== undefined) {
@@ -95,7 +116,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   app.get('/api/me', { schema: { response: responds(accountSchema) } }, async (req, reply) => {
     const u = await ctx.requireUser(req, reply, { allowPendingPassword: true });
     if (!u) return reply;
-    return account(row(u.id)!);
+    return accountOr404(reply, u.id);
   });
 
   const accountRoute = {
@@ -109,7 +130,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     updateProfile(u.id, req.body);
     if (req.body.locale !== undefined)
       db.prepare('UPDATE users SET locale = ? WHERE id = ?').run(req.body.locale, u.id);
-    return account(row(u.id)!);
+    return accountOr404(reply, u.id);
   });
 
   const passwordRoute = {
@@ -119,32 +140,33 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   app.post('/api/account/password', passwordRoute, async (req, reply) => {
     const u = await ctx.requireUser(req, reply, { allowPendingPassword: true });
     if (!u) return reply;
-    const r = row(u.id)!;
+    const r = row(u.id);
+    if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     const hash = passwordHash(db, u.id);
     if (hash && !r.must_change_password && !(await verifyPassword({ hash, password: req.body.current ?? '' })))
       return reply.code(403).send(errorBody('wrong_password'));
     await setPassword(db, u.id, req.body.next);
     ctx.kickUser(u.id, u.sessionToken);
-    return account(row(u.id)!);
+    return accountOr404(reply, u.id);
   });
 
   app.delete('/api/account/oidc', { schema: { response: responds(accountSchema) } }, async (req, reply) => {
     const u = await ctx.requireUser(req, reply);
     if (!u) return reply;
-    const r = row(u.id)!;
+    const r = row(u.id);
+    if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     if (!r.has_password || !ctx.settings().passwordLoginEnabled.value)
       return reply.code(409).send(errorBody('need_login_method'));
     db.prepare('DELETE FROM account WHERE user_id = ? AND provider_id = ?').run(u.id, OIDC_PROVIDER);
     db.prepare('UPDATE users SET oidc_email = NULL WHERE id = ?').run(u.id);
-    return account(row(u.id)!);
+    return accountOr404(reply, u.id);
   });
 
   // --- admin ---
 
   app.get('/api/admin/users', { schema: { response: responds(z.array(accountSchema)) } }, async (req, reply) => {
     if (!(await ctx.requireAdmin(req, reply))) return reply;
-    const rows = db.prepare(`${USER_SQL} ORDER BY u.display_name COLLATE NOCASE`).all() as unknown as UserRow[];
-    return rows.map(account);
+    return allUsers.all(providers).map(account);
   });
 
   const createRoute = {
@@ -170,7 +192,8 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
       return reply.code(409).send(col === 'users.email' ? EMAIL_TAKEN : USERNAME_TAKEN);
     }
     await setPassword(db, id, oneTimePassword, true);
-    return { user: account(row(id)!), oneTimePassword };
+    const created = row(id);
+    return created ? { user: account(created), oneTimePassword } : reply.code(404).send(ACCOUNT_NOT_FOUND);
   });
 
   const patchRoute = { schema: { params: idParams, body: userPatch, response: responds(accountSchema) } };
@@ -178,7 +201,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     const me = await ctx.requireAdmin(req, reply);
     if (!me) return reply;
     const r = row(req.params.id);
-    if (!r) return reply.code(404).send(errorBody('account_not_found'));
+    if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     if (req.body.isAdmin === false && r.is_admin) {
       if (r.id === me.id) return reply.code(409).send(errorBody('cannot_demote_self'));
       if (envAdmin(r)) return reply.code(409).send(errorBody('env_admin'));
@@ -188,26 +211,27 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     updateProfile(r.id, req.body);
     if (req.body.isAdmin !== undefined)
       db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(req.body.isAdmin ? 1 : 0, r.id);
-    return account(row(r.id)!);
+    return accountOr404(reply, r.id);
   });
 
   const resetRoute = { schema: { params: idParams, response: responds(accountWithPassword) } };
   app.post('/api/admin/users/:id/reset-password', resetRoute, async (req, reply) => {
     if (!(await ctx.requireAdmin(req, reply))) return reply;
     const r = row(req.params.id);
-    if (!r) return reply.code(404).send(errorBody('account_not_found'));
+    if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     if (envAdmin(r)) return reply.code(409).send(errorBody('env_password'));
     const oneTimePassword = generateOneTimePassword();
     await setPassword(db, r.id, oneTimePassword, true);
     ctx.kickUser(r.id);
-    return { user: account(row(r.id)!), oneTimePassword };
+    const created = row(r.id);
+    return created ? { user: account(created), oneTimePassword } : reply.code(404).send(ACCOUNT_NOT_FOUND);
   });
 
   app.delete('/api/admin/users/:id', { schema: { params: idParams, response: responds(ok) } }, async (req, reply) => {
     const me = await ctx.requireAdmin(req, reply);
     if (!me) return reply;
     const r = row(req.params.id);
-    if (!r) return reply.code(404).send(errorBody('account_not_found'));
+    if (!r) return reply.code(404).send(ACCOUNT_NOT_FOUND);
     // validated here, not by the schema, because the error names the username to type
     const p = deleteUser.safeParse(req.body);
     if (!p.success || p.data.confirm !== r.username)
@@ -218,7 +242,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     db.prepare(
       `UPDATE users SET username = ?, email = ?, must_change_password = 0, is_admin = 0, oidc_email = NULL, deleted_at = ?
        WHERE id = ?`,
-    ).run(`deleted:${r.id}`, `deleted:${r.id}`, Date.now(), r.id);
+    ).run(deletedHandle(r.id), deletedHandle(r.id), Date.now(), r.id);
     db.prepare('DELETE FROM account WHERE user_id = ?').run(r.id);
     ctx.kickUser(r.id);
     ctx.userChanged(r.id);
@@ -228,13 +252,11 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
   const authView = (req: FastifyRequest) => {
     const s = ctx.settings();
     const { oidcClientSecret, ...rest } = s;
-    const tested = db.prepare("SELECT value FROM settings WHERE key = 'oidcTestedAt'").get() as
-      { value: string } | undefined;
     return {
       ...rest,
       oidcClientSecret: { value: oidcClientSecret.value ? '••••••••' : '', source: oidcClientSecret.source },
       oidcActive: oidcActive(s),
-      oidcTestedAt: tested ? (JSON.parse(tested.value) as number) : null,
+      oidcTestedAt: oidcTestedAt(db),
       oidcAdminClaim: env.oidcAdminClaim && env.oidcAdminValue ? `${env.oidcAdminClaim} ∋ ${env.oidcAdminValue}` : null,
       redirectUri: ctx.redirectUri(req),
     };
@@ -271,7 +293,7 @@ export function registerUserRoutes(app: App, ctx: Ctx) {
     try {
       const doc = await discover(issuer);
       const testedAt = Date.now();
-      storeSetting(db, 'oidcTestedAt', testedAt);
+      markOidcTested(db, testedAt);
       return { ok: true as const, issuer: doc.issuer, testedAt };
     } catch (e) {
       return {

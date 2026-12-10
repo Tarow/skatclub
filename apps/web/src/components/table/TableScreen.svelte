@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links, type TableTab } from '../../lib/routes';
   import type { Card } from '@skat/engine';
   import { onDestroy } from 'svelte';
   import { fly } from 'svelte/transition';
@@ -41,7 +42,7 @@
   }: {
     me: Me;
     tableId: number;
-    view: 'table' | 'liste' | 'auswertung';
+    view: TableTab;
     handNo: number | null;
     playerId: number | null;
   } = $props();
@@ -81,7 +82,7 @@
   const offlineNames = $derived(t && m ? listNames(t.waitingFor.map(m.nameOf)) : '');
 
   const link = new CopyFeedback();
-  const invite = () => link.copy(`${location.origin}${location.pathname}#/table/${tableId}`);
+  const invite = () => link.copy(`${location.origin}${location.pathname}${links.table(tableId)}`);
 
   let lastOpen = $state(false);
   const winnerSeat = $derived(h && h.trick.length === 0 && h.lastTrick ? h.lastTrick.winner : null);
@@ -159,7 +160,7 @@
   <div class="screen on-table" class:playing={h?.phase === 'playing'} class:announcing class:settling>
     <header class="bar">
       <div class="lead">
-        <a class="back" href="#/" aria-label={msg.tm_back()}>
+        <a class="back" href={links.lobby} aria-label={msg.tm_back()}>
           <span aria-hidden="true" class="phone-only">‹</span><span class="desk-only">{msg.nav_back_tables()}</span>
         </a>
         <div class="titles">
@@ -174,7 +175,7 @@
         <ProfileMenu {me} onLogout={logout}>
           {#snippet head()}
             <span class="label">{t.name}</span>
-            <a class="item" role="menuitem" href="#/table/{t.id}/auswertung">
+            <a class="item" role="menuitem" href={links.auswertung(t.id)}>
               {msg.tm_auswertung()}<span aria-hidden="true" class="chev">›</span>
             </a>
             <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
@@ -302,7 +303,7 @@
 {#if m?.myTurn && view === 'table'}<p class="sr-only" role="status">{msg.act_your_turn()}</p>{/if}
 
 {#if m && playerId !== null && view !== 'table'}
-  <PlayerCard {m} userId={playerId} back={`#/table/${tableId}/${view}${handNo ? `/${handNo}` : ''}`} />
+  <PlayerCard {m} userId={playerId} back={links.tab(tableId, view, handNo)} />
 {/if}
 
 <Dialog bind:open={lastOpen} title={msg.table_last_trick()}>

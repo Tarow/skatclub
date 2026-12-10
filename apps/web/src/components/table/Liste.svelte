@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links, go } from '../../lib/routes';
   import type { ScoreRow } from '@skat/api';
   import { dateFmt } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
@@ -132,9 +133,9 @@
   <!-- desktop: one header line across both columns; the phone keeps the big title in the list column -->
   <header class="bar">
     {#if t.archived}
-      <a class="pill" href="#/">{msg.nav_back_tables()}</a>
+      <a class="pill" href={links.lobby}>{msg.nav_back_tables()}</a>
     {:else}
-      <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
+      <a class="pill" href={links.table(t.id)}>{msg.li_back_table()}</a>
     {/if}
     <strong>{msg.table_liste()} · {t.name}</strong>
     <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
@@ -142,9 +143,9 @@
   <section class="main">
     <div class="nav">
       {#if t.archived}
-        <a class="pill" href="#/">{msg.nav_back_tables()}</a>
+        <a class="pill" href={links.lobby}>{msg.nav_back_tables()}</a>
       {:else}
-        <a class="pill" href="#/table/{t.id}">{msg.li_back_table()}</a>
+        <a class="pill" href={links.table(t.id)}>{msg.li_back_table()}</a>
       {/if}
     </div>
     <div class="title">
@@ -156,7 +157,7 @@
     <ul class="totals on-table" aria-label={msg.li_standings()}>
       {#each columns as id (id)}
         <li>
-          <a class="tot" href="#/table/{t.id}/liste/spieler/{id}" aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
+          <a class="tot" href={links.player(t.id, 'liste', id)} aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
           <strong>{lossPoints(t.totals[id] ?? 0)}</strong>
           <span>{m.nameOf(id)}</span>
@@ -164,7 +165,7 @@
       {/each}
     </ul>
 
-    <a class="aw" href="#/table/{t.id}/auswertung">
+    <a class="aw" href={links.auswertung(t.id)}>
       <span class="line">{msg.table_games_count({ n: ts.games })}</span>
       <span class="go">{msg.li_auswertung()}</span>
     </a>
@@ -182,7 +183,7 @@
       {#each rows as row (row.handNo)}
         {@const d = describe(row)}
         <li>
-          <a href="#/table/{t.id}/liste/{row.handNo}" class:sel={shown?.handNo === row.handNo} class="row">
+          <a href={links.liste(t.id, row.handNo)} class:sel={shown?.handNo === row.handNo} class="row">
             <span class="n">{row.handNo}</span>
             {@render ini(d.who, 40)}
             <span class="txt">
@@ -214,12 +215,10 @@
         <tbody>
           {#each rows as row (row.handNo)}
             {@const d = describe(row)}
-            <tr
-              class:sel={shown?.handNo === row.handNo}
-              onclick={() => (location.hash = `#/table/${t.id}/liste/${row.handNo}`)}>
+            <tr class:sel={shown?.handNo === row.handNo} onclick={() => go(links.liste(t.id, row.handNo))}>
               <td class="n">{row.handNo}</td>
               <td>
-                <a class="game" href="#/table/{t.id}/liste/{row.handNo}">
+                <a class="game" href={links.liste(t.id, row.handNo)}>
                   {@render ini(d.who, 30)}
                   <!-- the dealer shows as the card icon in their column -->
                   <strong>{d.title}</strong>

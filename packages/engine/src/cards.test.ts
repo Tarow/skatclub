@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { SUITS, deal, fullDeck, isCard, rankOf, rng, suitOf, sumPoints } from './cards.ts';
+import {
+  SUITS,
+  cardOf,
+  deal,
+  dealFrom,
+  fullDeck,
+  isCard,
+  parseCards,
+  rankOf,
+  rng,
+  suitOf,
+  sumPoints,
+} from './cards.ts';
+import { isSeat, seatAfter } from './hand.ts';
 
 describe('deck', () => {
   it('has 32 distinct cards, 8 per suit', () => {
@@ -61,5 +74,38 @@ describe('dealing', () => {
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x).toBeLessThan(1);
     }
+  });
+});
+
+describe('card text and deal helpers', () => {
+  it('parses cards written as text and rejects anything else', () => {
+    expect(parseCards(' CJ  C7 DJ ')).toEqual(['CJ', 'C7', 'DJ']);
+    expect(parseCards('')).toEqual([]);
+    expect(() => parseCards('CJ X9')).toThrow('Not a card: X9');
+  });
+
+  it('builds a deal only from three hands and two Skat cards', () => {
+    const d = deal(7);
+    expect(dealFrom(d.hands, d.skat)).toEqual(d);
+    expect(() => dealFrom(d.hands.slice(0, 2), d.skat)).toThrow();
+    expect(() => dealFrom(d.hands, d.skat.slice(0, 1))).toThrow();
+  });
+
+  it('names every card by suit and rank', () => {
+    expect(cardOf('H', '10')).toBe('H10');
+    expect(fullDeck()).toHaveLength(32);
+  });
+});
+
+describe('seats', () => {
+  it('recognises the three seats', () => {
+    expect([-1, 0, 1, 2, 3].map(isSeat)).toEqual([false, true, true, true, false]);
+  });
+
+  it('counts seats clockwise and wraps around', () => {
+    expect(seatAfter(0, 1)).toBe(1);
+    expect(seatAfter(2, 1)).toBe(0);
+    expect(seatAfter(1, 5)).toBe(0);
+    expect(seatAfter(0, -1)).toBe(2);
   });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../../lib/routes';
   import { gameOfKey } from '@skat/engine';
   import { gameName } from '../../lib/deck';
   import { logout } from '../../lib/session';
@@ -30,7 +31,7 @@
 <div class="auswertung">
   <header>
     <div class="lead">
-      <a class="back" href="#/table/{t.id}/liste">{msg.gr_back()}</a>
+      <a class="back" href={links.liste(t.id)}>{msg.gr_back()}</a>
       <div class="titles">
         <h1 class="display">{msg.aw_title()}</h1>
         <span>{t.name}</span>
@@ -78,7 +79,7 @@
           <span role="columnheader" class="r">{msg.aw_col_solo()}</span>
         </div>
         {#each players as p (p.id)}
-          <a class="tr" role="row" href="#/table/{t.id}/auswertung/spieler/{p.id}">
+          <a class="tr" role="row" href={links.player(t.id, 'auswertung', p.id)}>
             <span role="cell" class="who">
               <Disc name={m.nameOf(p.id)} tone={m.toneOf(p.id)} size={40} />
               <strong>{m.nameOf(p.id)}</strong>

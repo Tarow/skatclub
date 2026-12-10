@@ -1,18 +1,31 @@
 import { randomInt } from 'node:crypto';
 import { NodeSqliteDialect } from '@better-auth/kysely-adapter/node-sqlite-dialect';
-import { DISPLAY_NAME_MAX, USERNAME_MAX, USERNAME_RE, registration, DELETED_MARK } from '@skat/api';
+import {
+  type AuthRedirectError,
+  type ErrorCode,
+  DELETED_MARK,
+  DISPLAY_NAME_MAX,
+  OIDC_PROVIDER,
+  USERNAME_MAX,
+  USERNAME_RE,
+  isRecord,
+  registration,
+} from '@skat/api';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { genericOAuth, username } from 'better-auth/plugins';
 import { type AuthEnv, isEnvAdmin } from './config.ts';
-import type { DB } from './db.ts';
+import { type DB, query } from './db.ts';
 import { type AuthSettings, oidcActive } from './settings.ts';
 
 export { verifyPassword };
 
 const SESSION_MS = 30 * 24 * 3600 * 1000;
-export const OIDC_PROVIDER = 'oidc';
+/** Better Auth provider id of password logins */
+export const CREDENTIAL_PROVIDER = 'credential';
+export const AUTH_BASE_PATH = '/api/auth';
+export const OIDC_CALLBACK_PATH = `${AUTH_BASE_PATH}/callback/${OIDC_PROVIDER}`;
 const CLAIMS_TTL_MS = 60_000;
 
 /** SQL for the name shown in games and stats; deleted accounts keep their history under a marked name */
@@ -39,7 +52,7 @@ export interface AuthDeps {
 
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
 
-const err = (status: ConstructorParameters<typeof APIError>[0], code: string) =>
+const err = (status: ConstructorParameters<typeof APIError>[0], code: ErrorCode | AuthRedirectError) =>
   new APIError(status, { code, message: code });
 
 export const usernameTaken = (db: DB, name: string) => !!db.prepare('SELECT 1 FROM users WHERE username = ?').get(name);
@@ -48,9 +61,9 @@ export const emailTaken = (db: DB, email: string, exceptId?: number) =>
   !!db.prepare('SELECT 1 FROM users WHERE email = ? AND id IS NOT ?').get(email, exceptId ?? null);
 
 export const passwordHash = (db: DB, userId: number) =>
-  (
-    db.prepare(`SELECT password FROM account WHERE user_id = ? AND provider_id = 'credential'`).get(userId) as
-      { password: string | null } | undefined
+  query<{ password: string | null }>(db, 'SELECT password FROM account WHERE user_id = ? AND provider_id = ?').get(
+    userId,
+    CREDENTIAL_PROVIDER,
   )?.password ?? null;
 
 /** sets a password; a one-time password must be replaced at the next login */
@@ -58,13 +71,13 @@ export async function setPassword(db: DB, userId: number, password: string, oneT
   const hash = await hashPassword(password);
   const now = iso();
   const updated = db
-    .prepare(`UPDATE account SET password = ?, updated_at = ? WHERE user_id = ? AND provider_id = 'credential'`)
-    .run(hash, now, userId);
+    .prepare('UPDATE account SET password = ?, updated_at = ? WHERE user_id = ? AND provider_id = ?')
+    .run(hash, now, userId, CREDENTIAL_PROVIDER);
   if (!updated.changes)
     db.prepare(
       `INSERT INTO account (account_id, provider_id, user_id, password, created_at, updated_at)
-       VALUES (?, 'credential', ?, ?, ?, ?)`,
-    ).run(String(userId), userId, hash, now, now);
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ).run(String(userId), CREDENTIAL_PROVIDER, userId, hash, now, now);
   db.prepare('UPDATE users SET password_changed_at = ?, must_change_password = ? WHERE id = ?').run(
     oneTime ? null : Date.now(),
     oneTime ? 1 : 0,
@@ -110,10 +123,9 @@ export function generateOneTimePassword(): string {
 export async function ensureEnvAdmin(db: DB, username: string, password: string, email?: string) {
   if (!USERNAME_RE.test(username) || username.length > USERNAME_MAX)
     throw new Error(`ADMIN_USERNAME "${username}" is invalid`);
-  const row = db.prepare('SELECT id FROM users WHERE username = ? AND deleted_at IS NULL').get(username) as
-    { id: number } | undefined;
+  const row = query<{ id: number }>(db, 'SELECT id FROM users WHERE username = ? AND deleted_at IS NULL').get(username);
   if (email) {
-    const owner = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: number } | undefined;
+    const owner = query<{ id: number }>(db, 'SELECT id FROM users WHERE email = ?').get(email);
     if (owner && owner.id !== row?.id) throw new Error(`ADMIN_EMAIL "${email}" already belongs to another account`);
   }
   if (!row) {
@@ -149,10 +161,18 @@ function claimContains(v: unknown, wanted: string) {
   return v === wanted;
 }
 
+/** the subject claim; a string per OIDC Core, though some providers send a number */
+function subjectOf(claims: Record<string, unknown>): string | undefined {
+  const { sub } = claims;
+  if (typeof sub === 'string') return sub;
+  return typeof sub === 'number' ? String(sub) : undefined;
+}
+
 /** payload of a JWT whose signature Better Auth has already verified */
 function jwtClaims(token: string): Record<string, unknown> {
   try {
-    return JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+    const claims: unknown = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+    return isRecord(claims) ? claims : {};
   } catch {
     return {};
   }
@@ -163,8 +183,8 @@ export async function discover(issuer: string): Promise<{ issuer: string; userin
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`discovery failed with HTTP ${res.status}`);
-  const doc = (await res.json()) as { issuer?: unknown; userinfo_endpoint?: unknown };
-  if (typeof doc.issuer !== 'string') throw new Error('discovery document has no issuer');
+  const doc: unknown = await res.json();
+  if (!isRecord(doc) || typeof doc.issuer !== 'string') throw new Error('discovery document has no issuer');
   return {
     issuer: doc.issuer,
     userinfo_endpoint: typeof doc.userinfo_endpoint === 'string' ? doc.userinfo_endpoint : undefined,
@@ -174,10 +194,10 @@ export async function discover(issuer: string): Promise<{ issuer: string; userin
 /** an OIDC login answered an invitation or changed claims: sync the admin role and the provider email */
 function afterOidcLogin(deps: AuthDeps, userId: number) {
   const { db, env } = deps;
-  const sub = (
-    db.prepare(`SELECT account_id FROM account WHERE user_id = ? AND provider_id = ?`).get(userId, OIDC_PROVIDER) as
-      { account_id: string } | undefined
-  )?.account_id;
+  const sub = query<{ account_id: string }>(
+    db,
+    'SELECT account_id FROM account WHERE user_id = ? AND provider_id = ?',
+  ).get(userId, OIDC_PROVIDER)?.account_id;
   const entry = sub ? deps.claims.get(sub) : undefined;
   if (sub) deps.claims.delete(sub);
   if (!entry) return;
@@ -185,7 +205,8 @@ function afterOidcLogin(deps: AuthDeps, userId: number) {
   if (typeof claims.email === 'string')
     db.prepare('UPDATE users SET oidc_email = ? WHERE id = ?').run(claims.email, userId);
   if (env.oidcAdminClaim && env.oidcAdminValue) {
-    const { username } = db.prepare('SELECT username FROM users WHERE id = ?').get(userId) as { username: string };
+    const username = query<{ username: string }>(db, 'SELECT username FROM users WHERE id = ?').get(userId)?.username;
+    if (username === undefined) return;
     const isAdmin = isEnvAdmin(env, username) || claimContains(claims[env.oidcAdminClaim], env.oidcAdminValue);
     db.prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(isAdmin ? 1 : 0, userId);
   }
@@ -220,25 +241,20 @@ export function createAuth(deps: AuthDeps) {
                 const endpoint = await userinfoEndpoint;
                 if (endpoint && tokens.accessToken) {
                   const res = await fetch(endpoint, { headers: { authorization: `Bearer ${tokens.accessToken}` } });
-                  if (res.ok) {
-                    const info = (await res.json()) as Record<string, unknown>;
-                    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- `sub` is a string per OIDC Core
-                    if (info.sub === undefined || String(info.sub) === String(claims.sub)) Object.assign(claims, info);
+                  const info: unknown = res.ok ? await res.json() : undefined;
+                  if (isRecord(info)) {
+                    if (info.sub === undefined || subjectOf(info) === subjectOf(claims)) Object.assign(claims, info);
                   }
                 }
-                if (claims.sub === undefined) return null;
-                // eslint-disable-next-line @typescript-eslint/no-base-to-string -- `sub` is a string per OIDC Core
-                const sub = String(claims.sub);
+                const sub = subjectOf(claims);
+                if (sub === undefined) return null;
                 deps.claims.set(sub, { claims, at: Date.now() });
                 // Better Auth wants an address on every login; a linked identity is found by its subject anyway
-                const linkedEmail = (
-                  db
-                    .prepare(
-                      `SELECT u.email FROM account a JOIN users u ON u.id = a.user_id
-                       WHERE a.provider_id = ? AND a.account_id = ?`,
-                    )
-                    .get(OIDC_PROVIDER, sub) as { email: string } | undefined
-                )?.email;
+                const linkedEmail = query<{ email: string }>(
+                  db,
+                  `SELECT u.email FROM account a JOIN users u ON u.id = a.user_id
+                   WHERE a.provider_id = ? AND a.account_id = ?`,
+                ).get(OIDC_PROVIDER, sub)?.email;
                 return {
                   ...claims,
                   id: sub,
@@ -268,7 +284,7 @@ export function createAuth(deps: AuthDeps) {
 
   return betterAuth({
     appName: 'Skatclub',
-    basePath: '/api/auth',
+    basePath: AUTH_BASE_PATH,
     baseURL: env.publicUrl,
     secret: env.authSecret,
     // One connection shared with the game, and no Better Auth transactions: its transactions would hold the write
@@ -382,7 +398,8 @@ export function createAuth(deps: AuthDeps) {
         if (ctx.path === '/sign-up/email') {
           if (!s.registrationEnabled.value || !s.passwordLoginEnabled.value)
             throw err('FORBIDDEN', 'registration_closed');
-          const body = (ctx.body ?? {}) as Record<string, unknown>;
+          const body: unknown = ctx.body;
+          if (!isRecord(body)) throw err('BAD_REQUEST', 'invalid_registration');
           const extra = Object.keys(body).filter(
             (k) => !['username', 'email', 'password', 'locale', 'name'].includes(k),
           );
@@ -395,7 +412,8 @@ export function createAuth(deps: AuthDeps) {
         if (ctx.path === '/sign-in/username' && !s.passwordLoginEnabled.value)
           throw err('FORBIDDEN', 'password_login_disabled');
         if (ctx.path === '/sign-in/social' || ctx.path === '/link-social') {
-          const provider = (ctx.body as { provider?: unknown } | undefined)?.provider;
+          const body: unknown = ctx.body;
+          const provider = isRecord(body) ? body.provider : undefined;
           if (!oidcActive(s) || provider !== OIDC_PROVIDER) throw err('FORBIDDEN', 'not_found');
         }
       }),
@@ -411,9 +429,9 @@ export function createAuth(deps: AuthDeps) {
         const id = Number(userId);
         afterOidcLogin(deps, id);
         // an invitation answered through the provider: the admin-known one-time password must not stay valid
-        const pending = db.prepare('SELECT must_change_password AS m FROM users WHERE id = ?').get(id) as { m: number };
-        if (ctx.context.newSession && pending.m) {
-          db.prepare(`DELETE FROM account WHERE user_id = ? AND provider_id = 'credential'`).run(id);
+        const pending = query<{ m: number }>(db, 'SELECT must_change_password AS m FROM users WHERE id = ?').get(id);
+        if (ctx.context.newSession && pending?.m) {
+          db.prepare('DELETE FROM account WHERE user_id = ? AND provider_id = ?').run(id, CREDENTIAL_PROVIDER);
           db.prepare('UPDATE users SET must_change_password = 0, password_changed_at = NULL WHERE id = ?').run(id);
         }
       }),

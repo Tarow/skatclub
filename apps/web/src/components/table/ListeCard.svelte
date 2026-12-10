@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../../lib/routes';
   import { lossPoints } from '../../lib/scoring';
   import { m as msg } from '../../paraglide/messages.js';
   import type { TableModel } from './model';
@@ -8,7 +9,7 @@
   const t = $derived(m.t);
 </script>
 
-<a class="liste-card on-table" class:menu={more} href="#/table/{t.id}/liste" aria-label={msg.lc_open()} {role}>
+<a class="liste-card on-table" class:menu={more} href={links.liste(t.id)} aria-label={msg.lc_open()} {role}>
   <span class="head">
     <strong>{msg.table_liste()}</strong>
     {#if more}

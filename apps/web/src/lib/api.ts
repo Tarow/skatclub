@@ -1,7 +1,17 @@
-import type { Account, Route, RouteArgs, Routes, ErrorParams } from '@skat/api';
+import {
+  type Account,
+  type AuthRedirectError,
+  type ErrorParams,
+  type Route,
+  type RouteArgs,
+  type Routes,
+  OIDC_PROVIDER,
+  isAuthRedirectError,
+} from '@skat/api';
 import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
 import { relTime } from './i18n.svelte';
+import { links } from './routes';
 
 export type { Account, AdminAuth, AuthConfig, Setting } from '@skat/api';
 
@@ -51,24 +61,22 @@ export async function api<R extends Route>(route: R, ...args: RouteArgs<R>): Pro
   return data;
 }
 
-const AUTH_ERRORS: Record<string, () => string> = {
+const AUTH_ERRORS: Record<AuthRedirectError, () => string> = {
   no_account: () => m.auth_error_no_account(),
   conflict: () => m.auth_error_conflict(),
   no_email: () => m.auth_error_no_email(),
   taken: () => m.auth_error_taken(),
   expired: () => m.auth_error_expired(),
   denied: () => m.auth_error_denied(),
-  disabled: () => m.auth_error_disabled(),
-  session: () => m.auth_error_session(),
   provider: () => m.auth_error_provider(),
 };
 
 /** hands the browser to the OIDC provider; it returns to the hash route the server redirects to */
 export async function startOidc(mode: 'login' | 'link') {
-  const back = mode === 'link' ? '/#/account' : '/#/';
+  const back = `/${mode === 'link' ? links.account : links.lobby}`;
   const { url } = await api(mode === 'link' ? 'POST /api/auth/link-social' : 'POST /api/auth/sign-in/social', {
-    provider: 'oidc',
-    callbackURL: mode === 'link' ? '/#/account?linked=1' : back,
+    provider: OIDC_PROVIDER,
+    callbackURL: mode === 'link' ? `${back}?linked=1` : back,
     errorCallbackURL: back,
   });
   location.href = url;
@@ -79,12 +87,11 @@ export function takeHashFlags(): { authError: string | null; linked: boolean } {
   const [path, query] = location.hash.split('?');
   if (!query) return { authError: null, linked: false };
   const q = new URLSearchParams(query);
-  history.replaceState(null, '', path || '#/');
+  history.replaceState(null, '', path || links.lobby);
   return { authError: q.get('authError'), linked: q.get('linked') === '1' };
 }
 
-export const authErrorText = (code: string) =>
-  (Object.hasOwn(AUTH_ERRORS, code) ? AUTH_ERRORS[code]! : m.auth_error_unknown)();
+export const authErrorText = (code: string) => (isAuthRedirectError(code) ? AUTH_ERRORS[code] : m.auth_error_unknown)();
 
 export function oidcLinkText(oidc: Account['oidc']): string {
   if (!oidc.linked) return m.acc_not_linked();

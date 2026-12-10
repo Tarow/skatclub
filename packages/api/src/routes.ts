@@ -1,3 +1,4 @@
+import type { OIDC_PROVIDER } from './protocol.ts';
 import type {
   AccountPatch,
   AuthPatch,
@@ -26,7 +27,7 @@ import type {
 
 /** where the OIDC provider sends the browser back to, as hash routes of the web app */
 export interface OidcRedirect {
-  provider: 'oidc';
+  provider: typeof OIDC_PROVIDER;
   callbackURL: string;
   errorCallbackURL: string;
 }

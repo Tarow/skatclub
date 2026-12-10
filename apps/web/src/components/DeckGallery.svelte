@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { type Card, type Rank, SUITS } from '@skat/engine';
+  import { type Rank, SUITS, cardOf } from '@skat/engine';
   import { DECKS, type DeckId } from '../lib/deck';
   import { settings } from '../lib/settings.svelte';
   import { m } from '../paraglide/messages.js';
@@ -36,7 +36,7 @@
     <div class="row">
       <h2>{DECKS[deck].suits[s].name}</h2>
       <div class="cards">
-        {#each ranks as r (r)}<PlayingCard card={`${s}${r}` as Card} {deck} />{/each}
+        {#each ranks as r (r)}<PlayingCard card={cardOf(s, r)} {deck} />{/each}
       </div>
     </div>
   {/each}

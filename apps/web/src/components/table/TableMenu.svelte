@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../../lib/routes';
   import { fade, fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
   import { logout } from '../../lib/session';
@@ -77,7 +78,7 @@
           <small>{m.lastTrickLine} ›</small>
         </button>
       {/if}
-      <a class="item" role="menuitem" href="#/table/{t.id}/auswertung">
+      <a class="item" role="menuitem" href={links.auswertung(t.id)}>
         <span>{msg.tm_auswertung()}</span><small aria-hidden="true">›</small>
       </a>
       <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => ((open = false), (rulesOpen = true))}>

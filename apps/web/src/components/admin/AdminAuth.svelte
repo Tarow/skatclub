@@ -10,7 +10,8 @@
   import KeyIcon from '../KeyIcon.svelte';
   import LockIcon from '../LockIcon.svelte';
 
-  type TextKey = 'oidcProviderName' | 'oidcIssuerUrl' | 'oidcClientId' | 'oidcClientSecret';
+  const TEXT_KEYS = ['oidcProviderName', 'oidcIssuerUrl', 'oidcClientId', 'oidcClientSecret'] as const;
+  type TextKey = (typeof TEXT_KEYS)[number];
   type BoolKey = 'registrationEnabled' | 'passwordLoginEnabled' | 'oidcEnabled' | 'oidcAutoCreate';
 
   const ENV: Record<TextKey | BoolKey, string> = {
@@ -53,13 +54,13 @@
 
   const locked = (s: Setting<unknown>) => s.source === 'env';
   const provider = $derived(a?.oidcProviderName.value || 'SSO');
-  const dirtyKeys = $derived(
-    a
-      ? (Object.keys(draft) as TextKey[]).filter((k) =>
-          k === 'oidcClientSecret' ? draft[k] !== '' : !locked(a![k]) && draft[k].trim() !== a![k].value,
-        )
-      : [],
-  );
+  const dirtyKeys = $derived.by(() => {
+    const cur = a;
+    if (!cur) return [];
+    return TEXT_KEYS.filter((k) =>
+      k === 'oidcClientSecret' ? draft[k] !== '' : !locked(cur[k]) && draft[k].trim() !== cur[k].value,
+    );
+  });
 
   async function put(patch: Record<string, unknown>) {
     try {

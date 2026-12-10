@@ -5,6 +5,11 @@ import { z } from 'zod';
 
 const timestamp = z.number();
 
+/** what a member did in a stored hand; Ramsch and passed hands have no declarer */
+export const HAND_ROLES = ['declarer', 'defender', 'ramsch', 'passed', 'out'] as const;
+export type HandRole = (typeof HAND_ROLES)[number];
+export const HAND_KINDS = ['game', 'ramsch', 'passed'] as const satisfies readonly HandResult['kind'][];
+
 /** body of every 4xx response; not checked at runtime, so Fastify's own errors pass through unchanged */
 export type ApiError = { error: ErrorCode; params?: ErrorParams };
 export const apiError = z.custom<ApiError>();
@@ -36,11 +41,14 @@ export const authConfig = z.object({
   oidc: z.object({ enabled: z.boolean(), providerName: z.string() }),
 });
 
+/** where an admin setting's value comes from: the environment wins over the database, which wins over the default */
+export const SETTING_SOURCES = ['env', 'db', 'default'] as const;
+export type SettingSource = (typeof SETTING_SOURCES)[number];
 export interface Setting<T> {
   value: T;
-  source: 'env' | 'db' | 'default';
+  source: SettingSource;
 }
-const setting = <T extends z.ZodType>(value: T) => z.object({ value, source: z.enum(['env', 'db', 'default']) });
+const setting = <T extends z.ZodType>(value: T) => z.object({ value, source: z.enum(SETTING_SOURCES) });
 export const adminAuth = z.object({
   registrationEnabled: setting(z.boolean()),
   passwordLoginEnabled: setting(z.boolean()),
@@ -111,10 +119,10 @@ export const stats = z.object({
       tableName: z.string(),
       tableId: z.number(),
       handNo: z.number(),
-      kind: z.enum(['game', 'ramsch', 'passed']),
+      kind: z.enum(HAND_KINDS),
       game: z.enum(GAME_KEYS).nullable(),
-      role: z.string(),
-      won: z.number().nullable(),
+      role: z.enum(HAND_ROLES),
+      won: z.boolean().nullable(),
       value: z.number().nullable(),
       delta: z.number(),
       endedAt: timestamp,

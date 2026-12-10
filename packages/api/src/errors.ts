@@ -51,6 +51,23 @@ export const ERROR_CODES = [
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+const ERROR_CODE_SET: ReadonlySet<unknown> = new Set(ERROR_CODES);
+export const isErrorCode = (v: unknown): v is ErrorCode => ERROR_CODE_SET.has(v);
+
+/** why an OIDC redirect failed; the server puts it in `?authError=` of the hash route the web app returns to */
+export const AUTH_REDIRECT_ERRORS = [
+  'no_account',
+  'conflict',
+  'no_email',
+  'taken',
+  'expired',
+  'denied',
+  'provider',
+] as const;
+export type AuthRedirectError = (typeof AUTH_REDIRECT_ERRORS)[number];
+const AUTH_REDIRECT_ERROR_SET: ReadonlySet<unknown> = new Set(AUTH_REDIRECT_ERRORS);
+export const isAuthRedirectError = (v: unknown): v is AuthRedirectError => AUTH_REDIRECT_ERROR_SET.has(v);
 export type ErrorParams = Record<string, string | number>;
 
 export class CodedError extends Error {

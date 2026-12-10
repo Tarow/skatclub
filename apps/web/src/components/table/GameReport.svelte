@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../../lib/routes';
   import type { HandRecord, ScoreRow } from '@skat/api';
   import { sumPoints } from '@skat/engine';
   import { api } from '../../lib/api';
@@ -29,7 +30,7 @@
 
   const r = $derived(row.result);
   const nameAt = (s: number) => m.nameOf(row.players[s]);
-  const href = (n: number) => `#/table/${m.t.id}/liste/${n}`;
+  const href = (n: number) => links.liste(m.t.id, n);
   const declTricks = $derived(
     r.kind === 'game' && record ? record.tricks.filter((t) => t.winner === r.declarer).length : 0,
   );
@@ -51,7 +52,7 @@
 
 <article class="report">
   <div class="nav">
-    <a class="pill back" href="#/table/{m.t.id}/liste">{msg.gr_back()}</a>
+    <a class="pill back" href={links.liste(m.t.id)}>{msg.gr_back()}</a>
     <strong>{msg.table_game_no({ n: row.handNo })}</strong>
     <span class="arrows">
       <a class="round" href={prev ? href(prev) : undefined} aria-label={msg.gr_prev()} aria-disabled={!prev}>‹</a>

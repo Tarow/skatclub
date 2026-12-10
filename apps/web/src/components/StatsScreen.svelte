@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../lib/routes';
   import type { Stats } from '@skat/api';
   import { gameOfKey } from '@skat/engine';
   import { api, describeError, type Me } from '../lib/api';
@@ -42,7 +43,8 @@
     <div class="loading" aria-busy="true"></div>
   {:else if !data.summary.handsPlayed}
     <p class="panel muted none">
-      {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a href="#/">
+      {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a
+            href={links.lobby}>
             {part.text}
           </a>{:else}{part.text}{/if}{/each}
     </p>

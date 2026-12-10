@@ -2,16 +2,14 @@ import type { ClientMessage, ServerMessage, TableView } from '@skat/api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
-import { sessionCookie } from './testing.ts';
+import { listenLocal, sessionCookie } from './testing.ts';
 
 let app: Awaited<ReturnType<typeof buildApp>>;
 let base: string;
 
 beforeAll(async () => {
   app = await buildApp({ dbPath: ':memory:', reconnectGraceMs: 300 });
-  await app.listen({ port: 0, host: '127.0.0.1' });
-  const addr = app.server.address() as { port: number };
-  base = `127.0.0.1:${addr.port}`;
+  base = await listenLocal(app);
 });
 afterAll(() => app.close());
 
@@ -300,9 +298,8 @@ describe('archiving', () => {
   const ARCHIVE_MS = 400;
   beforeAll(async () => {
     archiveApp = await buildApp({ dbPath: ':memory:', reconnectGraceMs: 60_000, archiveAfterMs: ARCHIVE_MS });
-    await archiveApp.listen({ port: 0, host: '127.0.0.1' });
     mainBase = base;
-    base = `127.0.0.1:${(archiveApp.server.address() as { port: number }).port}`;
+    base = await listenLocal(archiveApp);
   });
   afterAll(async () => {
     base = mainBase;

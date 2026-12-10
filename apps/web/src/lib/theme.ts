@@ -1,7 +1,8 @@
 export const THEMES = ['standard', 'klassik', 'nacht', 'riso', 'kneipe', 'swiss', 'neon', 'sorbet'] as const;
 export type ThemeId = (typeof THEMES)[number];
 
-export const isTheme = (v: unknown): v is ThemeId => THEMES.includes(v as ThemeId);
+const THEME_SET: ReadonlySet<unknown> = new Set(THEMES);
+export const isTheme = (v: unknown): v is ThemeId => THEME_SET.has(v);
 
 /* Only the active theme's fonts are fetched. Archivo is always bundled: Standard and the card faces use it. */
 const FONTS: Record<ThemeId, () => Promise<unknown>[]> = {

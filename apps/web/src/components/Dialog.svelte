@@ -30,9 +30,9 @@
   let dragFrom: number | null = null;
   let dragY = $state(0);
   function dragStart(e: PointerEvent) {
-    if (!sheet || (e.target as Element).closest('button')) return;
+    if (!sheet || (e.target instanceof Element && e.target.closest('button'))) return;
     dragFrom = e.clientY;
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (e.currentTarget instanceof Element) e.currentTarget.setPointerCapture(e.pointerId);
   }
   function dragMove(e: PointerEvent) {
     if (dragFrom !== null) dragY = Math.max(0, e.clientY - dragFrom);

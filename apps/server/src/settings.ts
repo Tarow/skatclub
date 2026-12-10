@@ -1,12 +1,6 @@
-import { CodedError } from '@skat/api';
+import { CodedError, OIDC_PROVIDER, type Setting } from '@skat/api';
 import type { AuthEnv } from './config.ts';
-import type { DB } from './db.ts';
-
-type Source = 'env' | 'db' | 'default';
-interface Setting<T> {
-  value: T;
-  source: Source;
-}
+import { type DB, query } from './db.ts';
 
 const DEFAULTS = {
   registrationEnabled: true,
@@ -18,10 +12,18 @@ const DEFAULTS = {
   oidcClientSecret: '',
   oidcAutoCreate: false,
 };
-type SettingKey = keyof typeof DEFAULTS;
-const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
-export type AuthSettings = { [K in SettingKey]: Setting<(typeof DEFAULTS)[K]> };
-export type SettingsPatch = Partial<{ [K in SettingKey]: (typeof DEFAULTS)[K] }>;
+type Defaults = typeof DEFAULTS;
+type SettingKey = keyof Defaults;
+const isSettingKey = (k: string): k is SettingKey => Object.hasOwn(DEFAULTS, k);
+const SETTING_KEYS = Object.keys(DEFAULTS).filter(isSettingKey);
+export type AuthSettings = { [K in SettingKey]: Setting<Defaults[K]> };
+export type SettingsPatch = Partial<Defaults>;
+
+/** stored next to the settings, but only written by the server: when the OIDC test last succeeded */
+const OIDC_TESTED_AT = 'oidcTestedAt';
+
+/** the same primitive type as the default, so a stray env or database value can't change a setting's type */
+const sameType = <T>(v: unknown, like: T): v is T => typeof v === typeof like;
 
 function envValue(env: AuthEnv, key: SettingKey): string | boolean | undefined {
   // OIDC configured through env counts as switched on unless OIDC_ENABLED says otherwise
@@ -29,21 +31,44 @@ function envValue(env: AuthEnv, key: SettingKey): string | boolean | undefined {
   return env[key];
 }
 
-export function resolveAuthSettings(db: DB, env: AuthEnv): AuthSettings {
-  const stored = new Map(
-    (db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]).map((r) => [
-      r.key,
-      JSON.parse(r.value),
-    ]),
-  );
-  const out = {} as Record<SettingKey, Setting<unknown>>;
-  for (const key of SETTING_KEYS) {
-    const e = envValue(env, key);
-    if (e !== undefined) out[key] = { value: e, source: 'env' };
-    else if (stored.has(key)) out[key] = { value: stored.get(key), source: 'db' };
-    else out[key] = { value: DEFAULTS[key], source: 'default' };
+function parseStored(json: string): unknown {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return undefined;
   }
-  return out as AuthSettings;
+}
+
+function storedSettings(db: DB): Map<string, unknown> {
+  const rows = query<{ key: string; value: string }>(db, 'SELECT key, value FROM settings').all();
+  return new Map(rows.map((r) => [r.key, parseStored(r.value)]));
+}
+
+/** builds every setting with `f`; listing the keys here makes the compiler flag a setting added to DEFAULTS */
+function settingsOf(f: <K extends SettingKey>(key: K) => Setting<Defaults[K]>): AuthSettings {
+  return {
+    registrationEnabled: f('registrationEnabled'),
+    passwordLoginEnabled: f('passwordLoginEnabled'),
+    oidcEnabled: f('oidcEnabled'),
+    oidcProviderName: f('oidcProviderName'),
+    oidcIssuerUrl: f('oidcIssuerUrl'),
+    oidcClientId: f('oidcClientId'),
+    oidcClientSecret: f('oidcClientSecret'),
+    oidcAutoCreate: f('oidcAutoCreate'),
+  };
+}
+
+export function resolveAuthSettings(db: DB, env: AuthEnv): AuthSettings {
+  const stored = storedSettings(db);
+  const resolve = <K extends SettingKey>(key: K): Setting<Defaults[K]> => {
+    const fallback = DEFAULTS[key];
+    const e = envValue(env, key);
+    if (sameType(e, fallback)) return { value: e, source: 'env' };
+    const s = stored.get(key);
+    if (sameType(s, fallback)) return { value: s, source: 'db' };
+    return { value: fallback, source: 'default' };
+  };
+  return settingsOf(resolve);
 }
 
 export function oidcActive(s: AuthSettings) {
@@ -54,26 +79,37 @@ export class SettingsError extends CodedError {}
 
 export function updateAuthSettings(db: DB, env: AuthEnv, patch: SettingsPatch): AuthSettings {
   const current = resolveAuthSettings(db, env);
-  for (const key of Object.keys(patch) as SettingKey[])
-    if (current[key].source === 'env') throw new SettingsError('setting_from_env');
+  const keys = SETTING_KEYS.filter((k) => patch[k] !== undefined);
+  if (keys.some((k) => current[k].source === 'env')) throw new SettingsError('setting_from_env');
 
-  const next = structuredClone(current) as Record<SettingKey, Setting<unknown>>;
-  for (const [key, value] of Object.entries(patch) as [SettingKey, unknown][]) next[key] = { value, source: 'db' };
+  const next = settingsOf((key) => {
+    const value = patch[key];
+    return value === undefined ? current[key] : { value, source: 'db' };
+  });
   if (current.passwordLoginEnabled.value && !next.passwordLoginEnabled.value) {
     const oidcAdmin = db
       .prepare(
-        `SELECT 1 FROM users u WHERE u.is_admin = 1 AND u.deleted_at IS NULL AND EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = 'oidc')`,
+        `SELECT 1 FROM users u WHERE u.is_admin = 1 AND u.deleted_at IS NULL
+           AND EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = ?)`,
       )
-      .get();
-    if (!oidcActive(next as AuthSettings) || !oidcAdmin) throw new SettingsError('password_login_required');
+      .get(OIDC_PROVIDER);
+    if (!oidcActive(next) || !oidcAdmin) throw new SettingsError('password_login_required');
   }
 
-  for (const [key, value] of Object.entries(patch)) storeSetting(db, key, value);
+  for (const key of keys) storeSetting(db, key, patch[key]);
   return resolveAuthSettings(db, env);
 }
 
-export function storeSetting(db: DB, key: string, value: unknown) {
+function storeSetting(db: DB, key: SettingKey | typeof OIDC_TESTED_AT, value: unknown) {
   db.prepare(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
   ).run(key, JSON.stringify(value));
+}
+
+export const markOidcTested = (db: DB, at: number) => storeSetting(db, OIDC_TESTED_AT, at);
+
+export function oidcTestedAt(db: DB): number | null {
+  const row = query<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?').get(OIDC_TESTED_AT);
+  const at = row && parseStored(row.value);
+  return typeof at === 'number' ? at : null;
 }

@@ -1,22 +1,23 @@
 <script lang="ts" module>
   import type { Me } from '../lib/api';
+  import { links } from '../lib/routes';
   import { m } from '../paraglide/messages.js';
 
   /** the profile part of every menu, also the phone table menu's */
   export function profileItems(me: Me) {
     return [
-      { href: '#/stats', label: m.st_mine() },
-      { href: '#/account', label: m.acc_title() },
-      { href: '#/settings', label: m.set_title() },
-      ...(me.isAdmin ? [{ href: '#/admin/users', label: m.adm_title() }] : []),
+      { href: links.stats(), label: m.st_mine() },
+      { href: links.account, label: m.acc_title() },
+      { href: links.settings, label: m.set_title() },
+      ...(me.isAdmin ? [{ href: links.admin('users'), label: m.adm_title() }] : []),
     ];
   }
 
   export function moveMenuFocus(root: HTMLElement | undefined, e: KeyboardEvent) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const links = [...(root?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const i = links.indexOf(document.activeElement as HTMLElement);
-    links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length]?.focus();
+    const items = [...(root?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const i = items.findIndex((el) => el === document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
     e.preventDefault();
   }
 </script>
@@ -61,7 +62,7 @@
   }
 
   function onPointer(e: PointerEvent) {
-    if (open && root && !root.contains(e.target as Node)) close();
+    if (open && root && !(e.target instanceof Node && root.contains(e.target))) close();
   }
 </script>
 

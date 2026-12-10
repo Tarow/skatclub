@@ -1,4 +1,4 @@
-import type { Card } from '../../packages/engine/src/index.ts';
+import { parseCards } from '../../packages/engine/src/index.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { forehandWins } from '../support/pages.ts';
 
@@ -25,8 +25,7 @@ test('Kreuz: bidding, Skat pickup, discard, declaration and ten tricks; everyone
     'HA DA DK',
   ];
   const order = [b, c, a];
-  for (const trick of tricks)
-    for (const [i, card] of (trick.split(' ') as Card[]).entries()) await order[i]!.play(card);
+  for (const trick of tricks) for (const [i, card] of parseCards(trick).entries()) await order[i]!.play(card);
 
   for (const p of all) {
     await expect(p.headline).toHaveText(`${b.name} gewinnt`);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Card } from '@skat/engine';
+  import { type Card, isCard } from '@skat/engine';
   import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
   import { MediaQuery } from 'svelte/reactivity';
@@ -73,16 +73,20 @@
 
   function keydown(e: KeyboardEvent) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const all = [...(e.currentTarget as HTMLElement).closest('.hand')!.querySelectorAll<HTMLElement>('[role=option]')];
-    const i = all.indexOf(e.currentTarget as HTMLElement) + (e.key === 'ArrowRight' ? 1 : -1);
+    const el = e.currentTarget;
+    if (!(el instanceof HTMLElement)) return;
+    const all = [...(el.closest('.hand')?.querySelectorAll<HTMLElement>('[role=option]') ?? [])];
+    const i = all.indexOf(el) + (e.key === 'ArrowRight' ? 1 : -1);
     all[Math.max(0, Math.min(all.length - 1, i))]?.focus();
     e.preventDefault();
   }
 
   // phone: with ten cards only ~30px of each shows, so a finger slides along the hand and releasing picks the card under it
   let slide: { start: Card | null; at: Card | null } | null = $state(null);
-  const cardAt = (x: number, y: number) =>
-    (document.elementFromPoint(x, y)?.closest('[data-card]') as HTMLElement | null)?.dataset.card as Card | undefined;
+  const cardAt = (x: number, y: number): Card | undefined => {
+    const c = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-card]')?.dataset.card;
+    return isCard(c) ? c : undefined;
+  };
   function down(e: PointerEvent) {
     if (e.pointerType === 'mouse' || (!playing && !choosing)) return;
     const c = cardAt(e.clientX, e.clientY) ?? null;

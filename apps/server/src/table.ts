@@ -3,7 +3,6 @@ import {
   type Action,
   type Deal,
   type HandState,
-  type Seat,
   type TableSettings,
   apply,
   bockFactor,
@@ -11,6 +10,7 @@ import {
   bockTriggered,
   deal,
   deltasByUser,
+  isSeat,
   handConfigFor,
   handView,
   newHandFromDeal,
@@ -27,9 +27,10 @@ import {
   type TableSummary,
   type TableView,
   CodedError,
+  tableSettings,
 } from '@skat/api';
 import { nameSql } from './auth.ts';
-import { type DB, tx, uniqueViolation } from './db.ts';
+import { type DB, query, tx, uniqueViolation } from './db.ts';
 import { insertHand, loadScores } from './handRecords.ts';
 
 interface Member {
@@ -56,12 +57,17 @@ export const randomDeals: DealSource = () => {
   return { deal: deal(seed), seed };
 };
 
+/** `tables.status`: active tables are loaded at startup, archived ones are read-only */
+type TableStatus = 'active' | 'archived';
+const ACTIVE: TableStatus = 'active';
+const ARCHIVED: TableStatus = 'archived';
+
 interface TableRow {
   id: number;
   name: string;
   host_id: number;
   settings_json: string;
-  status: string;
+  status: TableStatus;
   dealer_id: number | null;
   hand_no: number;
   bock_remaining: number;
@@ -99,31 +105,28 @@ export class Table {
     this.id = row.id;
     this.name = row.name;
     this.hostId = row.host_id;
-    this.settings = JSON.parse(row.settings_json);
+    this.settings = tableSettings.parse(JSON.parse(row.settings_json));
     this.dealerId = row.dealer_id;
     this.handNo = row.hand_no;
     this.bockRemaining = row.bock_remaining;
     this.inviteCode = row.invite_code;
     this.archivedAt = row.archived_at;
     this.archiveReason = row.archive_reason;
-    this.members = (
-      db
-        .prepare(
-          `SELECT m.user_id, ${nameSql('u')} AS username, m.seat_order, m.active FROM table_members m JOIN users u ON u.id = m.user_id
+    this.members = query<{ user_id: number; username: string; seat_order: number; active: number }>(
+      db,
+      `SELECT m.user_id, ${nameSql('u')} AS username, m.seat_order, m.active FROM table_members m JOIN users u ON u.id = m.user_id
            WHERE m.table_id = ? AND m.left_at IS NULL ORDER BY m.seat_order`,
-        )
-        .all(this.id) as { user_id: number; username: string; seat_order: number; active: number }[]
-    ).map((r) => ({ userId: r.user_id, name: r.username, seatOrder: r.seat_order, active: !!r.active }));
+    )
+      .all(this.id)
+      .map((r) => ({ userId: r.user_id, name: r.username, seatOrder: r.seat_order, active: !!r.active }));
     this.scores = loadScores(db, this.id);
   }
 
   nameOf(userId: number): string {
     return (
       this.members.find((m) => m.userId === userId)?.name ??
-      (
-        this.db.prepare(`SELECT ${nameSql('u')} AS username FROM users u WHERE u.id = ?`).get(userId) as
-          { username: string } | undefined
-      )?.username ??
+      query<{ username: string }>(this.db, `SELECT ${nameSql('u')} AS username FROM users u WHERE u.id = ?`).get(userId)
+        ?.username ??
       '?'
     );
   }
@@ -157,8 +160,9 @@ export class Table {
     this.members.push({ userId, name, seatOrder, active: true });
   }
 
-  leave(userId: number) {
-    if (!this.isMember(userId)) return;
+  /** returns true when the last member left and the table got archived */
+  leave(userId: number): boolean {
+    if (!this.isMember(userId)) return false;
     if (this.handInProgress && this.current!.players.includes(userId)) throw new TableError('leave_while_playing');
     this.db
       .prepare('UPDATE table_members SET left_at = ? WHERE table_id = ? AND user_id = ?')
@@ -168,7 +172,9 @@ export class Table {
       this.hostId = this.members[0].userId;
       this.db.prepare('UPDATE tables SET host_id = ? WHERE id = ?').run(this.hostId, this.id);
     }
-    if (!this.members.length) this.archive('auto');
+    if (this.members.length) return false;
+    this.archive('auto');
+    return true;
   }
 
   /** Makes the table read-only. An unfinished hand is dropped: only completed games are on the Liste. */
@@ -180,8 +186,8 @@ export class Table {
     this.archivedAt = Date.now();
     this.archiveReason = reason;
     this.db
-      .prepare(`UPDATE tables SET status = 'archived', archived_at = ?, archive_reason = ? WHERE id = ?`)
-      .run(this.archivedAt, reason, this.id);
+      .prepare('UPDATE tables SET status = ?, archived_at = ?, archive_reason = ? WHERE id = ?')
+      .run(ARCHIVED, this.archivedAt, reason, this.id);
   }
 
   /** "Tisch abschließen": only between games */
@@ -259,11 +265,10 @@ export class Table {
   private seatOrderOf(userId: number): number {
     return (
       this.members.find((m) => m.userId === userId)?.seatOrder ??
-      (
-        this.db
-          .prepare('SELECT seat_order FROM table_members WHERE table_id = ? AND user_id = ?')
-          .get(this.id, userId) as { seat_order: number } | undefined
-      )?.seat_order ??
+      query<{ seat_order: number }>(
+        this.db,
+        'SELECT seat_order FROM table_members WHERE table_id = ? AND user_id = ?',
+      ).get(this.id, userId)?.seat_order ??
       0
     );
   }
@@ -294,9 +299,9 @@ export class Table {
     const cur = this.current;
     if (!cur) throw new TableError('no_game_running');
     const seat = cur.players.indexOf(userId);
-    if (seat < 0) throw new TableError('not_playing_this_round');
+    if (!isSeat(seat)) throw new TableError('not_playing_this_round');
     try {
-      cur.state = apply(cur.state, seat as Seat, action);
+      cur.state = apply(cur.state, seat, action);
     } catch (e) {
       if (e instanceof RuleError) throw new TableError(e.code);
       throw e;
@@ -350,7 +355,7 @@ export class Table {
   view(userId: number, online: Set<number>): TableView {
     const cur = this.current;
     const seat = cur ? cur.players.indexOf(userId) : -1;
-    const hv = cur ? handView(cur.state, seat >= 0 ? (seat as Seat) : null) : null;
+    const hv = cur ? handView(cur.state, isSeat(seat) ? seat : null) : null;
     const done = cur?.state.phase === 'done';
     const paused = !!cur && !done && cur.players.some((p) => !online.has(p));
     return {
@@ -431,7 +436,7 @@ export class TableManager {
     private db: DB,
     private nextDeal: DealSource = randomDeals,
   ) {
-    const rows = db.prepare(`SELECT * FROM tables WHERE status = 'active'`).all() as unknown as TableRow[];
+    const rows = query<TableRow>(db, 'SELECT * FROM tables WHERE status = ?').all(ACTIVE);
     for (const r of rows) this.tables.set(r.id, new Table(db, r, nextDeal));
   }
 
@@ -441,7 +446,8 @@ export class TableManager {
         .prepare('INSERT INTO tables (name, host_id, settings_json, scoring_mode, created_at) VALUES (?, ?, ?, ?, ?)')
         .run(name, hostId, JSON.stringify(settings), settings.scoringMode, Date.now());
       assignInviteCode(this.db, Number(res.lastInsertRowid));
-      const row = this.db.prepare('SELECT * FROM tables WHERE id = ?').get(res.lastInsertRowid) as unknown as TableRow;
+      const row = query<TableRow>(this.db, 'SELECT * FROM tables WHERE id = ?').get(res.lastInsertRowid);
+      if (!row) throw new Error('table row missing right after insert');
       const table = new Table(this.db, row, this.nextDeal);
       table.join(hostId, hostName);
       return table;
@@ -454,8 +460,7 @@ export class TableManager {
   open(id: number): Table | undefined {
     const t = this.tables.get(id);
     if (t) return t;
-    const row = this.db.prepare(`SELECT * FROM tables WHERE id = ? AND status = 'archived'`).get(id) as unknown as
-      TableRow | undefined;
+    const row = query<TableRow>(this.db, 'SELECT * FROM tables WHERE id = ? AND status = ?').get(id, ARCHIVED);
     return row && new Table(this.db, row, this.nextDeal);
   }
 
@@ -463,24 +468,24 @@ export class TableManager {
   archivedFor(userId: number, offset: number): ArchivedList {
     // a table counts once the user sat in at least one hand there
     const mine = `FROM tables t JOIN table_members me ON me.table_id = t.id AND me.user_id = :user
-      WHERE t.status = 'archived' AND EXISTS (
+      WHERE t.status = :archived AND EXISTS (
         SELECT 1 FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
         WHERE h.table_id = t.id AND hp.user_id = :user AND hp.seat IS NOT NULL)`;
-    const { total } = this.db.prepare(`SELECT COUNT(*) AS total ${mine}`).get({ user: userId }) as { total: number };
-    const rows = this.db
-      .prepare(
-        // left early: someone else stayed longer; the last one to leave closed the table and did not leave it early
-        `SELECT t.id, t.name, t.hand_no AS games,
+    const total =
+      query<{ total: number }>(this.db, `SELECT COUNT(*) AS total ${mine}`).get({ user: userId, archived: ARCHIVED })
+        ?.total ?? 0;
+    const rows = query<Omit<ArchivedTable, 'standings' | 'left'> & { left: number }>(
+      this.db,
+      // left early: someone else stayed longer; the last one to leave closed the table and did not leave it early
+      `SELECT t.id, t.name, t.hand_no AS games,
            (SELECT MAX(h.ended_at) FROM hands h WHERE h.table_id = t.id) AS lastAt,
            me.left_at IS NOT NULL AND EXISTS (
              SELECT 1 FROM table_members o WHERE o.table_id = t.id AND o.user_id != me.user_id
                AND (o.left_at IS NULL OR o.left_at > me.left_at)) AS left
          ${mine} ORDER BY lastAt DESC, t.id DESC LIMIT :limit OFFSET :offset`,
-      )
-      .all({ user: userId, limit: ARCHIVE_PAGE, offset }) as (Omit<ArchivedTable, 'standings' | 'left'> & {
-      left: number;
-    })[];
-    const standings = this.db.prepare(
+    ).all({ user: userId, archived: ARCHIVED, limit: ARCHIVE_PAGE, offset });
+    const standings = query<ArchivedTable['standings'][number]>(
+      this.db,
       `SELECT hp.user_id AS userId, ${nameSql('u')} AS name, SUM(hp.delta) AS delta
        FROM hand_players hp JOIN hands h ON h.id = hp.hand_id JOIN users u ON u.id = hp.user_id
          LEFT JOIN table_members m ON m.table_id = h.table_id AND m.user_id = hp.user_id
@@ -491,7 +496,7 @@ export class TableManager {
       tables: rows.map((r) => ({
         ...r,
         left: !!r.left,
-        standings: standings.all(r.id) as ArchivedTable['standings'],
+        standings: standings.all(r.id),
       })),
     };
   }
@@ -511,8 +516,9 @@ export class TableManager {
 
   /** re-reads a user's shown name into loaded tables after a rename or deletion */
   refreshName(userId: number): Table[] {
-    const row = this.db.prepare(`SELECT ${nameSql('u')} AS name FROM users u WHERE u.id = ?`).get(userId) as
-      { name: string } | undefined;
+    const row = query<{ name: string }>(this.db, `SELECT ${nameSql('u')} AS name FROM users u WHERE u.id = ?`).get(
+      userId,
+    );
     if (!row) return [];
     const changed: Table[] = [];
     for (const t of this.tables.values())

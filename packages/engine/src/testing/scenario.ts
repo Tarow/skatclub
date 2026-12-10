@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { type Card, type Deal, fullDeck, rng } from '../cards.ts';
+import { type Card, parseCards, rng } from '../cards.ts';
 import type { RuleErrorCode } from '../errors.ts';
 import {
   type Action,
@@ -19,9 +19,9 @@ import {
 import { type GameKey, gameOfKey } from '../rules.ts';
 import { SCORING_MODES, type ScoringModeId } from '../table.ts';
 
-export type SeatName = 'forehand' | 'middlehand' | 'rearhand';
-export const SEAT: Record<SeatName, Seat> = { forehand: 0, middlehand: 1, rearhand: 2 };
-const NAME: SeatName[] = ['forehand', 'middlehand', 'rearhand'];
+import { type DealSpec, type SeatName, SEAT, SEAT_NAMES, dealOf } from './deals.ts';
+
+export { type DealSpec, type SeatName, SEAT, dealOf };
 
 export const TEST_CONFIG: HandConfig = {
   ...DEFAULT_VARIANTS,
@@ -31,18 +31,6 @@ export const TEST_CONFIG: HandConfig = {
   durchmarsch: true,
   bock: 1,
 };
-
-export type DealSpec = Partial<Record<SeatName | 'skat', Card[]>>;
-
-/** Completes a partial deal: hands that aren't given are filled with the remaining cards in deck order. */
-export function dealOf(spec: DealSpec): Deal {
-  const given = Object.values(spec).flat();
-  const rest = fullDeck().filter((c) => !given.includes(c));
-  const take = (n: number, cards?: Card[]) => cards ?? rest.splice(0, n);
-  const skat = take(2, spec.skat);
-  const hands = NAME.map((n) => take(10, spec[n])) as Deal['hands'];
-  return { hands, skat: skat as Deal['skat'] };
-}
 
 export interface DeclareOptions {
   discard?: [Card, Card];
@@ -112,7 +100,7 @@ export class Scenario {
 
   /** One string per trick, e.g. `'CJ C7 DJ'`. */
   playTricks(...tricks: string[]) {
-    for (const t of tricks) this.play(...(t.split(/\s+/) as Card[]));
+    for (const t of tricks) this.play(...parseCards(t));
     return this;
   }
 
@@ -150,7 +138,7 @@ export class Scenario {
   /** Score deltas per seat; seats without a change are left out. */
   expectDeltas(mode: ScoringModeId, expected: Partial<Record<SeatName, number>>) {
     const actual: Partial<Record<SeatName, number>> = {};
-    for (const { seat, delta } of SCORING_MODES[mode].score(this.result)) actual[NAME[seat]!] = delta;
+    for (const { seat, delta } of SCORING_MODES[mode].score(this.result)) actual[SEAT_NAMES[seat]!] = delta;
     expect(actual).toEqual(expected);
     return this;
   }

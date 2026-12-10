@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { links } from '../../lib/routes';
   import type { Me } from '../../lib/api';
   import { m } from '../../paraglide/messages.js';
   import PageHead from '../PageHead.svelte';
@@ -13,10 +14,10 @@
   <div class="phone-head"><PageHead title={m.adm_title()} /></div>
   <nav class="side" aria-label={m.adm_title()}>
     <span class="kicker">{m.adm_title()}</span>
-    <a href="#/admin/users" class:on={tab === 'users'} aria-current={tab === 'users' ? 'page' : undefined}>
+    <a href={links.admin('users')} class:on={tab === 'users'} aria-current={tab === 'users' ? 'page' : undefined}>
       {m.adm_accounts()}{#if count !== null}<span>{count}</span>{/if}
     </a>
-    <a href="#/admin/auth" class:on={tab === 'auth'} aria-current={tab === 'auth' ? 'page' : undefined}>
+    <a href={links.admin('auth')} class:on={tab === 'auth'} aria-current={tab === 'auth' ? 'page' : undefined}>
       {m.adm_signin()}
     </a>
   </nav>

@@ -84,14 +84,15 @@ export const test = base.extend<
 
       const playOut = async () => {
         for (let guard = 0; guard < 40; guard++) {
-          let next: TablePage | null = null;
+          // an object, so the assignments inside the retried callback are not narrowed away
+          const turn: { next: TablePage | null } = { next: null };
           await expect(async () => {
             if (await a.headline.isVisible()) return;
-            for (const p of pages) if (await p.yourTurn.isVisible()) next = p;
-            expect(next, 'someone is to act').not.toBeNull();
+            for (const p of pages) if (await p.yourTurn.isVisible()) turn.next = p;
+            expect(turn.next, 'someone is to act').not.toBeNull();
           }).toPass();
-          if (!next) break;
-          await (next as TablePage).playAnyLegal();
+          if (!turn.next) break;
+          await turn.next.playAnyLegal();
         }
         for (const p of pages) await expect(p.headline).toBeVisible();
       };

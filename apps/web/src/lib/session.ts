@@ -1,3 +1,4 @@
+import { links, go } from './routes';
 import { api } from './api';
 
 // App registers what happens after signing out; any screen's menu can then sign out
@@ -6,6 +7,6 @@ export const onSignedOut = (fn: () => void) => (signedOut = fn);
 
 export async function logout() {
   await api('POST /api/auth/sign-out');
-  location.hash = '#/';
+  go(links.lobby);
   signedOut();
 }

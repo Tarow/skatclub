@@ -1,4 +1,4 @@
-import { type HandConfig, type HandResult, type Seat, DEFAULT_VARIANTS, SEATS } from './hand.ts';
+import { type HandConfig, type HandResult, type Seat, DEFAULT_VARIANTS, PLAYERS, SEATS } from './hand.ts';
 
 export interface BockTriggers {
   sixtySixty: boolean;
@@ -6,7 +6,15 @@ export interface BockTriggers {
   value100: boolean;
 }
 
-export type ScoringModeId = 'lossesOnly' | 'opponentsPay';
+export const SCORING_MODE_IDS = ['lossesOnly', 'opponentsPay'] as const;
+export type ScoringModeId = (typeof SCORING_MODE_IDS)[number];
+
+/** the members a table can be limited to: three play, the others sit out in turn */
+export const MIN_SEATS = 3;
+export const MAX_SEATS = 5;
+
+/** a lost game costs the declarer twice its value */
+export const LOST_FACTOR = 2;
 
 export interface TableSettings {
   ramsch: boolean;
@@ -47,7 +55,7 @@ export function handConfigFor(settings: TableSettings, bock: number): HandConfig
 
 /** Member indices for one hand: players[0..2] = Vorhand, Mittelhand, Hinterhand. */
 export function rotation(memberCount: number, dealer: number): { players: number[]; sittingOut: number[] } {
-  if (memberCount < 3) throw new Error('Need at least 3 members');
+  if (memberCount < PLAYERS) throw new Error(`Need at least ${PLAYERS} members`);
   const at = (k: number) => (dealer + k) % memberCount;
   // with three members at(3) is the dealer, who then plays Hinterhand
   const players = [at(1), at(2), at(3)];
@@ -96,7 +104,7 @@ export interface ScoringMode {
 export const lossesOnly: ScoringMode = {
   id: 'lossesOnly',
   score(r) {
-    if (r.kind === 'game') return r.won ? [] : [{ seat: r.declarer, delta: -2 * r.finalValue }];
+    if (r.kind === 'game') return r.won ? [] : [{ seat: r.declarer, delta: -LOST_FACTOR * r.finalValue }];
     if (r.kind === 'ramsch') return r.losers.map((seat) => ({ seat, delta: -r.loss }));
     return [];
   },
