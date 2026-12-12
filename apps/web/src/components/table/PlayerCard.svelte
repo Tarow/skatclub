@@ -3,23 +3,28 @@
   import { gameOfKey } from '@skat/engine';
   import { fade, fly } from 'svelte/transition';
   import { api } from '../../lib/api';
+  import { isGuestUser } from '../../lib/errors';
   import { motion } from '../../lib/cardMotion';
   import { gameName } from '../../lib/deck';
   import { numFmt } from '../../lib/i18n.svelte';
   import { settings } from '../../lib/settings.svelte';
   import { m as msg } from '../../paraglide/messages.js';
   import Disc from '../Disc.svelte';
+  import GuestPill from '../GuestPill.svelte';
   import type { TableModel } from './model';
   import { tableStats } from './tableStats';
 
   let { m, userId, back }: { m: TableModel; userId: number; back: string } = $props();
 
+  /** a guest's card shows only this table; a guest viewer sees only this table on every card */
+  const guest = $derived(userId === m.me.id ? m.me.isGuest : isGuestUser(userId));
+  const onlyHere = $derived(guest || m.me.isGuest);
+
   let stats = $state<Stats | null>(null);
   $effect(() => {
     const id = userId;
     stats = null;
-    // a guest sees only what happened at this table
-    if (m.me.isGuest) return;
+    if (onlyHere) return;
     api('GET /api/users/:id/stats', { id })
       .then((d) => {
         if (userId === id) stats = d;
@@ -55,9 +60,9 @@
   <div class="head">
     <div class="who">
       <Disc {name} tone={m.toneOf(userId)} size={56} />
-      <div>
+      <div class:row={guest}>
         <strong>{name}</strong>
-        {#if stats?.user.handle}<span>@{stats.user.handle}</span>{/if}
+        {#if guest}<GuestPill />{:else if stats?.user.handle}<span>@{stats.user.handle}</span>{/if}
       </div>
     </div>
     <button class="x" aria-label={msg.close()} onclick={close}>✕</button>
@@ -77,7 +82,7 @@
     </dl>
   </section>
 
-  {#if !m.me.isGuest}
+  {#if !onlyHere}
     <section class="panel all" aria-busy={!stats}>
       <h2 class="sr-only">{msg.pc_all()}</h2>
       <dl>
@@ -149,6 +154,11 @@
   }
   .who > div {
     min-width: 0;
+  }
+  .who > .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .who strong,
   .who span {

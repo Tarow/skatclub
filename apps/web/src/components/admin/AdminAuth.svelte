@@ -156,6 +156,9 @@
   {#if a}
     <div class="split">
       <div class="stack">
+        <div class="panel list">
+          {@render sw('guestsEnabled', m.aa_guests())}
+        </div>
         <form class="panel oidc" onsubmit={saveFields}>
           <div class="ohead">
             <div class="otitle">
@@ -226,7 +229,6 @@
         <div class="panel list">
           {@render sw('registrationEnabled', m.aa_registration())}
           {@render sw('passwordLoginEnabled', m.aa_password())}
-          {@render sw('guestsEnabled', m.aa_guests())}
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { DELETED_MARK, GUEST_MARK, type ErrorCode, type ErrorParams, isErrorCode } from '@skat/api';
+import { DELETED_MARK, GUEST_MARK, type ErrorCode, type ErrorParams, isErrorCode, isRecord } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 
 type Text = (p: ErrorParams) => string;
@@ -74,12 +74,20 @@ export function errorText(code: unknown, params: ErrorParams = {}, status?: numb
   return status === undefined ? m.error_unknown() : m.error_unknown_status({ status });
 }
 
-/** turns the server's markers for deleted accounts and guests into translated suffixes */
-function shownName(name: string): string {
-  if (name.endsWith(DELETED_MARK)) return `${name.slice(0, -DELETED_MARK.length)} ${m.user_deleted_suffix()}`;
-  if (name.endsWith(GUEST_MARK)) return `${name.slice(0, -GUEST_MARK.length)} ${m.user_guest_suffix()}`;
-  return name;
-}
+const guestIds = new Set<number>();
+/** whether the server marked this user as a guest in anything it sent so far */
+export const isGuestUser = (id: number) => guestIds.has(id);
 
-/** JSON.parse reviver applied to everything the server sends */
-export const reviveNames = (_key: string, v: unknown) => (typeof v === 'string' ? shownName(v) : v);
+/**
+ * JSON.parse reviver applied to everything the server sends. A deleted account's mark becomes a translated suffix.
+ * A guest's mark is dropped, because guests look like members everywhere but the player card; the user id next to
+ * the name (`userId` or `id` in the same object) is remembered for that card instead.
+ */
+export function reviveNames(this: unknown, _key: string, v: unknown) {
+  if (typeof v !== 'string') return v;
+  if (v.endsWith(DELETED_MARK)) return `${v.slice(0, -DELETED_MARK.length)} ${m.user_deleted_suffix()}`;
+  if (!v.endsWith(GUEST_MARK)) return v;
+  const id = isRecord(this) ? (this.userId ?? this.id) : undefined;
+  if (typeof id === 'number') guestIds.add(id);
+  return v.slice(0, -GUEST_MARK.length);
+}

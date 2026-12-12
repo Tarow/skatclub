@@ -8,7 +8,8 @@
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
-  import { handleOf, moveMenuFocus, profileItems, signOutLabel } from '../ProfileMenu.svelte';
+  import GuestPill from '../GuestPill.svelte';
+  import { moveMenuFocus, profileItems } from '../ProfileMenu.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
   import ListeCard from './ListeCard.svelte';
   import RulesList from './RulesList.svelte';
@@ -98,8 +99,12 @@
       <div class="who">
         <Disc name={m.me.displayName} tone="you" size={32} />
         <div>
-          <strong>{m.me.displayName}</strong>
-          <span>{handleOf(m.me)}</span>
+          {#if m.me.isGuest}
+            <p class="guest"><strong>{m.me.displayName}</strong><GuestPill /></p>
+          {:else}
+            <strong>{m.me.displayName}</strong>
+            <span>@{m.me.username}</span>
+          {/if}
         </div>
       </div>
       {#each items as it (it.href)}
@@ -109,7 +114,7 @@
       {/each}
     </div>
 
-    <button class="out" role="menuitem" onclick={() => ((open = false), logout())}>{signOutLabel(m.me)}</button>
+    <button class="out" role="menuitem" onclick={() => ((open = false), logout())}>{msg.sign_out()}</button>
   </div>
 {/if}
 
@@ -238,6 +243,12 @@
     font-size: var(--fs-md);
     font-weight: 900;
     font-family: var(--font-display);
+  }
+  .who .guest {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
   .who span {
     font-size: var(--fs-xs);

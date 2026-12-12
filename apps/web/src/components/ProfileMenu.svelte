@@ -14,11 +14,6 @@
     ];
   }
 
-  /** the line under the name: the handle, which a guest does not have */
-  export const handleOf = (me: Me) => (me.isGuest ? m.guest_label() : `@${me.username}`);
-  /** a guest who signs out cannot come back as the same guest */
-  export const signOutLabel = (me: Me) => (me.isGuest ? m.guest_sign_out() : m.sign_out());
-
   export function moveMenuFocus(root: HTMLElement | undefined, e: KeyboardEvent) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const items = [...(root?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -34,6 +29,7 @@
   import { fade, fly } from 'svelte/transition';
   import { motion } from '../lib/cardMotion';
   import Disc from './Disc.svelte';
+  import GuestPill from './GuestPill.svelte';
 
   let {
     me,
@@ -116,8 +112,10 @@
       <div class="who">
         <Disc name={me.displayName} tone="you" size={44} />
         <div>
-          <strong>{me.displayName}</strong>
-          <span>{handleOf(me)}</span>
+          <p>
+            <strong>{me.displayName}</strong>{#if me.isGuest}<GuestPill />{/if}
+          </p>
+          <small>{me.isGuest ? m.guest_device() : `@${me.username}`}</small>
         </div>
       </div>
       <nav>
@@ -128,7 +126,7 @@
           </a>
         {/each}
       </nav>
-      <button class="out" role="menuitem" onclick={() => (close(), onLogout())}>{signOutLabel(me)}</button>
+      <button class="out" role="menuitem" onclick={() => (close(), onLogout())}>{m.sign_out()}</button>
     </div>
   {/if}
 </div>
@@ -227,8 +225,14 @@
   .who > div {
     min-width: 0;
   }
+  .who p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
   .who strong,
-  .who span {
+  .who small {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -239,7 +243,7 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .who span {
+  .who small {
     font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--muted);

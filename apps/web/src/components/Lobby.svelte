@@ -164,7 +164,10 @@
 </section>
 
 {#snippet actions()}
-  <Button onclick={() => (codeOpen = true)}>{m.lobby_join_code()}</Button>
+  <!-- a guest's only way to a table, so it is their main action -->
+  <Button variant={me.isGuest ? 'primary' : 'secondary'} onclick={() => (codeOpen = true)}>
+    {m.lobby_join_code()}
+  </Button>
   {#if !me.isGuest}
     <Button variant="primary" onclick={() => go(links.newTable)}>{m.lobby_open_table()}</Button>
   {/if}
@@ -319,7 +322,9 @@
       bottom: 0;
       z-index: 1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      /* two buttons share the bar; a guest's single one runs full width */
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
       gap: 10px;
       margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
       padding: var(--sp-2) var(--sp-4) var(--sp-2);

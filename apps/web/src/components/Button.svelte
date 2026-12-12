@@ -11,7 +11,8 @@
     ...rest
   }: HTMLButtonAttributes & {
     /** you: yellow, only for your own main action (your bid, Re!) */
-    variant?: 'primary' | 'secondary' | 'you' | 'light' | 'dashed';
+    /** alert: outline in the alert colour, only for destructive actions */
+    variant?: 'primary' | 'secondary' | 'you' | 'light' | 'dashed' | 'alert' | 'outline';
     size?: 'sm' | 'md' | 'lg';
     block?: boolean;
     /** renders a link that looks like the button */
@@ -102,6 +103,16 @@
     color: var(--ink);
     border-color: transparent;
   }
+  /* an alternative path next to a main action, e.g. playing as a guest */
+  .outline {
+    background: transparent;
+    color: var(--ink);
+  }
+  .alert {
+    background: var(--surface);
+    color: var(--alert);
+    border-color: var(--alert);
+  }
   .dashed {
     background: transparent;
     color: var(--muted);
@@ -110,6 +121,8 @@
   }
   .primary:active:not(:disabled),
   .secondary:active:not(:disabled),
+  .alert:active:not(:disabled),
+  .outline:active:not(:disabled),
   .light:active:not(:disabled) {
     transform: translateY(1px);
   }

@@ -2,13 +2,14 @@
   import { onMount } from 'svelte';
   import { api, type Me } from './lib/api';
   import { accountLocaleSaved, reconcileAccountLocale } from './lib/i18n.svelte';
-  import { guestRoute, parseRoute } from './lib/routes';
-  import { logout, onSignedOut } from './lib/session';
+  import { guestRoute, links, parseRoute } from './lib/routes';
+  import { logout, onGuestSignOut, onSignedOut } from './lib/session';
   import AccountScreen from './components/AccountScreen.svelte';
   import AdminScreen from './components/admin/AdminScreen.svelte';
   import AppShell from './components/AppShell.svelte';
   import ArchiveScreen from './components/ArchiveScreen.svelte';
   import DeckGallery from './components/DeckGallery.svelte';
+  import GuestSignOut from './components/GuestSignOut.svelte';
   import Lobby from './components/Lobby.svelte';
   import Login from './components/Login.svelte';
   import NewTable from './components/NewTable.svelte';
@@ -30,6 +31,16 @@
   });
 
   const route = $derived(me?.isGuest ? guestRoute(parseRoute(hash)) : parseRoute(hash));
+  // a guest sent away from a screen they may not use lands on Tische, also in the address bar
+  $effect(() => {
+    if (me?.isGuest && route.name === 'lobby' && parseRoute(hash).name !== 'lobby') {
+      history.replaceState(null, '', links.lobby);
+      hash = links.lobby;
+    }
+  });
+
+  let guestOutOpen = $state(false);
+  onGuestSignOut(() => !!me?.isGuest && (guestOutOpen = true));
 
   function setMe(u: Me) {
     me = u;
@@ -87,4 +98,5 @@
     </AppShell>
   {/if}
 {/if}
+{#if me?.isGuest}<GuestSignOut {me} bind:open={guestOutOpen} />{/if}
 <Toaster />

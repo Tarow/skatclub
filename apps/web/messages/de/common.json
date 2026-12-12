@@ -54,7 +54,10 @@
   "menu_label": "Dein Menü",
   "rule_on": "an",
   "rule_off": "aus",
-  "user_guest_suffix": "(Gast)",
   "guest_label": "Gast",
-  "guest_sign_out": "Gast-Sitzung beenden"
+  "guest_device": "Nur auf diesem Gerät",
+  "guest_out_title": "Als Gast abmelden?",
+  "guest_out_one": "Danach kommst du nicht zurück auf deinen Platz am Tisch {name}. Deine Spiele bleiben in der Liste.",
+  "guest_out_many": "Danach kommst du nicht zurück auf deine Plätze. Deine Spiele bleiben in der Liste.",
+  "guest_out_none": "Danach kommst du als dieser Gast nicht zurück."
 }

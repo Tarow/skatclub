@@ -54,7 +54,10 @@
   "menu_label": "Your menu",
   "rule_on": "on",
   "rule_off": "off",
-  "user_guest_suffix": "(guest)",
   "guest_label": "Guest",
-  "guest_sign_out": "End guest session"
+  "guest_device": "Only on this device",
+  "guest_out_title": "Sign out as guest?",
+  "guest_out_one": "You cannot return to your seat at {name} afterwards. Your games stay in the Liste.",
+  "guest_out_many": "You cannot return to your seats afterwards. Your games stay in the Liste.",
+  "guest_out_none": "You cannot come back as this guest afterwards."
 }

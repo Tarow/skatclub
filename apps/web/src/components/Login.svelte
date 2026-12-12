@@ -3,16 +3,23 @@
   import { DISPLAY_NAME_MAX } from '@skat/api';
   import { api, authErrorText, type AuthConfig, describeError, startOidc, takeHashFlags } from '../lib/api';
   import { locale } from '../lib/i18n.svelte';
+  import { go, links, parseRoute } from '../lib/routes';
+  import { toasts } from '../lib/toast.svelte';
   import { m } from '../paraglide/messages.js';
   import Brand from './Brand.svelte';
   import Button from './Button.svelte';
+  import Disc from './Disc.svelte';
+  import GuestPill from './GuestPill.svelte';
   import KeyIcon from './KeyIcon.svelte';
   import LanguageSwitch from './LanguageSwitch.svelte';
   import Segmented from './Segmented.svelte';
 
   let { onLogin }: { onLogin: () => void } = $props();
   let cfg = $state<AuthConfig | null>(null);
-  let mode = $state<'login' | 'register'>('login');
+  const opened = parseRoute(location.hash);
+  // a shared table link opened while signed out first says what it invites to
+  const invited = opened.name === 'table' && !!opened.invite;
+  let mode = $state<'login' | 'register' | 'guest' | 'invite'>(invited ? 'invite' : 'login');
   let username = $state('');
   let email = $state('');
   let password = $state('');
@@ -23,7 +30,9 @@
   let oidcError = $state<string | null>(takeHashFlags().authError);
   let busy = $state(false);
   let guestName = $state('');
+  let guestCode = $state('');
   let guestError = $state<unknown>(null);
+  const GUEST_NAME_MIN = 2;
 
   onMount(() => {
     api('GET /api/config/auth')
@@ -47,7 +56,10 @@
     error = null;
   });
   $effect(() => {
-    if (!canRegister) mode = 'login';
+    if (!canRegister && mode === 'register') mode = 'login';
+  });
+  $effect(() => {
+    if (cfg && !cfg.guestsEnabled && mode === 'guest') mode = 'login';
   });
 
   async function playAsGuest(e: SubmitEvent) {
@@ -56,12 +68,23 @@
     guestError = null;
     try {
       await api('POST /api/auth/sign-in/anonymous', { name: guestName.trim() });
-      onLogin();
     } catch (err) {
       guestError = err;
-    } finally {
       busy = false;
+      return;
     }
+    // from an invite link the address already holds the table and its code
+    if (mode === 'guest') {
+      const code = guestCode.trim();
+      if (!code) go(links.lobby);
+      else
+        await api('GET /api/tables/code/:code', { code }).then(
+          ({ id }) => go(links.table(id, code)),
+          (err) => (go(links.lobby), toasts.push('error', describeError(err))),
+        );
+    }
+    busy = false;
+    onLogin();
   }
 
   async function submit(e: SubmitEvent) {
@@ -81,25 +104,50 @@
   }
 </script>
 
-<main class="on-table">
+<main class="on-table" class:guest={mode === 'guest'} class:invite={mode === 'invite'}>
   <div class="lang"><LanguageSwitch /></div>
   <section class="hero">
-    <div class="brand"><Brand /></div>
-    <div class="art" aria-hidden="true">
-      <span class="c big"></span>
-      <span class="c r"></span>
-      <span class="c w"></span>
-      <span class="c y"></span>
-    </div>
-    {#if mode === 'login'}<div class="discs" aria-hidden="true"><span></span><span></span><span></span></div>{/if}
-    {#if mode === 'login'}
-      <div class="copy"><p class="display phone" aria-hidden="true">Skatclub</p></div>
+    {#if mode === 'guest'}
+      <button
+        type="button"
+        class="back"
+        aria-label={m.guest_back()}
+        onclick={() => (mode = invited ? 'invite' : 'login')}>
+        ‹
+      </button>
+      <div class="preview" aria-hidden="true">
+        <Disc name={guestName.trim()} tone="you" size={96} />
+        <p><strong>{guestName.trim() || m.field_guest_name()}</strong><GuestPill /></p>
+      </div>
+    {:else if mode === 'invite'}
+      <div class="brand"><Brand /></div>
+      <div class="copy">
+        <p class="eyebrow">{m.invite_eyebrow()}</p>
+        <p class="display">{m.invite_title()}</p>
+      </div>
+    {:else}
+      <div class="brand"><Brand /></div>
+      <div class="art" aria-hidden="true">
+        <span class="c big"></span>
+        <span class="c r"></span>
+        <span class="c w"></span>
+        <span class="c y"></span>
+      </div>
+      {#if mode === 'login'}<div class="discs" aria-hidden="true"><span></span><span></span><span></span></div>{/if}
+      {#if mode === 'login'}
+        <div class="copy"><p class="display phone" aria-hidden="true">Skatclub</p></div>
+      {/if}
     {/if}
   </section>
 
   <div class="sheet">
     {#if !cfg}
       <p class="foot" aria-busy="true">{m.loading()}</p>
+    {:else if mode === 'guest'}
+      <h2 class="title">{m.login_as_guest()}</h2>
+      {@render guestForm()}
+    {:else if mode === 'invite'}
+      {@render invite(cfg)}
     {:else}
       {#if mode === 'register'}
         <Segmented
@@ -114,9 +162,7 @@
       {/if}
       {#if oidcError}<p class="field-error" role="alert">{authErrorText(oidcError)}</p>{/if}
       {#if provider}
-        <button class="oidc" type="button" onclick={() => startOidc('login').catch((e) => (error = e))}>
-          <KeyIcon />{m.login_with_provider({ provider })}
-        </button>
+        {@render oidc(provider)}
         {#if cfg.passwordLoginEnabled}
           <div class="or">
             <span></span>{mode === 'login' ? m.login_or_username() : m.login_or_new()}<span></span>
@@ -126,23 +172,51 @@
       {#if cfg.passwordLoginEnabled}
         {@render form()}
       {/if}
-      {#if mode === 'login'}
-        <p class="foot">
-          {#if canRegister}<button type="button" class="to-register" onclick={() => (mode = 'register')}>
-              {m.login_register()}
-            </button> ·
-          {/if}{m.login_forgot()}
-        </p>
-      {/if}
-      {#if mode === 'login' && cfg.guestsEnabled}
+      {#if mode === 'login' && cfg.guestsEnabled && !invited}
         {#if cfg.passwordLoginEnabled || provider}
           <div class="or"><span></span>{m.login_or_guest()}<span></span></div>
         {/if}
-        {@render guestForm()}
+        <Button size="lg" variant="outline" block onclick={() => (mode = 'guest')}>{m.login_as_guest()}</Button>
       {/if}
+      {#if mode === 'login' && canRegister}{@render registerLink()}{/if}
     {/if}
   </div>
 </main>
+
+{#snippet oidc(provider: string)}
+  <button class="oidc" type="button" onclick={() => startOidc('login').catch((e) => (error = e))}>
+    <KeyIcon />{m.login_with_provider({ provider })}
+  </button>
+{/snippet}
+
+{#snippet registerLink()}
+  <p class="foot">
+    <button type="button" class="to-register" onclick={() => (mode = 'register')}>{m.login_register()}</button>
+  </p>
+{/snippet}
+
+{#snippet invite(c: AuthConfig)}
+  {#if oidcError}<p class="field-error" role="alert">{authErrorText(oidcError)}</p>{/if}
+  {#if c.guestsEnabled}
+    {@render guestForm()}
+    {#if c.passwordLoginEnabled || provider}
+      <div class="or"><span></span>{m.invite_or_account()}<span></span></div>
+      <Button
+        size="lg"
+        block
+        onclick={() => (provider && !c.passwordLoginEnabled ? startOidc('login') : (mode = 'login'))}>
+        {m.invite_sign_in()}
+      </Button>
+    {/if}
+  {:else}
+    <h2 class="title">{m.invite_sign_in_title()}</h2>
+    {#if provider}{@render oidc(provider)}{/if}
+    {#if c.passwordLoginEnabled}
+      <Button variant="primary" size="lg" block onclick={() => (mode = 'login')}>{m.invite_with_username()}</Button>
+    {/if}
+  {/if}
+  {#if canRegister}{@render registerLink()}{/if}
+{/snippet}
 
 {#snippet guestForm()}
   <form class="form" onsubmit={playAsGuest}>
@@ -152,16 +226,33 @@
         bind:value={guestName}
         autocomplete="nickname"
         required
+        minlength={GUEST_NAME_MIN}
         maxlength={DISPLAY_NAME_MAX}
         aria-invalid={!!guestError}
-        aria-describedby={guestError ? 'guest-error' : 'guest-hint'} />
+        aria-describedby={guestError ? 'guest-error' : mode === 'guest' ? 'guest-hint' : undefined} />
       {#if guestError}
         <span class="field-error" id="guest-error" role="alert">{describeError(guestError)}</span>
-      {:else}
-        <span class="field-hint" id="guest-hint">{m.login_guest_hint()}</span>
+      {:else if mode === 'guest'}
+        <span class="field-hint" id="guest-hint">{m.guest_name_hint()}</span>
       {/if}
     </label>
-    <Button type="submit" size="lg" block disabled={busy || !guestName.trim()}>{m.login_as_guest()}</Button>
+    {#if mode === 'guest'}
+      <label class="field">
+        <span class="field-label">{m.guest_code()}</span>
+        <input
+          class="code"
+          bind:value={guestCode}
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder={m.lobby_code_placeholder()}
+          aria-describedby="code-hint" />
+        <span class="field-hint" id="code-hint">{m.guest_code_hint()}</span>
+      </label>
+    {/if}
+    <Button type="submit" variant="primary" size="lg" block disabled={busy || guestName.trim().length < GUEST_NAME_MIN}>
+      {mode === 'guest' ? m.guest_continue() : m.invite_join_guest()}
+    </Button>
+    {#if mode === 'guest'}<p class="foot">{m.guest_note()}</p>{/if}
   </form>
 {/snippet}
 
@@ -288,7 +379,7 @@
     gap: 14px;
     max-width: 440px;
   }
-  .copy p {
+  .copy .display {
     font-size: 2.875rem;
     font-stretch: var(--wdth-display);
     line-height: 0.95;
@@ -378,6 +469,57 @@
     line-height: 1.5;
     color: var(--muted);
   }
+  .code {
+    letter-spacing: 0.06em;
+  }
+  .back {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    padding-bottom: 3px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .preview p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+  .preview strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .guest .hero {
+    justify-content: flex-start;
+  }
+  .invite .copy {
+    gap: 4px;
+  }
+  .eyebrow {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--tableMuted);
+  }
   .to-register {
     padding: 0;
     border: 0;
@@ -403,6 +545,24 @@
     .brand,
     .art {
       display: none;
+    }
+    .invite .hero {
+      justify-content: flex-start;
+    }
+    .invite .brand {
+      display: block;
+      --brand-disc: var(--felt);
+    }
+    .invite .copy {
+      flex: 1;
+      justify-content: center;
+    }
+    .invite .copy .display {
+      font-size: 1.875rem;
+      line-height: 1.05;
+    }
+    .guest .hero {
+      padding-top: calc(env(safe-area-inset-top) + var(--sp-2));
     }
     /* on the table-coloured hero the pill is outlined in --onTable */
     .lang {
