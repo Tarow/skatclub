@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ScoreRow } from '@skat/api';
   import { lossEntry } from '../../lib/scoring';
+  import { TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { m as msg } from '../../paraglide/messages.js';
 
   import { calcRows, contractWithMatadors, type TableModel } from './model';
@@ -51,7 +52,7 @@
         <dt>{msg.rb_listed()}</dt>
         <dd>
           {#each listed as l (l.id)}
-            <span class="chip">
+            <span class="chip" style:background={TONE_VAR[m.toneOf(l.id)]} style:color={TONE_TEXT[m.toneOf(l.id)]}>
               {m.nameOf(l.id)}
               {l.entry}
             </span>
@@ -135,11 +136,9 @@
     justify-content: flex-end;
     gap: 6px;
   }
-  /* white for everyone: the points are a result, not a seat */
+  /* in the seat colour of whoever gets the points */
   .listed .chip {
     border: var(--bw-thin) solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
     font-size: 1rem;
     font-weight: 900;
     font-family: var(--font-display);

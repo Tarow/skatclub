@@ -93,28 +93,6 @@
             <p class="muted">{m.st_no_own()}</p>
           {/if}
         </section>
-
-        <section class="panel card favourites">
-          <div class="head">
-            <h2>{m.st_favorites()}</h2>
-            <span>{m.st_share_won()}</span>
-          </div>
-          {#if data.byGame.length}
-            <ul class="bars">
-              {#each data.byGame as g (g.game)}
-                <li>
-                  <span class="name">{gameName(gameOfKey(g.game), settings.deck)}</span>
-                  <span class="track">
-                    <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"></span>
-                  </span>
-                  <span class="num">{pct(g.wins, g.games)}</span>
-                </li>
-              {/each}
-            </ul>
-          {:else}
-            <p class="muted">{m.st_no_decl()}</p>
-          {/if}
-        </section>
       </div>
 
       <div class="wide">
@@ -140,6 +118,28 @@
         {/if}
 
         <div class="pair">
+          <section class="panel card favourites">
+            <div class="head">
+              <h2>{m.st_favorites()}</h2>
+              <span>{m.st_share_won()}</span>
+            </div>
+            {#if data.byGame.length}
+              <ul class="bars">
+                {#each data.byGame as g (g.game)}
+                  <li>
+                    <span class="name">{gameName(gameOfKey(g.game), settings.deck)}</span>
+                    <span class="track">
+                      <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"
+                      ></span>
+                    </span>
+                    <span class="num">{pct(g.wins, g.games)}</span>
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              <p class="muted">{m.st_no_decl()}</p>
+            {/if}
+          </section>
           {#if data.versus.length}
             <section class="panel card versus-card">
               <h2>{m.st_def_won()}</h2>
@@ -154,31 +154,6 @@
               </ul>
             </section>
           {/if}
-          <section class="panel card more">
-            <h2>{m.st_more()}</h2>
-            <dl class="facts">
-              <div>
-                <dt>{m.st_balance()}</dt>
-                <dd>{lossPoints(s.totalDelta)}</dd>
-              </div>
-              <div>
-                <dt>{m.st_def_won()}</dt>
-                <dd>{pct(s.defenderWins, s.defenderGames)}</dd>
-              </div>
-              <div>
-                <dt>{m.st_kontra()}</dt>
-                <dd>{s.kontraGiven}</dd>
-              </div>
-              <div>
-                <dt>{m.st_ramsch()}</dt>
-                <dd>{s.ramschHands} · {s.ramschLosses}</dd>
-              </div>
-              <div>
-                <dt>{m.st_worst()}</dt>
-                <dd>{lossPoints(s.worstHand)}</dd>
-              </div>
-            </dl>
-          </section>
         </div>
       </div>
     </div>
@@ -230,12 +205,16 @@
   h2 {
     font-size: 1rem;
     font-weight: 900;
+    font-stretch: 100%;
   }
   .head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 10px;
+  }
+  .head span {
+    white-space: nowrap;
   }
   .head span,
   .muted {
@@ -248,10 +227,10 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 14px;
   }
-  .kpis div,
-  .facts div {
+  .kpis div {
     display: flex;
     flex-direction: column-reverse;
+    justify-content: flex-end;
     gap: 4px;
   }
   .kpis dd {
@@ -393,28 +372,6 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .facts {
-    display: flex;
-    flex-direction: column;
-  }
-  .facts div {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 0;
-  }
-  .facts div + div {
-    border-top: var(--bw-hair) solid var(--divider);
-  }
-  .facts dt {
-    order: -1;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-  .facts dd {
-    font-size: 0.875rem;
-    font-weight: 800;
-  }
 
   @media (max-width: 1100px) {
     .grid {
@@ -454,11 +411,8 @@
     .versus-card {
       order: 5;
     }
-    .more {
-      order: 6;
-    }
     .kpis dd {
-      font-size: 1.75rem;
+      font-size: 2.125rem;
     }
     .chart {
       gap: 6px;

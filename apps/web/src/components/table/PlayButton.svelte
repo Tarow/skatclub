@@ -36,14 +36,6 @@
   .play {
     display: contents;
   }
-  .play :global(.btn.btn:disabled) {
-    border-style: solid;
-    border-color: var(--btn-off-line);
-    background: var(--btn-off-bg);
-    color: var(--btn-off-text);
-    opacity: var(--btn-off-opacity);
-    cursor: not-allowed;
-  }
   .labels {
     display: grid;
     justify-items: center;

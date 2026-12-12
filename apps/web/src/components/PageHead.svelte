@@ -36,7 +36,7 @@
     display: inline-grid;
     place-items: center;
     height: var(--tap);
-    padding: 0 16px;
+    padding: 0 22px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
     border-radius: calc(22px * var(--radius-scale));

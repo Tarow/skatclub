@@ -157,10 +157,9 @@
     {/if}
   {:else if h.phase === 'skat'}
     {#if m.myTurn}
-      <strong class="title desk">{msg.act_skat_title()}</strong>
       <div class="row narrow">
         <Button size="lg" onclick={() => socket.act({ type: 'playHand' })}>{msg.act_play_hand()}</Button>
-        <Button size="lg" variant="primary" onclick={() => socket.act({ type: 'takeSkat' })}>
+        <Button size="lg" variant="you" onclick={() => socket.act({ type: 'takeSkat' })}>
           {msg.act_take_skat()}
         </Button>
       </div>
@@ -299,9 +298,6 @@
   .row :global(.btn) {
     padding-inline: 8px;
   }
-  .desk {
-    display: none;
-  }
   .jump {
     display: flex;
     gap: 8px;
@@ -322,10 +318,6 @@
     font-size: 1rem;
     font-weight: 800;
     cursor: pointer;
-  }
-  .title {
-    font-size: var(--fs-md);
-    font-weight: 800;
   }
   .link {
     margin-left: auto;
@@ -454,6 +446,12 @@
     .bid-at {
       display: none;
     }
+    .title-row {
+      padding-bottom: 8px;
+    }
+    .title-row .link {
+      margin-left: 0;
+    }
     .panel-body {
       gap: var(--panel-gap, 14px);
     }
@@ -467,16 +465,6 @@
     }
     .play-row {
       display: none;
-    }
-    .title {
-      font-size: 1.375rem;
-      font-weight: 900;
-      font-family: var(--font-display);
-      font-stretch: var(--wdth-title);
-      line-height: 1.15;
-    }
-    .desk {
-      display: block;
     }
     .row.bid > :global(:last-child) {
       height: var(--btn-h-main);

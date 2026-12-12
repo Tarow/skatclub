@@ -175,9 +175,9 @@
     text-decoration: none;
   }
   .pill {
-    padding: 0 22px;
+    padding: 0 16px 0 12px;
     border-radius: calc(22px * var(--radius-scale));
-    font-size: var(--fs-md);
+    font-size: 0.875rem;
   }
   .arrows {
     display: flex;
@@ -305,6 +305,58 @@
     }
     /* the list is already beside the report */
     .back {
+      display: none;
+    }
+    /* one flat card: the game number is an eyebrow beside the arrows, the summary sits under it */
+    .nav {
+      align-items: flex-start;
+      margin-bottom: calc(21px - var(--tap) - 12px);
+    }
+    .nav strong {
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .report :global(.summary-card) {
+      gap: 14px;
+      overflow: visible;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+      background: none;
+    }
+    .report :global(.summary) {
+      padding: 0 calc(var(--tap) * 2 + 6px) 0 0;
+    }
+    .report :global(.summary .measure) {
+      margin-right: calc(var(--tap) * -2 - 6px);
+    }
+    .report :global(.summary .names) {
+      display: none;
+    }
+    .report :global(.lines) {
+      margin: 0;
+      padding: 0;
+      border-top: 0;
+    }
+    .report :global(.lines div) {
+      padding: 8px 0;
+      font-size: 0.875rem;
+    }
+    .report :global(.lines .listed) {
+      padding: 10px 0 0;
+    }
+    .tricks-head {
+      padding: 14px 0 0;
+      border-top: 2px solid var(--line);
+    }
+    .tricks-head h3 {
+      font-size: 1.0625rem;
+    }
+    .tricks-head span {
       display: none;
     }
     .skat {

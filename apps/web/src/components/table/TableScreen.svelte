@@ -18,6 +18,7 @@
   import Disc from '../Disc.svelte';
   import PlayingCard from '../PlayingCard.svelte';
   import ActionPanel from './ActionPanel.svelte';
+  import ArchiveDialog from './ArchiveDialog.svelte';
   import Hand from './Hand.svelte';
   import PlayButton from './PlayButton.svelte';
   import Auswertung from './Auswertung.svelte';
@@ -111,13 +112,18 @@
     return msg.table_game_no({ n: m.gameNo });
   });
   const kontraTone = $derived(m && h?.kontra != null ? m.seatToneOf(h.kontra) : undefined);
+  // before the game is announced the declarer's chip says so, in their yellow
+  const declaringYou = $derived(!!m && !!h && h.declarer === m.you && (h.phase === 'skat' || h.phase === 'declaring'));
   const meLine = $derived.by(() => {
     if (!m || !h || m.you === null) return '';
+    if (declaringYou && !announcing)
+      return h.phase === 'skat' ? msg.table_you_play_bid({ bid: h.bid }) : msg.table_you_play();
     return msg.seat_you();
   });
   let menuOpen = $state(false);
   let rulesOpen = $state(false);
   let leaveOpen = $state(false);
+  let archiveOpen = $state(false);
 
   const settling = $derived(h?.phase === 'done' && !!t?.lastResult);
   // after Nächstes Spiel: announce the new hand and move focus to the table
@@ -189,6 +195,11 @@
             <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
               {msg.wr_rules()}<span aria-hidden="true" class="chev">›</span>
             </button>
+            {#if m.isHost && !m.running}
+              <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (archiveOpen = true)}>
+                {msg.tm_archive()}
+              </button>
+            {/if}
             <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (leaveOpen = true)}>
               {msg.tm_leave()}
             </button>
@@ -202,6 +213,7 @@
       </button>
     </header>
     <TableMenu {m} bind:open={menuOpen} bind:rulesOpen bind:leaveOpen onLastTrick={() => (lastOpen = true)} />
+    <ArchiveDialog bind:open={archiveOpen} />
 
     {#if !h}
       <PreStart {m} oninvite={shareLink} copied={link.copied} />
@@ -216,12 +228,6 @@
           {:else}
             {msg.table_too_few()}
           {/if}
-        </div>
-      {/if}
-
-      {#if h.phase === 'skat' && h.declarer === m.you}
-        <div class="contract you">
-          <strong>{msg.table_you_play()}</strong><span>{msg.table_won_bidding({ bid: h.bid })}</span>
         </div>
       {/if}
 
@@ -245,7 +251,7 @@
             <TableCenter {m} {discard} {announcing} />
           </div>
           {#if m.you !== null}
-            <div class="me-chip">
+            <div class="me-chip" class:you={declaringYou}>
               <Disc name={me.displayName} tone="you" size={34} winner={winnerSeat === m.you} />
               <span>{meLine}</span>
             </div>
@@ -351,11 +357,10 @@
     min-height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr auto auto;
+    grid-template-rows: auto auto 1fr auto auto;
     grid-template-areas:
       'head'
       'banner'
-      'contract'
       'stage'
       'hand'
       'sheet';
@@ -431,33 +436,6 @@
     border-radius: var(--r-tile);
     background: var(--surface);
     color: var(--ink);
-    font-size: var(--fs-sm);
-    font-weight: 700;
-  }
-  .contract {
-    grid-area: contract;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    margin: 6px 16px 0;
-    padding: 8px 8px 8px 16px;
-    border-radius: var(--r-tile);
-    background: var(--surface);
-    color: var(--ink);
-  }
-  .contract strong {
-    font-size: 1rem;
-    font-weight: 800;
-  }
-  .contract.you {
-    padding: 10px 16px;
-    border: var(--bw) solid var(--line);
-    box-shadow: var(--shadow);
-    background: var(--you);
-    color: var(--onAccent);
-  }
-  .contract.you span {
     font-size: var(--fs-sm);
     font-weight: 700;
   }
@@ -574,23 +552,31 @@
   .settling .bar {
     display: none;
   }
-  /* while playing, the cream sheet reaches up behind the hand, as one bottom sheet */
-  .playing .hand-bar {
+  /* the cream sheet reaches up behind the hand, as one bottom sheet */
+  .hand-bar {
     padding-top: 6px;
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     background: var(--paper);
     --card-focus: var(--ink);
   }
-  .playing .sheet {
-    border-radius: 0;
-  }
-  .playing:has(.hand-bar) .sheet {
+  .screen:has(.hand-bar) .sheet {
     padding-top: 4px;
+    border-radius: 0;
   }
   /* phone Ansage: the table steps aside so the whole choice fits above the fold, as in the design */
   /* phone Ansage: the game choice needs the room, so only the seats stay on the felt */
   .announcing .center {
     display: none;
+  }
+  /* the hand stays on the felt above the game choice */
+  @media (max-width: 1023px) {
+    .screen.announcing .hand-bar {
+      background: none;
+      --card-focus: var(--onTable);
+    }
+    .screen.announcing .sheet {
+      border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    }
   }
 
   .last {
@@ -690,7 +676,6 @@
     .banner {
       margin: 0 0 0 28px;
     }
-    .contract,
     .badge {
       display: none;
     }
@@ -766,6 +751,16 @@
       font-weight: 800;
       white-space: nowrap;
     }
+    .me-chip.you {
+      background: var(--you);
+      color: var(--onAccent);
+      font-size: 0.9375rem;
+      font-weight: 900;
+    }
+    .me-chip.you :global(.disc.you) {
+      background: var(--ink);
+      color: var(--you);
+    }
     .side {
       grid-area: side;
       display: flex;
@@ -796,7 +791,7 @@
     .announcing .center {
       display: grid;
     }
-    .side.merge .sheet {
+    .screen .side.merge .sheet {
       margin-top: -12px;
       padding-top: 12px;
       padding-bottom: 18px;
@@ -823,7 +818,7 @@
       gap: 6px;
     }
     .sheet,
-    .playing .sheet {
+    .screen:has(.hand-bar) .sheet {
       padding: 20px;
       border: var(--bw) solid var(--line);
       box-shadow: var(--shadow);
@@ -854,8 +849,7 @@
     .mini {
       display: block;
     }
-    .hand-bar,
-    .playing .hand-bar {
+    .hand-bar {
       display: flex;
       align-items: flex-start;
       gap: 24px;

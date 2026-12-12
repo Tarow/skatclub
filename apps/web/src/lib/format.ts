@@ -14,6 +14,11 @@ export const dateFmt = (opts?: Intl.DateTimeFormatOptions) =>
 export const numFmt = (opts?: Intl.NumberFormatOptions) => cached('num', opts, (t) => new Intl.NumberFormat(t, opts));
 export const relTime = () => cached('rel', undefined, (t) => new Intl.RelativeTimeFormat(t, { numeric: 'auto' }));
 export const collator = () => cached('coll', undefined, (t) => new Intl.Collator(t));
+const stripDot = (s: string) => s.replace(/\.$/, '');
+/** "Do" / "Thu" */
+export const weekday = (t: number) => stripDot(dateFmt({ weekday: 'short' }).format(t));
+/** "Do 3. Dezember" / "Thu 3 December" */
+export const longDate = (t: number) => `${weekday(t)} ${dateFmt({ day: 'numeric', month: 'long' }).format(t)}`;
 /** "Anna und Heinz" / "Anna and Heinz" */
 export const listNames = (names: string[]) =>
   cached('list', undefined, (t) => new Intl.ListFormat(t, { type: 'conjunction' })).format(names);

@@ -113,22 +113,23 @@
     box-shadow: var(--shadow);
     border-radius: 50%;
     background: var(--surface);
-    font-size: 1.375rem;
+    padding-bottom: 3px;
+    font-size: 1.25rem;
     font-weight: 900;
+    line-height: 1;
     text-decoration: none;
   }
   .nav strong {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--fs-lg);
-    font-weight: 900;
-    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 700;
   }
   .nav span {
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--muted);
+    font-size: 1.0625rem;
+    font-weight: 900;
+    font-family: var(--font-display);
   }
   .liste-head {
     display: none;

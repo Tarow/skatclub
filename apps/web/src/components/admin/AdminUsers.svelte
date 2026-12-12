@@ -172,8 +172,8 @@
     <p class="banner"><span aria-hidden="true"></span>{m.adm_registration_closed()}</p>
   {/if}
   <p class="counts">
-    <span class="chip">{m.adm_accounts_n({ n: users.length })}</span>
-    <span class="chip">{m.adm_admins({ n: admins })}</span>
+    <strong>{m.adm_accounts_n({ n: users.length })}</strong>
+    <span>{m.adm_admins({ n: admins })}</span>
   </p>
 
   <div class="split">
@@ -191,8 +191,18 @@
           <span class="who">
             <Disc name={u.displayName} tone={userTone(me.id, u.id)} size={38} />
             <span>
-              <strong>{u.id === me.id ? m.name_you({ name: u.displayName }) : u.displayName}</strong>
-              <small>@{u.username} · {ago(u.lastLoginAt)}</small>
+              <strong>
+                {u.id === me.id ? m.name_you({ name: u.displayName }) : u.displayName}
+                {#if u.isAdmin}<span class="chip ink phone">Admin</span>{/if}
+              </strong>
+              <small>
+                @{u.username}<span class="last">{` · ${ago(u.lastLoginAt)}`}</span>
+                <span class="phone">
+                  {#each ways(u) as w (w.label)}
+                    · {#if w.oidc}<span class="key"><KeyIcon size={14} />{w.label}</span>{:else}{w.label}{/if}
+                  {/each}
+                </span>
+              </small>
             </span>
           </span>
           <span class="role">
@@ -214,9 +224,16 @@
 
     {#if selected}
       <section class="panel detail" aria-label={m.adm_account_label({ name: selected.displayName })}>
-        <button type="button" class="back" onclick={() => (selectedId = null)}>{m.adm_back()}</button>
+        <div class="dtop">
+          <button type="button" class="back" onclick={() => (selectedId = null)}>{m.adm_back()}</button>
+          <span class="top-save">
+            <Button variant="primary" size="sm" disabled={!dirty || saving || !editName.trim()} onclick={save}>
+              {m.admin_save_changes()}
+            </Button>
+          </span>
+        </div>
         <div class="dhead">
-          <Disc name={selected.displayName} tone={userTone(me.id, selected.id)} size={64} />
+          <Disc name={selected.displayName} tone={userTone(me.id, selected.id)} size={52} />
           <div>
             <strong>{selected.displayName}</strong>
             <small>
@@ -228,14 +245,16 @@
             </small>
           </div>
         </div>
-        <label class="field">
-          <span class="field-label">{m.field_display_name()}</span>
-          <input bind:value={editName} maxlength="20" required />
-        </label>
-        <label class="field">
-          <span class="field-label">{m.field_email()}</span>
-          <input type="email" bind:value={editEmail} maxlength="254" required />
-        </label>
+        <div class="pair">
+          <label class="field">
+            <span class="field-label">{m.field_display_name()}</span>
+            <input bind:value={editName} maxlength="20" required />
+          </label>
+          <label class="field">
+            <span class="field-label">{m.field_email()}</span>
+            <input type="email" bind:value={editEmail} maxlength="254" required />
+          </label>
+        </div>
         <div class="field">
           <span class="field-label">{m.adm_role()}</span>
           {#if roleLocked}
@@ -285,13 +304,16 @@
           </div>
         </div>
         <div class="spacer"></div>
-        <hr />
-        {#if selected.id !== me.id && !selected.isEnvAdmin}
-          <button type="button" class="danger outline" onclick={() => (deleteOpen = true)}>{m.adm_delete()}</button>
-        {/if}
-        <Button variant="primary" block disabled={!dirty || saving || !editName.trim()} onclick={save}>
-          {m.admin_save_changes()}
-        </Button>
+        <div class="actions">
+          {#if selected.id !== me.id && !selected.isEnvAdmin}
+            <button type="button" class="danger outline" onclick={() => (deleteOpen = true)}>{m.adm_delete()}</button>
+          {/if}
+          <span class="bottom-save">
+            <Button variant="primary" block disabled={!dirty || saving || !editName.trim()} onclick={save}>
+              {m.admin_save_changes()}
+            </Button>
+          </span>
+        </div>
       </section>
     {/if}
   </div>
@@ -332,8 +354,9 @@
           { value: 'admin', label: 'Admin' },
         ]} />
     </div>
-    <p class="note">
-      {newName.trim() ? m.adm_new_otp({ name: newName.trim() }) : m.adm_new_otp_anon()}
+    <p class="note otp-note">
+      <KeyIcon size={18} />
+      <span>{newName.trim() ? m.adm_new_otp({ name: newName.trim() }) : m.adm_new_otp_anon()}</span>
     </p>
     {#if createError}<p class="field-error" role="alert">{describeError(createError)}</p>{/if}
   </form>
@@ -362,6 +385,9 @@
 </Dialog>
 
 <Dialog bind:open={deleteOpen} title={m.adm_delete_title({ name: genitive(selected?.displayName ?? '') })}>
+  {#snippet lead()}
+    {#if selected}<Disc name={selected.displayName} tone={userTone(me.id, selected.id)} size={56} />{/if}
+  {/snippet}
   {#if selected}
     <form id="delete-user" class="form" onsubmit={(e) => (e.preventDefault(), remove())}>
       <p class="note">
@@ -432,7 +458,23 @@
   }
   .counts {
     display: none;
-    gap: 8px;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 4px;
+  }
+  .counts strong {
+    font-size: var(--fs-lg);
+    font-weight: 900;
+    font-family: var(--font-display);
+  }
+  .counts span {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .phone,
+  .dtop {
+    display: none;
   }
   .chip.ink {
     background: var(--fill);
@@ -447,9 +489,26 @@
   }
   .split {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 1fr) 420px;
     gap: 20px;
     align-items: start;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .pair .field {
+    min-width: 0;
+  }
+  .actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 10px;
+  }
+  .actions > * {
+    height: var(--btn-h);
   }
   .list {
     display: flex;
@@ -508,6 +567,9 @@
     font-weight: 800;
   }
   small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--muted);
@@ -551,7 +613,7 @@
     gap: 14px;
   }
   .dhead strong {
-    font-size: var(--fs-2xl);
+    font-size: 1.5rem;
     font-weight: 900;
     font-family: var(--font-display);
     font-stretch: 110%;
@@ -582,6 +644,9 @@
     gap: 10px;
     padding: 10px 0;
   }
+  .way :global(.btn) {
+    font-size: var(--fs-sm);
+  }
   .way + .way {
     border-top: var(--bw-hair) solid var(--divider);
   }
@@ -597,18 +662,12 @@
   .spacer {
     flex: 1;
   }
-  hr {
-    width: 100%;
-    margin: 0;
-    border: 0;
-    border-top: var(--bw-hair) solid var(--divider);
-  }
   .danger {
-    height: 50px;
+    height: var(--btn-h);
     padding: 0 18px;
     border: var(--bw) solid var(--alert);
     box-shadow: var(--shadow);
-    border-radius: calc(25px * var(--radius-scale));
+    border-radius: var(--r-pill);
     background: var(--alert);
     /* white on the light themes, the dark surface on the dark themes whose alert is light */
     color: var(--surface);
@@ -619,16 +678,19 @@
     cursor: pointer;
   }
   /* the first step only opens the confirmation, so it stays an outline */
+  .actions .danger {
+    height: var(--btn-h);
+  }
   .danger.outline {
     background: var(--surface);
     color: var(--alert);
   }
   .danger:disabled {
-    background: transparent;
-    border-style: dashed;
-    border-color: var(--disabled);
-    color: var(--muted);
-    cursor: default;
+    border-color: var(--btn-off-line);
+    background: var(--btn-off-bg);
+    color: var(--btn-off-text);
+    opacity: var(--btn-off-opacity);
+    cursor: not-allowed;
   }
   .form {
     display: flex;
@@ -636,9 +698,19 @@
     gap: var(--sp-4);
   }
   .note {
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--muted2);
+  }
+  .otp-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: calc(16px * var(--radius-scale));
+    background: var(--selected);
     font-size: var(--fs-sm);
-    line-height: 1.45;
-    color: var(--muted);
+    color: var(--ink);
   }
   .otp {
     display: grid;
@@ -695,7 +767,43 @@
     .counts {
       display: flex;
     }
+    .list {
+      gap: 8px;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .row,
+    .row.sel {
+      min-height: 64px;
+      padding: 8px 14px;
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(18px * var(--radius-scale));
+      background: var(--surface);
+    }
+    .who strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-lg);
+    }
+    .phone {
+      display: inline;
+    }
+    .chip.phone {
+      display: inline-block;
+    }
+    .last {
+      display: none;
+    }
     .split {
+      grid-template-columns: 1fr;
+    }
+    .pair,
+    .actions {
+      grid-auto-flow: row;
       grid-template-columns: 1fr;
     }
     .headrow {
@@ -729,16 +837,44 @@
     .detail-open .list {
       display: none;
     }
-    .back {
-      display: block;
-      align-self: flex-start;
-      border: 0;
-      background: none;
+    /* phone: the open account is its own screen, saving sits at the top as in the design */
+    :global(.admin:has(.detail-open) .phone-head),
+    :global(.admin:has(.detail-open) .side) {
+      display: none;
+    }
+    .detail {
+      min-height: calc(100dvh - 2 * var(--sp-4) - env(safe-area-inset-top));
       padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .dtop {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .back {
+      display: grid;
+      place-items: center;
+      height: var(--tap);
+      padding: 0 22px;
+      border: var(--bw) solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: calc(22px * var(--radius-scale));
+      background: var(--surface);
+      color: var(--ink);
       font: inherit;
-      font-weight: 700;
-      color: var(--muted);
+      font-size: var(--fs-md);
+      font-weight: 800;
       cursor: pointer;
+    }
+    .top-save {
+      display: block;
+    }
+    .bottom-save {
+      display: none;
     }
   }
 </style>

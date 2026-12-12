@@ -167,6 +167,7 @@ export function tableModel(t: TableView, me: Me) {
   let contractLine: string | null = null;
   // the phone's game badge: "Heinz · Pik Hand · Bock"
   let badge: string | null = null;
+  if (h?.phase === 'skat' && h.declarer !== null && h.declarer === you) badge = msg.table_you_play_bid({ bid: h.bid });
   if (h?.game && h.declarer !== null) {
     const contract = contractName(h.game, h.announcements);
     badge = [

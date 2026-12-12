@@ -128,6 +128,7 @@
     justify-content: space-between;
     gap: 22px;
     height: 72px;
+    margin-bottom: -12px;
   }
   .lead {
     display: flex;
@@ -319,6 +320,7 @@
     }
     header {
       height: auto;
+      margin-bottom: 0;
     }
     .menu,
     .desk-only {
@@ -386,6 +388,22 @@
     .card {
       padding: 14px 14px 6px;
       gap: 8px;
+    }
+    .table {
+      gap: 8px;
+    }
+    .bars {
+      grid-template-columns: 72px 1fr 24px;
+      gap: 8px 10px;
+    }
+    .bars dt,
+    .bars dd {
+      font-size: var(--fs-sm);
+    }
+    .track,
+    .track span {
+      height: 12px;
+      border-radius: calc(6px * var(--radius-scale));
     }
     .tr {
       grid-template-columns: minmax(0, 1fr) 64px 92px;

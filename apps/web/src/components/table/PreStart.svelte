@@ -4,7 +4,6 @@
   import Button from '../Button.svelte';
   import Dialog from '../Dialog.svelte';
   import Disc from '../Disc.svelte';
-  import ArchiveDialog from './ArchiveDialog.svelte';
   import type { TableModel } from './model';
   import RulesList from './RulesList.svelte';
 
@@ -22,7 +21,6 @@
   const row = $derived([slots[0], ...slots.slice(2), slots[1]].filter((x) => x !== undefined));
   const canStart = $derived(t.members.filter((x) => x.active && x.online).length >= 3);
 
-  let archiveOpen = $state(false);
   let rulesOpen = $state(false);
 </script>
 
@@ -75,13 +73,6 @@
 
 <aside class="side">
   <RulesList settings={t.settings} />
-  <!-- the phone reaches these through the table menu -->
-  {#if m.myMember}
-    <div class="links">
-      <button onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</button>
-      {#if m.isHost}<button onclick={() => (archiveOpen = true)}>{msg.tm_archive()}</button>{/if}
-    </div>
-  {/if}
 </aside>
 
 <div class="start">
@@ -94,7 +85,6 @@
   {/if}
 </div>
 
-<ArchiveDialog bind:open={archiveOpen} />
 <Dialog bind:open={rulesOpen} title={msg.wr_rules()} sheet>
   <RulesList settings={t.settings} variant="sheet" />
 </Dialog>
@@ -340,22 +330,6 @@
       flex-direction: column;
       gap: 14px;
       padding: 10px 28px 16px 0;
-    }
-    .links {
-      display: flex;
-      gap: 18px;
-      padding: 0 4px;
-    }
-    .links button {
-      border: 0;
-      padding: 0;
-      background: none;
-      color: var(--muted);
-      font: inherit;
-      font-size: var(--fs-sm);
-      font-weight: 700;
-      text-decoration: underline;
-      cursor: pointer;
     }
     .start {
       grid-area: hand;

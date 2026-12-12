@@ -313,6 +313,9 @@
     .me {
       display: block;
     }
+    h1 {
+      font-size: 2.375rem;
+    }
     .grid {
       grid-template-columns: 1fr;
       gap: var(--sp-2);
@@ -327,7 +330,8 @@
       grid-auto-columns: 1fr;
       gap: 10px;
       margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
-      padding: var(--sp-2) var(--sp-4) var(--sp-2);
+      padding: 10px var(--sp-4) 12px;
+      border-top: var(--bw-hair) solid var(--divider);
       background: var(--paper);
     }
     /* cards scrolling under the bar fade out, as in the design */

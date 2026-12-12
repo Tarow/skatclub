@@ -84,7 +84,7 @@
       <h2 id="acc-profile">{m.acc_profile()}</h2>
       <div class="panel profile">
         <div class="who">
-          <Disc name={me.displayName} tone="you" size={64} />
+          <Disc name={me.displayName} tone="you" size={56} />
           <div>
             <strong>{me.displayName}</strong>
             <span>
@@ -107,7 +107,7 @@
           <Button
             type="submit"
             variant="primary"
-            block
+            size="sm"
             disabled={!profileDirty || savingName || !name.trim() || !email.trim()}>
             {m.acc_save()}
           </Button>
@@ -121,9 +121,25 @@
         <div class="panel ways">
           {#if cfg.passwordLoginEnabled}
             <div class="way">
-              <div>
-                <strong>{m.field_password()}</strong>
-                <span>{passwordText()}</span>
+              <div class="with-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect
+                    x="3"
+                    y="7"
+                    width="18"
+                    height="10"
+                    rx="5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5" />
+                  <circle cx="8" cy="12" r="1.6" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+                  <circle cx="16" cy="12" r="1.6" fill="currentColor" />
+                </svg>
+                <div>
+                  <strong>{m.field_password()}</strong>
+                  <span>{passwordText()}</span>
+                </div>
               </div>
               <Button size="sm" onclick={() => (pwOpen = true)}>{me.hasPassword ? m.acc_change() : m.acc_set()}</Button>
             </div>
@@ -157,6 +173,7 @@
           {/if}
         </div>
       {/if}
+      <span class="spacer"></span>
       <button type="button" class="sign-out" onclick={onLogout}>{m.sign_out()}</button>
     </section>
   </div>
@@ -182,9 +199,9 @@
 
 <style>
   .sign-out {
-    align-self: center;
+    align-self: flex-start;
     min-height: var(--tap);
-    padding: 0 12px;
+    padding: 0 4px;
     border: 0;
     background: none;
     color: var(--ink);
@@ -198,27 +215,38 @@
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
+    min-height: calc(100dvh - 72px - var(--sp-1) - var(--sp-10));
   }
   .cols {
+    flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     gap: var(--sp-10);
-    align-items: start;
   }
   .group {
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
+  .group:first-child {
+    align-self: start;
+  }
+  .spacer {
+    flex: 1;
+  }
   h2 {
-    font-size: var(--fs-xl);
+    padding: 0 4px;
+    font-size: var(--fs-lg);
     font-weight: 900;
   }
   .profile {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
-    padding: 20px;
+    gap: 14px;
+    padding: 16px;
+  }
+  .profile :global(.btn) {
+    align-self: flex-start;
   }
   .who {
     display: flex;
@@ -234,7 +262,8 @@
     min-width: 0;
   }
   .who strong {
-    font-size: var(--fs-2xl);
+    font-size: 1.375rem;
+    line-height: 1.1;
     font-weight: 900;
     font-family: var(--font-display);
     font-stretch: 110%;
@@ -250,26 +279,34 @@
     gap: var(--sp-3);
   }
   .ways {
-    padding: 2px 20px;
+    padding: 2px 16px;
   }
   .way {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 0;
+    padding: 12px 0;
+  }
+  .way :global(.btn) {
+    flex: none;
+    font-size: var(--fs-sm);
   }
   .way + .way {
     border-top: var(--bw-hair) solid var(--divider);
   }
   .way strong {
-    font-size: var(--fs-lg);
+    font-size: 1rem;
     font-weight: 800;
   }
   .way > .with-icon {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
+  }
+  .with-icon > :global(svg) {
+    flex: none;
+    margin-top: 1px;
   }
   .way .why {
     color: var(--muted2);
@@ -291,13 +328,25 @@
     }
     .cols {
       grid-template-columns: 1fr;
-      gap: 12px;
+      grid-template-rows: auto 1fr;
+      gap: 20px;
     }
-    h2 {
+    #acc-profile {
       display: none;
     }
-    .group > :global(.btn:last-child) {
+    .profile :global(.btn) {
       align-self: stretch;
+      height: var(--btn-h);
+      border-radius: calc(var(--btn-h) / 2 * var(--radius-scale));
+      font-size: 1rem;
+    }
+    .sign-out {
+      align-self: center;
+    }
+  }
+  @media (max-width: 760px) {
+    .account {
+      min-height: calc(100dvh - 2 * var(--sp-4) - env(safe-area-inset-top));
     }
   }
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { links, go } from '../../lib/routes';
   import type { ScoreRow } from '@skat/api';
-  import { dateFmt } from '../../lib/format';
+  import { dateFmt, longDate } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
   import { lossEntry, lossPoints } from '../../lib/scoring';
   import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
@@ -133,7 +133,7 @@
   <!-- desktop: one header line across both columns; the phone keeps the big title in the list column -->
   <header class="bar">
     {#if t.archived}
-      <a class="pill" href={links.lobby}>{msg.nav_back_tables()}</a>
+      <a class="pill" href={links.archive}>{msg.li_back_archive()}</a>
     {:else}
       <a class="pill" href={links.table(t.id)}>{msg.li_back_table()}</a>
     {/if}
@@ -143,15 +143,21 @@
   <section class="main">
     <div class="nav">
       {#if t.archived}
-        <a class="pill" href={links.lobby}>{msg.nav_back_tables()}</a>
+        <a class="pill" href={links.archive}>{msg.li_back_archive()}</a>
       {:else}
         <a class="pill" href={links.table(t.id)}>{msg.li_back_table()}</a>
       {/if}
     </div>
     <div class="title">
-      <h1 class="display">{msg.table_liste()}</h1>
-      <p>{t.name}</p>
-      {#if archivedNote}<p class="archived" role="status">{archivedNote}</p>{/if}
+      <div class="h1row">
+        <h1 class="display">{msg.table_liste()}</h1>
+        {#if archivedNote}<span class="archived" title={archivedNote}>
+            {msg.ar_closed()}<span class="sr-only"> · {archivedNote}</span>
+          </span>{/if}
+      </div>
+      <p>
+        {t.name}{#if t.archived}{' · ' + longDate(t.archived.at)}{/if}
+      </p>
     </div>
 
     <ul class="totals on-table" aria-label={msg.li_standings()}>
@@ -224,7 +230,7 @@
                   <strong>{d.title}</strong>
                 </a>
               </td>
-              <td class="ann">{[row.bock && 'Bock', d.ann !== '–' && d.ann].filter(Boolean).join(' · ') || '–'}</td>
+              <td class="ann">{[row.bock && 'Bock', d.ann !== '–' && d.ann].filter(Boolean).join(' · ')}</td>
               <td class="r v">{d.value}</td>
               <td class="res" class:lost={d.lost}>{d.res}</td>
               {#each columns as id (id)}
@@ -293,12 +299,12 @@
     display: grid;
     place-items: center;
     height: var(--tap);
-    padding: 0 22px;
+    padding: 0 16px 0 12px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
     border-radius: calc(22px * var(--radius-scale));
     background: var(--surface);
-    font-size: var(--fs-md);
+    font-size: 0.875rem;
     font-weight: 800;
     text-decoration: none;
   }
@@ -311,8 +317,20 @@
     font-size: 0.875rem;
     color: var(--muted);
   }
+  .h1row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
   .title .archived {
-    font-weight: 700;
+    flex: none;
+    padding: 2px 10px 3px;
+    border: 2px solid var(--line);
+    border-radius: calc(12px * var(--radius-scale));
+    background: var(--surface);
+    font-size: var(--fs-sm);
+    font-weight: 800;
     color: var(--ink);
   }
   .totals {
@@ -392,15 +410,16 @@
   }
   .filters button {
     height: var(--tap);
-    padding: 0 16px;
+    padding: 0 14px;
     border: var(--bw-thin) solid var(--line);
     border-radius: calc(22px * var(--radius-scale));
     background: transparent;
-    font-size: var(--fs-sm);
+    font-size: 0.8125rem;
     font-weight: 800;
     cursor: pointer;
   }
   .filters button.on {
+    border-color: var(--fill);
     background: var(--fill);
     color: var(--onFill);
   }
@@ -596,6 +615,10 @@
 
   /* desktop: the standings band runs disc, number and name side by side */
   @media (min-width: 1024px) {
+    .liste {
+      row-gap: 18px;
+      padding-top: 14px;
+    }
     .bar {
       grid-column: 1 / -1;
       display: flex;
@@ -609,11 +632,22 @@
     .bar .menu {
       margin-left: auto;
     }
+    .main {
+      gap: 14px;
+    }
     .nav,
     .title:not(:has(.archived)),
     h1,
     .title p:not(.archived) {
       display: none;
+    }
+    .filters button {
+      padding: 0 16px;
+      background: var(--surface);
+      font-size: 0.875rem;
+    }
+    .filters button.on {
+      background: var(--fill);
     }
     .aw {
       height: 52px;
@@ -629,7 +663,8 @@
       background: var(--selected);
     }
     .totals {
-      padding: 14px 20px;
+      gap: 10px;
+      padding: 12px 14px;
       text-align: left;
     }
     .totals li {
@@ -644,7 +679,7 @@
     /* Disc sets its size inline, so the larger band disc needs !important */
     .totals li > :global(.disc) {
       grid-area: disc;
-      --size: 44px !important;
+      --size: 40px !important;
     }
     .totals strong {
       grid-area: num;

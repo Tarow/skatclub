@@ -101,4 +101,20 @@
     border: var(--bw-thin) dashed var(--disabled);
     border-radius: 50%;
   }
+  /* phone: the compact card of the design */
+  @media (max-width: 760px) {
+    .card {
+      padding: 12px 14px;
+    }
+    h3 {
+      font-size: 1.125rem;
+    }
+    .seats :global(.disc) {
+      --size: 28px !important;
+    }
+    .free {
+      width: 28px;
+      height: 28px;
+    }
+  }
 </style>

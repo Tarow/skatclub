@@ -81,7 +81,7 @@
     font-weight: 700;
   }
   .sheet li {
-    min-height: 48px;
+    min-height: 44px;
     padding: 4px 0;
     font-size: 0.9375rem;
   }
@@ -102,10 +102,5 @@
   }
   strong.off {
     color: var(--muted);
-  }
-  @media (max-width: 760px) {
-    li {
-      min-height: 48px;
-    }
   }
 </style>

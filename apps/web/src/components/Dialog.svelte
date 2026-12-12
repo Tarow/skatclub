@@ -7,12 +7,15 @@
     title,
     children,
     footer,
+    lead,
     sheet = false,
   }: {
     open?: boolean;
     title: string;
     children: Snippet;
     footer?: Snippet;
+    /** shown before the title, e.g. the disc of the account the dialog is about */
+    lead?: Snippet;
     /** read-only content: focus lands on the title, and on phones a grabber drags the sheet down to close */
     sheet?: boolean;
   } = $props();
@@ -62,6 +65,7 @@
       onpointerup={dragEnd}
       onpointercancel={dragEnd}>
       {#if sheet}<span class="grabber" aria-hidden="true"></span>{/if}
+      {#if lead}<span class="lead">{@render lead()}</span>{/if}
       <h2 id="{uid}-title" bind:this={titleEl} tabindex="-1">{title}</h2>
       <button class="x" aria-label={m.close()} onclick={() => (open = false)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -76,14 +80,14 @@
 
 <style>
   dialog {
-    width: min(28rem, calc(100vw - 2rem));
+    width: min(36rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     padding: 0;
     border: var(--bw) solid var(--line);
     border-radius: var(--r-sheet);
     background: var(--paper);
     color: var(--ink);
-    box-shadow: var(--sh-pop);
+    box-shadow: 0 30px 60px rgb(0 0 0 / 0.3);
   }
   dialog::backdrop {
     background: var(--scrim);
@@ -107,10 +111,15 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-3);
-    padding: var(--sp-5) var(--sp-5) var(--sp-2);
+    padding: 28px 28px var(--sp-2);
+  }
+  .lead {
+    flex: none;
+    display: flex;
   }
   h2 {
-    font-size: var(--fs-2xl);
+    flex: 1;
+    font-size: 1.75rem;
     font-stretch: var(--wdth-title);
   }
   h2:focus {
@@ -131,16 +140,20 @@
     cursor: pointer;
   }
   .body {
-    padding: var(--sp-2) var(--sp-5) var(--sp-5);
+    padding: var(--sp-2) 28px 20px;
     overflow: auto;
   }
   footer {
     display: flex;
-    gap: var(--sp-3);
-    padding: 0 var(--sp-5) var(--sp-5);
+    gap: 10px;
+    padding: 0 28px 28px;
   }
   footer > :global(*) {
     flex: 1;
+  }
+  /* cancel and confirm: the confirming action is the wider one */
+  footer > :global(:last-child:nth-child(2)) {
+    flex: 1.6;
   }
   @media (max-width: 600px) {
     dialog {
@@ -150,6 +163,18 @@
       border-width: var(--bw) 0 0;
       border-radius: var(--r-sheet) var(--r-sheet) 0 0;
       box-shadow: none;
+    }
+    header {
+      padding: 20px 18px var(--sp-2);
+    }
+    h2 {
+      font-size: 1.625rem;
+    }
+    .body {
+      padding: var(--sp-2) 18px 16px;
+    }
+    footer {
+      padding: 0 18px calc(env(safe-area-inset-bottom) + 18px);
     }
     header.grab {
       position: relative;

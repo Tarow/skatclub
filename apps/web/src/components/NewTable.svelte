@@ -116,7 +116,6 @@
       <Segmented
         bind:value={settings.scoringMode}
         label={m.new_scoring()}
-        height={52}
         options={SCORING_MODE_IDS.map((id) => ({ value: id, label: scoringName(id) }))} />
     </div>
   </div>
@@ -176,14 +175,14 @@
     min-width: 0;
   }
   .rules {
-    padding: 4px 16px;
+    padding: 4px 18px;
   }
   .opt {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 0;
+    padding: 14px 0;
     cursor: pointer;
   }
   .opt + .opt,
@@ -196,13 +195,13 @@
   }
   /* the Ramsch options hang off the Ramsch switch */
   .sub {
-    margin: -2px 0 10px 6px;
+    margin: 0 0 10px 6px;
     padding: 0 0 0 16px;
     border: 0;
     border-left: var(--bw) solid var(--line);
   }
   .sub .opt {
-    padding: 8px 0;
+    padding: 10px 0;
   }
   .sub .opt strong {
     font-size: 0.9375rem;
@@ -222,7 +221,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: 14px;
   }
   .chips {
     display: flex;
@@ -233,7 +232,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 40px;
-    padding: 0 16px;
+    padding: 0 14px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
     border-radius: calc(20px * var(--radius-scale));
@@ -310,6 +309,9 @@
   @media (max-width: 760px) {
     .new {
       flex: 1;
+    }
+    .back {
+      padding: 0 16px;
     }
     .pick {
       min-height: 44px;

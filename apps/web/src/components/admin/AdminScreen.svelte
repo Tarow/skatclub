@@ -109,5 +109,8 @@
       justify-content: center;
       gap: 6px;
     }
+    .side a span {
+      display: none;
+    }
   }
 </style>

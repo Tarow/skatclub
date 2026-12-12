@@ -233,6 +233,18 @@
     color: var(--muted);
   }
 
+  /* desktop: a popover over the list under the standings, the page stays undimmed */
+  @media (min-width: 761px) {
+    .scrim {
+      background: transparent;
+    }
+    .card {
+      left: max(28px, calc((100vw - 90rem) / 2 + 28px));
+      top: 168px;
+      max-height: calc(100dvh - 184px);
+      transform: none;
+    }
+  }
   @media (max-width: 760px) {
     .card {
       left: 0;

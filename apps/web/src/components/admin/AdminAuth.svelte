@@ -191,8 +191,8 @@
 
           <div class="grid">
             {@render field('oidcProviderName', m.aa_provider(), false)}
-            {@render field('oidcClientId', m.aa_client_id(), true)}
             {@render field('oidcIssuerUrl', m.aa_issuer(), true)}
+            {@render field('oidcClientId', m.aa_client_id(), true)}
             {@render field('oidcClientSecret', m.aa_secret(), true, 'password')}
             <div class="field small wide">
               <span class="field-label" id="redir">{m.aa_redirect()}</span>
@@ -204,7 +204,7 @@
               </span>
             </div>
           </div>
-          {@render sw('oidcAutoCreate', m.aa_autocreate())}
+          <div class="auto">{@render sw('oidcAutoCreate', m.aa_autocreate())}</div>
           {#if a.oidcAdminClaim}
             <p class="claim">
               <LockIcon /><span>
@@ -215,11 +215,11 @@
             </p>
           {/if}
           <div class="actions">
-            <Button onclick={runTest} disabled={testing || !draft.oidcIssuerUrl || !draft.oidcClientId}>
+            <Button size="sm" onclick={runTest} disabled={testing || !draft.oidcIssuerUrl || !draft.oidcClientId}>
               {testing ? m.aa_testing() : m.aa_test()}
             </Button>
             {#if dirtyKeys.length}
-              <Button type="submit" variant="primary" disabled={saving}>{m.admin_save_changes()}</Button>
+              <Button size="sm" type="submit" variant="primary" disabled={saving}>{m.admin_save_changes()}</Button>
             {/if}
           </div>
         </form>
@@ -408,10 +408,18 @@
   .claim code {
     font-size: var(--fs-xs);
   }
+  .auto {
+    border-top: var(--bw-hair) solid var(--divider);
+  }
+  .oidc .auto .opt {
+    padding-top: 12px;
+  }
   .actions {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 10px;
-    flex-wrap: wrap;
+    margin-top: 10px;
   }
   @media (max-width: 1000px) {
     h1 {

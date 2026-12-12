@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import type { ArchivedTable } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
-  import { dateFmt } from '../lib/format';
+  import { dateFmt, longDate, weekday } from '../lib/format';
   import { lossPoints, placeIn } from '../lib/scoring';
   import { seatTone } from '../lib/seats';
   import { m } from '../paraglide/messages.js';
@@ -44,10 +44,8 @@
   }
 
   const strip = (s: string) => s.replace(/\.$/, '');
-  const weekday = (t: number) => strip(dateFmt({ weekday: 'short' }).format(t));
   const day = (t: number) => dateFmt({ day: 'numeric' }).format(t).replace(/\.$/, '');
   const shortDate = (t: number) => `${weekday(t)} ${strip(dateFmt({ day: 'numeric', month: 'short' }).format(t))}`;
-  const longDate = (t: number) => `${weekday(t)} ${dateFmt({ day: 'numeric', month: 'long' }).format(t)}`;
   const monthOf = (t: number) => dateFmt({ month: 'long', year: 'numeric' }).format(t);
 
   // newest first, one heading per month; the heading carries the year, so a new year is always visible
@@ -204,13 +202,13 @@
     display: inline-grid;
     place-items: center;
     height: var(--tap);
-    padding: 0 20px;
+    padding: 0 16px 0 12px;
     border: var(--bw) solid var(--line);
     box-shadow: var(--shadow);
     border-radius: calc(22px * var(--radius-scale));
     background: var(--surface);
     color: var(--ink);
-    font-size: var(--fs-sm);
+    font-size: 0.875rem;
     font-weight: 800;
     text-decoration: none;
   }
@@ -279,7 +277,7 @@
     padding: 0;
     list-style: none;
   }
-  li + li {
+  ul li + li {
     border-top: var(--bw-hair) solid var(--divider);
   }
   .row {
@@ -403,16 +401,17 @@
   ol {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    margin: 12px 0 0;
+    gap: 6px;
+    margin: 6px 0 0;
     padding: 0;
     list-style: none;
   }
   ol li {
     display: grid;
-    grid-template-columns: 24px auto minmax(0, 1fr) auto;
-    gap: 12px;
+    grid-template-columns: 22px 34px minmax(0, 1fr) auto;
+    gap: 10px;
     align-items: center;
+    min-height: 44px;
   }
   .pl {
     font-size: var(--fs-sm);
@@ -448,6 +447,7 @@
     }
     .back {
       justify-self: start;
+      padding: 0 20px;
     }
     .count {
       grid-row: 1;
@@ -490,7 +490,7 @@
       flex-direction: column;
       gap: 8px;
     }
-    li + li {
+    ul li + li {
       border-top: 0;
     }
     .phone-row {

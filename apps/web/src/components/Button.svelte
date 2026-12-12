@@ -48,12 +48,20 @@
       background var(--dur-lift);
   }
   .btn.btn:disabled {
-    background: transparent;
-    color: var(--muted);
+    border-color: var(--btn-off-line);
+    background: var(--btn-off-bg);
+    color: var(--btn-off-text);
+    opacity: var(--btn-off-opacity);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  /* blocked rather than just inactive, e.g. unlinking the only sign-in */
+  .btn.dashed:disabled {
     border-style: dashed;
     border-color: var(--disabled);
-    box-shadow: none;
-    cursor: default;
+    background: transparent;
+    color: var(--muted);
+    opacity: 1;
   }
   .block {
     width: 100%;

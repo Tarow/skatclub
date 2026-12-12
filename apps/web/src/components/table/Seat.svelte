@@ -65,16 +65,16 @@
     min-width: 0;
   }
   .seat :global(.disc) {
-    width: var(--seat-disc, 60px);
-    height: var(--seat-disc, 60px);
-    font-size: calc(var(--seat-disc, 60px) * 0.43);
+    width: var(--seat-disc, 48px);
+    height: var(--seat-disc, 48px);
+    font-size: calc(var(--seat-disc, 48px) * 0.43);
     border-width: 3px;
   }
   .name {
     padding: 2px 8px;
     border-radius: calc(10px * var(--radius-scale));
     background: var(--seat-label-bg, transparent);
-    font-size: var(--seat-name, 0.875rem);
+    font-size: var(--seat-name, 0.8125rem);
     font-weight: 800;
   }
   .kontra {
