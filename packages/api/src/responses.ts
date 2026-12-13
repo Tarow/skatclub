@@ -81,6 +81,7 @@ export const archivedList = z.object({
     z.object({
       id: z.number(),
       name: z.string(),
+      scoringMode: z.enum(SCORING_MODE_IDS),
       /** completed games on the score sheet */
       games: z.number(),
       /** when the last game ended */

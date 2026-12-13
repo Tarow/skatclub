@@ -86,7 +86,7 @@ export function insertHand(db: DB, h: FinishedHand) {
     ins.run(handId, uid, seat, roleOf(seat), seatPoints[seat]!, seatTricks[seat]!, h.deltas[uid] ?? 0),
   );
   const out: HandRole = 'out';
-  for (const uid of h.sittingOut) ins.run(handId, uid, null, out, null, null, 0);
+  for (const uid of h.sittingOut) ins.run(handId, uid, null, out, null, null, h.deltas[uid] ?? 0);
 }
 
 export function loadScores(db: DB, tableId: number): ScoreRow[] {

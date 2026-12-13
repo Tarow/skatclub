@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameResult, HandResult, RamschResult } from './hand.ts';
 import {
   DEFAULT_SETTINGS,
+  type SeatDelta,
   type TableSettings,
   bockFactor,
   bockRemainingAfter,
@@ -11,6 +12,7 @@ import {
   nextDealer,
   opponentsPay,
   rotation,
+  seegerFabian,
 } from './table.ts';
 
 const game = (over: Partial<GameResult>): GameResult =>
@@ -29,7 +31,7 @@ const ramsch = (over: Partial<RamschResult>): RamschResult =>
 const PASSED: HandResult = { kind: 'passed' };
 
 describe('scoring modes', () => {
-  it.each<[string, HandResult, ReturnType<typeof lossesOnly.score>, ReturnType<typeof opponentsPay.score>]>([
+  it.each<[string, HandResult, SeatDelta[], SeatDelta[]]>([
     [
       'won game',
       game({}),
@@ -54,8 +56,61 @@ describe('scoring modes', () => {
     ],
     ['eingepasst: nobody', PASSED, [], []],
   ])('%s', (_, r, losses, opponents) => {
-    expect(lossesOnly.score(r)).toEqual(losses);
-    expect(opponentsPay.score(r)).toEqual(opponents);
+    expect(lossesOnly.score(r, 3)).toEqual({ seats: losses, sittingOut: 0 });
+    expect(opponentsPay.score(r, 3)).toEqual({ seats: opponents, sittingOut: 0 });
+  });
+});
+
+describe('Seeger-Fabian', () => {
+  it('a won game scores its value plus 50 for the declarer', () => {
+    expect(seegerFabian.score(game({}), 4)).toEqual({ seats: [{ seat: 1, delta: 98 }], sittingOut: 0 });
+  });
+
+  it.each([
+    [3, 40],
+    [4, 30],
+    [5, 30],
+  ])('a lost game costs twice its value plus 50; at %i members every other member gets %i', (members, bonus) => {
+    expect(seegerFabian.score(game({ won: false }), members)).toEqual({
+      seats: [
+        { seat: 0, delta: bonus },
+        { seat: 1, delta: -146 },
+        { seat: 2, delta: bonus },
+      ],
+      sittingOut: bonus,
+    });
+  });
+
+  it('Kontra, Re and Bock count through the final value', () => {
+    expect(seegerFabian.score(game({ gameValue: 24, finalValue: 96 }), 3).seats).toEqual([{ seat: 1, delta: 146 }]);
+  });
+
+  it('Ramsch: the losers write their loss as minus points, a Durchmarsch is credited', () => {
+    expect(seegerFabian.score(ramsch({ losers: [0, 2] }), 3)).toEqual({
+      seats: [
+        { seat: 0, delta: -40 },
+        { seat: 2, delta: -40 },
+      ],
+      sittingOut: 0,
+    });
+    expect(seegerFabian.score(ramsch({ losers: [1, 2], durchmarsch: 0, loss: 120 }), 4)).toEqual({
+      seats: [{ seat: 0, delta: 120 }],
+      sittingOut: 0,
+    });
+  });
+
+  it('eingepasst: nobody', () => {
+    expect(seegerFabian.score(PASSED, 3)).toEqual({ seats: [], sittingOut: 0 });
+  });
+
+  it('books the lost-game bonus on the members sitting out too', () => {
+    expect(deltasByUser('seegerFabian', game({ won: false }), [7, 8, 9], [6])).toEqual({
+      6: 30,
+      7: 30,
+      8: -146,
+      9: 30,
+    });
+    expect(deltasByUser('seegerFabian', game({}), [7, 8, 9], [6, 5])).toEqual({ 8: 98 });
   });
 });
 

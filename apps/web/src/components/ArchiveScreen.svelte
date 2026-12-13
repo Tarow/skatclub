@@ -4,7 +4,7 @@
   import type { ArchivedTable } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
   import { dateFmt, longDate, weekday } from '../lib/format';
-  import { lossPoints, placeIn } from '../lib/scoring';
+  import { placeIn, scoreText, scoringDirection } from '../lib/scoring';
   import { seatTone } from '../lib/seats';
   import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
@@ -60,6 +60,7 @@
   });
 
   const myDelta = (t: ArchivedTable) => t.standings.find((s) => s.userId === me.id)?.delta ?? 0;
+  const points = (t: ArchivedTable, delta: number) => scoreText(scoringDirection(t.scoringMode), delta);
   const place = (t: ArchivedTable) =>
     placeIn(
       t.standings.map((s) => s.delta),
@@ -76,14 +77,12 @@
     m.ar_row_label({
       name: t.name,
       date: longDate(t.lastAt),
-      points: lossPoints(myDelta(t)),
+      points: points(t, myDelta(t)),
       place: placeText(t),
     });
 
   const selected = $derived(tables.find((t) => t.id === selectedId) ?? tables[0]);
-  const ranked = $derived(
-    selected ? [...selected.standings].sort((a, b) => lossPoints(a.delta) - lossPoints(b.delta)) : [],
-  );
+  const ranked = $derived(selected ? [...selected.standings].sort((a, b) => b.delta - a.delta) : []);
 </script>
 
 <section class="archive">
@@ -157,7 +156,7 @@
                   </span>
                   <Disc name={s.name} tone={tone(selected, s.userId)} size={34} />
                   <span class="who">{s.name}</span>
-                  <b>{lossPoints(s.delta)}</b>
+                  <b>{points(selected, s.delta)}</b>
                 </li>
               {/each}
             </ol>
@@ -182,7 +181,7 @@
     <small>{m.table_games_count({ n: t.games })}</small>
   </span>
   <span class="games" aria-hidden="true">{t.games}</span>
-  <span class="pts" aria-hidden="true">{lossPoints(myDelta(t))}</span>
+  <span class="pts" aria-hidden="true">{points(t, myDelta(t))}</span>
   <span class="place" class:left={t.left} aria-hidden="true">{placeText(t)}</span>
 {/snippet}
 

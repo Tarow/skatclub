@@ -2,6 +2,7 @@
   import { links } from '../../lib/routes';
   import { gameOfKey } from '@skat/engine';
   import { gameName } from '../../lib/deck';
+  import { scoreText } from '../../lib/scoring';
   import { logout } from '../../lib/session';
   import { settings } from '../../lib/settings.svelte';
   import { m as msg } from '../../paraglide/messages.js';
@@ -15,7 +16,7 @@
   const t = $derived(m.t);
   const s = $derived(tableStats(t));
   const players = $derived(
-    [...s.players.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => a.loss - b.loss || a.id - b.id),
+    [...s.players.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => b.delta - a.delta || a.id - b.id),
   );
   const maxGames = $derived(Math.max(1, ...s.byGame.map((g) => g.count)));
   const topText = $derived(
@@ -84,7 +85,7 @@
               <Disc name={m.nameOf(p.id)} tone={m.toneOf(p.id)} size={40} />
               <strong>{m.nameOf(p.id)}</strong>
             </span>
-            <span role="cell" class="r loss">{p.loss}</span>
+            <span role="cell" class="r total">{scoreText(m.direction, p.delta)}</span>
             <span role="cell" class="r">{msg.ev_of({ a: p.soloWon, b: p.soloPlayed })}</span>
           </a>
         {/each}
@@ -262,7 +263,7 @@
   .th .r {
     font-size: inherit;
   }
-  .loss {
+  .total {
     font-size: 1.375rem;
     font-weight: 900;
     font-family: var(--font-display);
@@ -421,7 +422,7 @@
     .who :global(.disc) {
       --size: 34px !important;
     }
-    .loss {
+    .total {
       font-size: 1.125rem;
     }
     .r {

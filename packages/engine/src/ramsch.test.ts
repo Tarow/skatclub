@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Card, rng, sumPoints } from './cards.ts';
 import { type RamschResult, canKontra } from './hand.ts';
+import { seegerFabian } from './table.ts';
 import { fromSeed, givenDeal } from './testing/scenario.ts';
 
 const MONSTER: Card[] = ['CJ', 'SJ', 'HJ', 'DJ', 'CA', 'C10', 'SA', 'S10', 'HA', 'H10'];
@@ -46,6 +47,14 @@ describe('Ramsch', () => {
     for (const p of r.losers) expect(r.points[p]).toBe(Math.max(...r.points));
   });
 
+  it('Seeger-Fabian: only the players with the most points write them as minus points', () => {
+    const r = findRamsch((r) => r.jungfrau === 0 && r.durchmarsch === null);
+    expect(seegerFabian.score(r, 3)).toEqual({
+      seats: r.losers.map((seat) => ({ seat, delta: -Math.max(...r.points) })),
+      sittingOut: 0,
+    });
+  });
+
   it('Jungfrau: each player without a trick doubles the loss', () => {
     const r = findRamsch((r) => r.jungfrau === 1);
     expect(r.loss).toBe(2 * Math.max(...r.points));
@@ -63,7 +72,8 @@ describe('Ramsch', () => {
       .allPass()
       .playOut()
       .expectResult({ durchmarsch: 0, losers: [1, 2], jungfrau: 0, loss: 120 })
-      .expectDeltas('lossesOnly', { middlehand: -120, rearhand: -120 });
+      .expectDeltas('lossesOnly', { middlehand: -120, rearhand: -120 })
+      .expectDeltas('seegerFabian', { forehand: 120 });
   });
 
   it('without Durchmarsch all tricks just lose all 120 points, doubled per Jungfrau', () => {
@@ -82,6 +92,7 @@ describe('Ramsch', () => {
       .allPass()
       .playOut()
       .expectResult({ bock: 2, loss: 240 })
-      .expectDeltas('opponentsPay', { middlehand: -240, rearhand: -240 });
+      .expectDeltas('opponentsPay', { middlehand: -240, rearhand: -240 })
+      .expectDeltas('seegerFabian', { forehand: 240 }, 4);
   });
 });

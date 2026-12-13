@@ -1,10 +1,10 @@
 <script lang="ts">
   import { links, go } from '../lib/routes';
-  import { DEFAULT_SETTINGS, MAX_SEATS, MIN_SEATS, SCORING_MODE_IDS, type TableSettings } from '@skat/engine';
+  import { DEFAULT_SETTINGS, MAX_SEATS, MIN_SEATS, type TableSettings } from '@skat/engine';
   import { api, describeError, type Me } from '../lib/api';
-  import { scoringName } from '../lib/scoring';
   import { m } from '../paraglide/messages.js';
   import Button from './Button.svelte';
+  import ScoringPicker from './ScoringPicker.svelte';
   import Segmented from './Segmented.svelte';
 
   let { me }: { me: Me } = $props();
@@ -111,14 +111,9 @@
         <input class="switch" type="checkbox" role="switch" bind:checked={settings.kontra} />
       </label>
     </fieldset>
-    <div class="field scoring">
-      <span class="field-label" aria-hidden="true">{m.new_scoring()}</span>
-      <Segmented
-        bind:value={settings.scoringMode}
-        label={m.new_scoring()}
-        options={SCORING_MODE_IDS.map((id) => ({ value: id, label: scoringName(id) }))} />
-    </div>
   </div>
+
+  <div class="scoring"><ScoringPicker bind:value={settings.scoringMode} /></div>
 
   <div class="submit">
     {#if error}<p class="field-error" role="alert">{describeError(error)}</p>{/if}
@@ -217,12 +212,6 @@
     clear: both;
     padding-bottom: 2px;
   }
-  .scoring {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 14px;
-  }
   .chips {
     display: flex;
     flex-wrap: wrap;
@@ -259,23 +248,32 @@
   }
 
   @media (min-width: 1001px) {
+    /* the left column stacks name, seats and scoring; the scoring row takes up the rules card's extra height */
     .new {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr auto;
       grid-template-areas:
         'head head'
         'name rules'
         'seats rules'
-        '. rules'
+        'scoring rules'
         'submit submit';
-      gap: 18px 40px;
-      max-width: 1000px;
+      gap: 20px 48px;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 12px;
     }
     .head {
       grid-area: head;
       flex-direction: row;
       align-items: center;
-      padding-bottom: 2px;
+      margin-bottom: 8px;
+    }
+    .scoring {
+      grid-area: scoring;
+      align-self: start;
     }
     .head h1 {
       padding: 0;

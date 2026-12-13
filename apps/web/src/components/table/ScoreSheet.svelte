@@ -3,7 +3,7 @@
   import type { ScoreRow } from '@skat/api';
   import { dateFmt, longDate } from '../../lib/format';
   import { listNames } from '../../lib/i18n.svelte';
-  import { lossEntry, lossPoints } from '../../lib/scoring';
+  import { entryText, scoreText } from '../../lib/scoring';
   import { TONE_TEXT, TONE_VAR, initial } from '../../lib/seats';
   import { logout } from '../../lib/session';
   import { socket } from '../../lib/socket.svelte';
@@ -74,6 +74,8 @@
       };
     if (r.kind === 'ramsch') {
       const losers = r.losers.map((s) => m.nameOf(row.players[s]));
+      // plus points credit a Durchmarsch to its player instead of charging the others
+      const credited = r.durchmarsch !== null && m.direction === 'higher';
       return {
         who: null,
         title: 'Ramsch',
@@ -83,8 +85,8 @@
             : msg.gr_ramsch_loses({ names: listNames(losers), count: losers.length }),
         ann: r.durchmarsch !== null ? 'Durchmarsch' : '–',
         value: r.loss,
-        res: msg.sheet_lost(),
-        lost: true,
+        res: credited ? msg.sheet_won() : msg.sheet_lost(),
+        lost: !credited,
       };
     }
     const d = row.players[r.declarer]!;
@@ -104,7 +106,7 @@
   /** null: this member dealt and sat out */
   function cell(row: ScoreRow, id: number) {
     const delta = row.deltas[id];
-    if (delta !== undefined) return lossEntry(delta);
+    if (delta !== undefined) return entryText(m.direction, delta);
     return row.dealer === id && !row.players.includes(id) ? null : '·';
   }
 </script>
@@ -165,7 +167,7 @@
         <li>
           <a class="tot" href={links.player(t.id, 'sheet', id)} aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
-          <strong>{lossPoints(t.totals[id] ?? 0)}</strong>
+          <strong>{scoreText(m.direction, t.totals[id] ?? 0)}</strong>
           <span>{m.nameOf(id)}</span>
         </li>
       {/each}

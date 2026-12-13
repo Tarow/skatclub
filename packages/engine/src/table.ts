@@ -6,7 +6,7 @@ export interface BockTriggers {
   value100: boolean;
 }
 
-export const SCORING_MODE_IDS = ['lossesOnly', 'opponentsPay'] as const;
+export const SCORING_MODE_IDS = ['lossesOnly', 'opponentsPay', 'seegerFabian'] as const;
 export type ScoringModeId = (typeof SCORING_MODE_IDS)[number];
 
 /** the members a table can be limited to: three play, the others sit out in turn */
@@ -96,40 +96,91 @@ export interface SeatDelta {
   delta: number;
 }
 
+/** a hand's score changes: per seat, and one delta for each member sitting out */
+export interface HandScore {
+  seats: SeatDelta[];
+  sittingOut: number;
+}
+
 export interface ScoringMode {
   id: ScoringModeId;
   /** which totals are better; deltas are booked so that a higher delta is always better, so loss modes book negatives */
   direction: 'lower' | 'higher';
-  score(r: HandResult): SeatDelta[];
+  /** `members`: everyone at the table for this hand, sitting out included */
+  score(r: HandResult, members: number): HandScore;
 }
+
+const seatsOnly = (seats: SeatDelta[]): HandScore => ({ seats, sittingOut: 0 });
 
 export const lossesOnly: ScoringMode = {
   id: 'lossesOnly',
   direction: 'lower',
   score(r) {
-    if (r.kind === 'game') return r.won ? [] : [{ seat: r.declarer, delta: -LOST_FACTOR * r.finalValue }];
-    if (r.kind === 'ramsch') return r.losers.map((seat) => ({ seat, delta: -r.loss }));
-    return [];
+    if (r.kind === 'game') return seatsOnly(r.won ? [] : [{ seat: r.declarer, delta: -LOST_FACTOR * r.finalValue }]);
+    if (r.kind === 'ramsch') return seatsOnly(r.losers.map((seat) => ({ seat, delta: -r.loss })));
+    return seatsOnly([]);
   },
 };
 
 export const opponentsPay: ScoringMode = {
   id: 'opponentsPay',
   direction: 'lower',
-  score(r) {
-    if (r.kind !== 'game' || !r.won) return lossesOnly.score(r);
-    return SEATS.filter((seat) => seat !== r.declarer).map((seat) => ({ seat, delta: -r.finalValue }));
+  score(r, members) {
+    if (r.kind !== 'game' || !r.won) return lossesOnly.score(r, members);
+    return seatsOnly(SEATS.filter((seat) => seat !== r.declarer).map((seat) => ({ seat, delta: -r.finalValue })));
   },
 };
 
-export const SCORING_MODES: Record<ScoringModeId, ScoringMode> = { lossesOnly, opponentsPay };
+export const SEEGER_FABIAN = {
+  /** added to a won game's value and to a lost game's penalty */
+  gameBonus: 50,
+  /** what every other member gets for a lost game */
+  lostBonus: (members: number) => (members <= PLAYERS ? 40 : 30),
+};
 
-/** Score changes keyed by user id; `players` are the user ids in seat order. */
-export function deltasByUser(mode: ScoringModeId, r: HandResult, players: readonly number[]): Record<number, number> {
+/**
+ * Extended Seeger-Fabian, booked per hand. Ramsch is a house rule there: the loser writes the Augen as minus points,
+ * a Durchmarsch is credited to its player.
+ */
+export const seegerFabian: ScoringMode = {
+  id: 'seegerFabian',
+  direction: 'higher',
+  score(r, members) {
+    const { gameBonus, lostBonus } = SEEGER_FABIAN;
+    if (r.kind === 'game') {
+      if (r.won) return seatsOnly([{ seat: r.declarer, delta: r.finalValue + gameBonus }]);
+      const bonus = lostBonus(members);
+      return {
+        seats: SEATS.map((seat) => ({
+          seat,
+          delta: seat === r.declarer ? -(LOST_FACTOR * r.finalValue + gameBonus) : bonus,
+        })),
+        sittingOut: bonus,
+      };
+    }
+    if (r.kind === 'ramsch') {
+      if (r.durchmarsch !== null) return seatsOnly([{ seat: r.durchmarsch, delta: r.loss }]);
+      return seatsOnly(r.losers.map((seat) => ({ seat, delta: -r.loss })));
+    }
+    return seatsOnly([]);
+  },
+};
+
+export const SCORING_MODES: Record<ScoringModeId, ScoringMode> = { lossesOnly, opponentsPay, seegerFabian };
+
+/** Score changes keyed by user id; `players` are the user ids in seat order. Members without a change are left out. */
+export function deltasByUser(
+  mode: ScoringModeId,
+  r: HandResult,
+  players: readonly number[],
+  sittingOut: readonly number[] = [],
+): Record<number, number> {
   const deltas: Record<number, number> = {};
-  for (const { seat, delta } of SCORING_MODES[mode].score(r)) {
-    const uid = players[seat]!;
-    deltas[uid] = (deltas[uid] ?? 0) + delta;
-  }
+  const add = (uid: number, delta: number) => {
+    if (delta) deltas[uid] = (deltas[uid] ?? 0) + delta;
+  };
+  const score = SCORING_MODES[mode].score(r, players.length + sittingOut.length);
+  for (const { seat, delta } of score.seats) add(players[seat]!, delta);
+  for (const uid of sittingOut) add(uid, score.sittingOut);
   return deltas;
 }

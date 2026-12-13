@@ -1,9 +1,9 @@
 import { GAME_KEYS, type GameKey, type GameResult, bockTriggered, gameKey } from '@skat/engine';
 import type { TableView } from '@skat/api';
-import { lossPoints } from '../../lib/scoring';
 
 interface PlayerAtTable {
-  loss: number;
+  /** the table total as booked: higher is better in every scoring mode */
+  delta: number;
   soloPlayed: number;
   soloWon: number;
   /** highest value of a game this player won as declarer */
@@ -22,7 +22,7 @@ export function tableStats(t: TableView) {
   const players = new Map<number, PlayerAtTable>();
   const player = (id: number) => {
     let p = players.get(id);
-    if (!p) players.set(id, (p = { loss: lossPoints(t.totals[id] ?? 0), soloPlayed: 0, soloWon: 0, best: null }));
+    if (!p) players.set(id, (p = { delta: t.totals[id] ?? 0, soloPlayed: 0, soloWon: 0, best: null }));
     return p;
   };
   for (const id of t.members.map((x) => x.userId)) player(id);

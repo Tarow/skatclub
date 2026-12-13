@@ -10,6 +10,7 @@ import {
   type RamschResult,
   type Seat,
   DEFAULT_VARIANTS,
+  PLAYERS,
   apply,
   legalMoves,
   newHand,
@@ -135,10 +136,11 @@ export class Scenario {
     return this;
   }
 
-  /** Score deltas per seat; seats without a change are left out. */
-  expectDeltas(mode: ScoringModeId, expected: Partial<Record<SeatName, number>>) {
+  /** Score deltas per seat at a table of `members`; seats without a change are left out. */
+  expectDeltas(mode: ScoringModeId, expected: Partial<Record<SeatName, number>>, members = PLAYERS) {
     const actual: Partial<Record<SeatName, number>> = {};
-    for (const { seat, delta } of SCORING_MODES[mode].score(this.result)) actual[SEAT_NAMES[seat]!] = delta;
+    for (const { seat, delta } of SCORING_MODES[mode].score(this.result, members).seats)
+      actual[SEAT_NAMES[seat]!] = delta;
     expect(actual).toEqual(expected);
     return this;
   }

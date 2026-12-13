@@ -330,7 +330,7 @@ export class Table {
     const cur = this.current!;
     const s = cur.state;
     const r = s.result!;
-    const deltas = deltasByUser(this.settings.scoringMode, r, cur.players);
+    const deltas = deltasByUser(this.settings.scoringMode, r, cur.players, cur.sittingOut);
     const triggered = bockTriggered(r, this.settings);
     this.bockRemaining = bockRemainingAfter(this.bockRemaining, triggered, cur.players.length + cur.sittingOut.length);
     this.handNo++;
@@ -493,7 +493,7 @@ export class TableManager {
         ?.total ?? 0;
     const rows = query<Omit<ArchivedTable, 'standings' | 'left'> & { left: number }>(
       this.db,
-      `SELECT t.id, t.name, t.hand_no AS games,
+      `SELECT t.id, t.name, t.scoring_mode AS scoringMode, t.hand_no AS games,
            (SELECT MAX(h.ended_at) FROM hands h WHERE h.table_id = t.id) AS lastAt, ${leftEarlySql('me')} AS left
          ${mine} ORDER BY lastAt DESC, t.id DESC LIMIT :limit OFFSET :offset`,
     ).all({ user: userId, archived: ARCHIVED, limit: ARCHIVE_PAGE, offset });

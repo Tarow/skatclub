@@ -4,11 +4,13 @@ import {
   type HandView,
   type Level,
   type RamschResult,
+  type ScoringModeId,
   type Seat,
   JUNGFRAU_FACTOR,
   KONTRA_FACTOR,
   LOST_FACTOR,
   SEATS,
+  SEEGER_FABIAN,
   TOTAL_POINTS,
   levelsOf,
   seatAfter,
@@ -18,6 +20,7 @@ import { listNames } from '../../lib/i18n.svelte';
 import type { Me } from '../../lib/api';
 import { m as msg } from '../../paraglide/messages.js';
 import { gameName } from '../../lib/deck';
+import { scoringDirection } from '../../lib/scoring';
 import { seatTone, type Tone } from '../../lib/seats';
 import { settings } from '../../lib/settings.svelte';
 
@@ -58,7 +61,11 @@ export interface CalcRow {
 }
 
 /** How a hand's value came about, one row per factor that actually happened: "Bockrunde | × 2 = 48". */
-export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) => string): CalcRow[] {
+export function calcRows(
+  r: GameResult | RamschResult,
+  nameAt: (seat: number) => string,
+  mode: ScoringModeId,
+): CalcRow[] {
   const rows: CalcRow[] = [];
   let v: number;
   const times = (label: string, f: number) => rows.push({ label, op: `× ${f} = ${(v *= f)}` });
@@ -114,6 +121,10 @@ export function calcRows(r: GameResult | RamschResult, nameAt: (seat: number) =>
   if (r.re) times('Re', KONTRA_FACTOR);
   if (r.bock > 1) times(msg.table_bock_round(), r.bock);
   if (!r.won) times(msg.rb_lost(), LOST_FACTOR);
+  if (mode === 'seegerFabian') {
+    const bonus = SEEGER_FABIAN.gameBonus;
+    rows.push({ label: msg.scoring_seeger_fabian(), op: `+ ${bonus} = ${v + bonus}` });
+  }
   return rows;
 }
 
@@ -206,6 +217,8 @@ export function tableModel(t: TableView, me: Me) {
     contractLine,
     badge,
     kontraText,
+    /** how the table's scoring mode counts its points */
+    direction: scoringDirection(t.settings.scoringMode),
     capacity: t.settings.seats ?? Math.max(3, t.members.length),
     isHost: t.hostId === me.id,
     myMember: member(me.id),

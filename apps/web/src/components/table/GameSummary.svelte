@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ScoreRow } from '@skat/api';
-  import { lossEntry } from '../../lib/scoring';
+  import { entryText } from '../../lib/scoring';
   import { TONE_TEXT, TONE_VAR } from '../../lib/seats';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -27,8 +27,10 @@
     if (r.kind === 'ramsch') return r.durchmarsch !== null ? 'Ramsch · Durchmarsch' : 'Ramsch';
     return null;
   });
-  const calc = $derived(r.kind === 'passed' ? [] : calcRows(r, nameAt));
-  const listed = $derived(Object.entries(row.deltas).map(([id, delta]) => ({ id: +id, entry: lossEntry(delta) })));
+  const calc = $derived(r.kind === 'passed' ? [] : calcRows(r, nameAt, m.t.settings.scoringMode));
+  const listed = $derived(
+    Object.entries(row.deltas).map(([id, delta]) => ({ id: +id, entry: entryText(m.direction, delta) })),
+  );
 </script>
 
 <div class="summary-card">

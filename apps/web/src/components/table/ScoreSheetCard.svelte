@@ -1,6 +1,6 @@
 <script lang="ts">
   import { links } from '../../lib/routes';
-  import { lossPoints } from '../../lib/scoring';
+  import { scoreText } from '../../lib/scoring';
   import { m as msg } from '../../paraglide/messages.js';
   import type { TableModel } from './model';
 
@@ -27,7 +27,7 @@
     {#each t.members as x (x.userId)}
       <span>
         <small>{x.name}</small>
-        <b class:you={x.userId === m.me.id}>{lossPoints(t.totals[x.userId] ?? 0)}</b>
+        <b class:you={x.userId === m.me.id}>{scoreText(m.direction, t.totals[x.userId] ?? 0)}</b>
       </span>
     {/each}
   </span>

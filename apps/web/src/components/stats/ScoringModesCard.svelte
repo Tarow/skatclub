@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ChartSeries } from '../../lib/modeChart';
   import { numFmt } from '../../lib/format';
-  import { scoreText } from '../../lib/scoring';
+  import { directionHint, scoreText } from '../../lib/scoring';
   import { m } from '../../paraglide/messages.js';
   import StatCard from './StatCard.svelte';
 
@@ -25,7 +25,7 @@
         <div class="name">
           <span class="swatch" style="background:{b.s.color}" aria-hidden="true"></span>
           <h3>{b.s.name}</h3>
-          <span class="hint">{b.s.direction === 'lower' ? m.st_lower() : m.st_higher()}</span>
+          <span class="hint">{directionHint(b.s.direction)}</span>
         </div>
         <dl>
           <div>

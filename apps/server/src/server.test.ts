@@ -323,13 +323,13 @@ describe('archiving', () => {
     seats: 3,
   };
 
-  async function table(names: string[]) {
+  async function table(names: string[], settings = threeSeats) {
     const users = await Promise.all(names.map(register));
     const clients = users.map((u) => new Client(u));
     await Promise.all(clients.map((c) => c.open()));
-    const { body } = await api('/api/tables', users[0]!.cookie, { name: 'Archiv', settings: threeSeats });
+    const { body } = await api('/api/tables', users[0]!.cookie, { name: 'Archiv', settings });
     for (const c of clients) c.send({ type: 'join', tableId: body.id });
-    await clients[0]!.until((v) => v.members.length === 3 && v.members.every((m) => m.online));
+    await clients[0]!.until((v) => v.members.length === names.length && v.members.every((m) => m.online));
     return { users, clients, tableId: body.id as number };
   }
 
@@ -367,6 +367,7 @@ describe('archiving', () => {
     const entry = {
       id: tableId,
       name: 'Archiv',
+      scoringMode: 'lossesOnly',
       games: 1,
       lastAt: expect.any(Number),
       left: false,
@@ -409,6 +410,46 @@ describe('archiving', () => {
     expect(seen.members.map((m) => m.userId)).not.toContain(visitor.user.id);
     expect((await api('/api/tables/archived', visitor.user.cookie)).body).toEqual({ total: 0, tables: [] });
     for (const c of [...clients, visitor]) c.ws.close();
+  });
+
+  it('Seeger-Fabian books plus points, the lost-game bonus also for the member sitting out', async () => {
+    const { users, clients, tableId } = await table(['anke', 'bodo', 'cleo', 'dana'], {
+      ...threeSeats,
+      scoringMode: 'seegerFabian',
+      seats: 4,
+    });
+    clients[0]!.send({ type: 'start' });
+    await clients[0]!.until((v) => v.hand?.phase === 'bidding');
+    const done = await playHand(clients);
+    const row = done.scores[0]!;
+    const r = row.result;
+    if (r.kind !== 'game') throw new Error('expected a game');
+    const declarer = row.players[r.declarer]!;
+    const out = users.map((u) => u.id).filter((id) => !row.players.includes(id));
+    expect(out).toHaveLength(1);
+    expect(row.deltas).toEqual(
+      r.won
+        ? { [declarer]: r.finalValue + 50 }
+        : Object.fromEntries(users.map((u) => [u.id, u.id === declarer ? -(2 * r.finalValue + 50) : 30])),
+    );
+
+    clients[0]!.send({ type: 'archive' });
+    await clients[0]!.until((v) => v.archived !== null);
+    const seated = users.find((u) => u.id === row.players[0])!;
+    const archived = (await api('/api/tables/archived', seated.cookie)).body;
+    expect(archived.tables[0]).toMatchObject({
+      id: tableId,
+      scoringMode: 'seegerFabian',
+      standings: users.map((u) => ({ userId: u.id, delta: row.deltas[u.id] ?? 0 })),
+    });
+    const mine = (await api('/api/me/stats', seated.cookie)).body;
+    expect(mine.modes).toEqual([
+      {
+        id: 'seegerFabian',
+        tables: [{ id: tableId, name: 'Archiv', lastAt: expect.any(Number), delta: row.deltas[seated.id] ?? 0 }],
+      },
+    ]);
+    for (const c of clients) c.ws.close();
   });
 
   it('archives once every member was gone for the set time and drops the unfinished hand', async () => {

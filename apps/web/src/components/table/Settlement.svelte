@@ -1,7 +1,7 @@
 <script lang="ts">
   import { links } from '../../lib/routes';
   import { nextDealer } from '@skat/engine';
-  import { lossPoints } from '../../lib/scoring';
+  import { scoreText } from '../../lib/scoring';
   import { socket } from '../../lib/socket.svelte';
   import { m as msg } from '../../paraglide/messages.js';
 
@@ -29,7 +29,7 @@
     t.members.map((x) => ({
       id: x.userId,
       name: x.name,
-      total: lossPoints(t.totals[x.userId] ?? 0),
+      total: scoreText(m.direction, t.totals[x.userId] ?? 0),
       hit: !!row.deltas[x.userId],
       next: x.userId === next,
     })),

@@ -1,4 +1,4 @@
-import { type TableSettings, rng } from '@skat/engine';
+import { type ScoringModeId, type TableSettings, rng } from '@skat/engine';
 import type { TableView } from '@skat/api';
 import { Bots, play, send } from './bots.ts';
 import { type Account, Client, Server } from './client.ts';
@@ -7,20 +7,20 @@ const server = new Server(process.env.SEED_URL ?? 'http://127.0.0.1:3210');
 const PASSWORD = 'skat-seed-1';
 const bots = new Bots(rng(Number(process.env.SEED ?? 7)));
 
-const settings = (seats: number): TableSettings => ({
+const settings = (seats: number, scoringMode: ScoringModeId): TableSettings => ({
   ramsch: true,
   kontra: true,
   bock: true,
   bockTriggers: { sixtySixty: true, kontraLost: true, value100: true },
-  scoringMode: 'lossesOnly',
+  scoringMode,
   seats,
 });
 
-async function openTable(name: string, members: Account[], seats: number) {
+async function openTable(name: string, members: Account[], seats: number, scoringMode: ScoringModeId = 'lossesOnly') {
   const host = members[0]!;
   const res = await server.request<{ id: number }>('/api/tables', {
     cookie: host.cookie,
-    body: { name, settings: settings(seats) },
+    body: { name, settings: settings(seats, scoringMode) },
   });
   if (res.status !== 200) throw new Error(`cannot open ${name} (${res.status}): ${JSON.stringify(res.body)}`);
   const clients = members.map((a) => new Client(server, a));
@@ -75,6 +75,12 @@ async function main() {
   await send(dienstag.clients[0]!, { type: 'archive' }, dienstag.clients);
   done.push(`Dienstagsrunde  #/table/${dienstag.id}   8 games, archived (manual)`);
 
+  // plus points: a Seeger-Fabian evening, closed → its own line in Meine Statistik
+  const seeger = await openTable('Seeger-Runde', [anna!, heinz!, kurt!, lotte!], 4, 'seegerFabian');
+  await playHands(seeger.clients, 12);
+  await send(seeger.clients[0]!, { type: 'archive' }, seeger.clients);
+  done.push(`Seeger-Runde    #/table/${seeger.id}   12 games Seeger-Fabian, archived (manual)`);
+
   // others playing, left mid-hand → "Laufen gerade"
   const kneipe = await openTable('Kneipe', [heinz!, kurt!, otto!], 3);
   await playHands(kneipe.clients, 4);
@@ -86,7 +92,8 @@ async function main() {
   const neu = await openTable('Neuer Tisch', [otto!, lotte!], 4);
   done.push(`Neuer Tisch     #/table/${neu.id}   not started, 2 of 4`);
 
-  for (const c of [...stamm.clients, ...dienstag.clients, ...kneipe.clients, ...neu.clients]) c.close();
+  for (const c of [...stamm.clients, ...dienstag.clients, ...seeger.clients, ...kneipe.clients, ...neu.clients])
+    c.close();
 
   console.log(`Seeded ${server.url}\n`);
   console.log(`Sign in as Anna / ${PASSWORD} (also Heinz, Kurt, Lotte, Otto)\n`);
