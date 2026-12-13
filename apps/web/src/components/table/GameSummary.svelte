@@ -7,7 +7,7 @@
   import { calcRows, contractWithMatadors, type TableModel } from './model';
   import ReportMeasure from './ReportMeasure.svelte';
 
-  /** Spielbericht and Abrechnung: what was played, how it ended and what went onto the Liste.
+  /** game report and settlement: what was played, how it ended and what went onto the score sheet.
    * Two cards on the phone, one on desktop. */
   let { m, row }: { m: TableModel; row: ScoreRow } = $props();
 

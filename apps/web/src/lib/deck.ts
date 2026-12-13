@@ -51,10 +51,10 @@ export const DECKS: Record<DeckId, DeckDef> = {
       return m.deck_french_description();
     },
     suits: {
-      C: suit(m.suit_french_c, 'var(--suit-kreuz)'),
-      S: suit(m.suit_french_s, 'var(--suit-pik)'),
-      H: suit(m.suit_french_h, 'var(--suit-herz)'),
-      D: suit(m.suit_french_d, 'var(--suit-karo)'),
+      C: suit(m.suit_french_c, 'var(--suit-clubs)'),
+      S: suit(m.suit_french_s, 'var(--suit-spades)'),
+      H: suit(m.suit_french_h, 'var(--suit-hearts)'),
+      D: suit(m.suit_french_d, 'var(--suit-diamonds)'),
     },
     ranks: {
       ...numeric,
@@ -73,10 +73,10 @@ export const DECKS: Record<DeckId, DeckDef> = {
       return m.deck_german_description();
     },
     suits: {
-      C: suit(m.suit_german_c, 'var(--suit-eichel)'),
-      S: suit(m.suit_german_s, 'var(--suit-gruen)'),
-      H: suit(m.suit_german_h, 'var(--suit-herz-de)'),
-      D: suit(m.suit_german_d, 'var(--suit-schellen)'),
+      C: suit(m.suit_german_c, 'var(--suit-acorns)'),
+      S: suit(m.suit_german_s, 'var(--suit-leaves)'),
+      H: suit(m.suit_german_h, 'var(--suit-german-hearts)'),
+      D: suit(m.suit_german_d, 'var(--suit-bells)'),
     },
     ranks: {
       ...numeric,
@@ -90,7 +90,7 @@ export const DECKS: Record<DeckId, DeckDef> = {
 
 /** Second ink of the two-tone German suit signs (Schellen band, Eichel cup); other suits are single-colour. */
 export function suitTone(suit: Suit, deck: DeckId): string {
-  if (deck === 'german' && suit === 'D') return 'var(--suit-herz-de)';
+  if (deck === 'german' && suit === 'D') return 'var(--suit-german-hearts)';
   if (deck === 'german' && suit === 'C') return 'var(--court-gold-deep)';
   return DECKS[deck].suits[suit].color;
 }

@@ -114,8 +114,8 @@
             <ul>
               {#each mo.list as t (t.id)}
                 <li>
-                  <!-- phone: the row opens the Liste; desktop: it selects the table for the Endstand panel -->
-                  <a class="row phone-row" href={links.liste(t.id)} aria-label={rowLabel(t)}>
+                  <!-- phone: the row opens the score sheet; desktop: it selects the table for the final standings panel -->
+                  <a class="row phone-row" href={links.scoreSheet(t.id)} aria-label={rowLabel(t)}>
                     {@render cells(t)}
                   </a>
                   <button
@@ -163,8 +163,8 @@
             </ol>
           </div>
           <div class="actions">
-            <Button variant="primary" size="lg" href={links.liste(selected.id)}>{m.lobby_open_liste()}</Button>
-            <Button size="lg" href={links.auswertung(selected.id)}>{m.tm_auswertung()}</Button>
+            <Button variant="primary" size="lg" href={links.scoreSheet(selected.id)}>{m.lobby_open_sheet()}</Button>
+            <Button size="lg" href={links.evaluation(selected.id)}>{m.tm_evaluation()}</Button>
           </div>
         </aside>
       {/if}

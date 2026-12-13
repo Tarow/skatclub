@@ -9,11 +9,16 @@
   const t = $derived(m.t);
 </script>
 
-<a class="liste-card on-table" class:menu={more} href={links.liste(t.id)} aria-label={msg.lc_open()} {role}>
+<a
+  class="score-sheet-card on-table"
+  class:menu={more}
+  href={links.scoreSheet(t.id)}
+  aria-label={msg.sheet_card_open()}
+  {role}>
   <span class="head">
-    <strong>{msg.table_liste()}</strong>
+    <strong>{msg.table_sheet()}</strong>
     {#if more}
-      <span class="more" aria-hidden="true">{msg.lc_whole()} ›</span>
+      <span class="more" aria-hidden="true">{msg.sheet_card_whole()} ›</span>
     {:else}
       <span class="go" aria-hidden="true">›</span>
     {/if}
@@ -29,7 +34,7 @@
 </a>
 
 <style>
-  .liste-card {
+  .score-sheet-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -39,14 +44,14 @@
     color: var(--onTable);
     text-decoration: none;
   }
-  .liste-card.menu {
+  .score-sheet-card.menu {
     padding: 14px 16px;
     border-radius: calc(22px * var(--radius-scale));
   }
   .menu .totals b {
     font-size: var(--fs-xl);
   }
-  .liste-card:focus-visible {
+  .score-sheet-card:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 4px;
   }

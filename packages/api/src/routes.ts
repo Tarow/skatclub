@@ -20,6 +20,7 @@ import type {
   AuthConfig,
   Created,
   Hand,
+  MyStats,
   Ok,
   OidcTestResult,
   Stats,
@@ -46,6 +47,7 @@ export interface Routes {
   'POST /api/tables': { body: CreateTable; res: Created };
   'GET /api/tables/:id/hands/:no': { res: Hand };
   'GET /api/users/:id/stats': { res: Stats };
+  'GET /api/me/stats?year=:year&tz=:tz': { res: MyStats };
   'GET /api/admin/users': { res: Account[] };
   'POST /api/admin/users': { body: CreateUser; res: AccountWithPassword };
   'PATCH /api/admin/users/:id': { body: UserPatch; res: Account };
@@ -67,9 +69,11 @@ export type Route = keyof Routes;
 type PathOf<R extends string> = R extends `${string} ${infer P}` ? P : never;
 type ParamNames<P extends string> = P extends `${string}:${infer N}/${infer Rest}`
   ? N | ParamNames<Rest>
-  : P extends `${string}:${infer N}`
-    ? N
-    : never;
+  : P extends `${string}:${infer N}&${infer Rest}`
+    ? N | ParamNames<Rest>
+    : P extends `${string}:${infer N}`
+      ? N
+      : never;
 
 /** the arguments after the route: path parameters when the path has any, then the body when the route takes one */
 export type RouteArgs<R extends Route> = [

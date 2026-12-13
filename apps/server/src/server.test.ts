@@ -177,16 +177,24 @@ describe('server', () => {
 
     const stats = await api(`/api/users/${users[2]!.id}/stats`, users[0]!.cookie);
     expect(stats.body.summary.handsPlayed).toBe(2);
-    expect(stats.body.recent).toHaveLength(2);
-    expect(done2.scores[1]!.result.kind).toBe('ramsch');
     expect(stats.body.summary.declarerGames).toBe(1);
     expect(stats.body.byGame).toEqual([{ game: 'grand', games: 1, wins: r.kind === 'game' && r.won ? 1 : 0 }]);
-    expect(stats.body.lastSolo).toEqual([r.kind === 'game' && r.won]);
-    expect(stats.body.perTable).toEqual([
-      expect.objectContaining({ tableId: body.id, delta: done2.totals[users[2]!.id] ?? 0 }),
-    ]);
-    // the viewer's record as a defender, only against this declarer
-    for (const v of stats.body.versus) expect(v.userId).toBe(users[2]!.id);
+
+    // own stats: Ramsch is no game, an open table has no place or scoring mode yet
+    const won = r.kind === 'game' && r.won;
+    const mine = (await api('/api/me/stats', users[2]!.cookie)).body;
+    expect(mine).toMatchObject({
+      games: 1,
+      tables: 1,
+      declarer: { games: 1, wins: +won, last: [won], longestStreak: +won },
+      defender: { games: 0, wins: 0 },
+      kinds: { grand: { games: 1, wins: +won }, suit: { games: 0, wins: 0 } },
+      places: [0, 0, 0],
+      modes: [],
+    });
+    expect(mine.declarer.highest).toEqual(won ? { value: r.gameValue, game: 'grand' } : null);
+    const defender = (await api('/api/me/stats', users[1]!.cookie)).body;
+    expect(defender.defender).toEqual({ games: 1, wins: +!won });
 
     // a player in a running hand cannot leave; a sitting-out member can
     clients[3]!.send({ type: 'nextHand' });
@@ -376,6 +384,22 @@ describe('archiving', () => {
     expect((await api('/api/tables/archived?offset=1', users[1]!.cookie)).body).toEqual({ total: 1, tables: [] });
     expect((await api(`/api/tables/${tableId}/hands/1`, users[1]!.cookie)).status).toBe(200);
 
+    // own stats: the closed table joins its scoring mode; a player who left early keeps the score but has no place
+    const mine = (await api('/api/me/stats', users[1]!.cookie)).body;
+    const myDelta = deltas[users[1]!.id] ?? 0;
+    expect(mine.modes).toEqual([
+      { id: 'lossesOnly', tables: [{ id: tableId, name: 'Archiv', lastAt: entry.lastAt, delta: myDelta }] },
+    ]);
+    const place = users.filter((u) => (deltas[u.id] ?? 0) > myDelta).length;
+    expect(mine.places).toEqual([0, 1, 2].map((i) => (i === place ? 1 : 0)));
+    expect(mine.games).toBe(1);
+    expect(mine.years).toEqual([new Date().getUTCFullYear()]);
+    const left = (await api('/api/me/stats', leaver.user.cookie)).body;
+    expect(left.modes[0].tables).toHaveLength(1);
+    expect(left.places).toEqual([0, 0, 0]);
+    const empty = (await api('/api/me/stats?year=2000', users[1]!.cookie)).body;
+    expect(empty).toMatchObject({ games: 0, tables: 0, modes: [], places: [0, 0, 0], years: mine.years });
+
     // anyone opening it later only views it and does not become a member
     const visitor = new Client(await register('rita'));
     await visitor.open();
@@ -414,7 +438,7 @@ describe('archiving', () => {
     expect(v.archived!.reason).toBe('auto');
     expect(v.hand).toBeNull();
     expect(v.scores).toEqual([]);
-    // no game was finished, so the table is not in anyone's Archiv
+    // no game was finished, so the table is not in anyone's archive
     expect((await api('/api/tables/archived', users[0]!.cookie)).body).toEqual({ total: 0, tables: [] });
     spectator.ws.close();
   });

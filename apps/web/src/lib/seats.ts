@@ -53,7 +53,7 @@ export const TONE_FILL: Record<Tone, string> = {
 
 const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, var(--surface))`;
 
-/** Light background for tricks a seat took (Spielbericht). */
+/** Light background for tricks a seat took (game report). */
 export const TONE_TINT: Record<Tone, string> = {
   you: tint('var(--you)', 30),
   p1: tint(TONE_VAR.p1, 20),

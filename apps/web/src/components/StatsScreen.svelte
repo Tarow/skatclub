@@ -1,161 +1,185 @@
 <script lang="ts">
-  import { links } from '../lib/routes';
-  import type { Stats } from '@skat/api';
-  import { gameOfKey } from '@skat/engine';
+  import type { MyStats } from '@skat/api';
   import { api, describeError, type Me } from '../lib/api';
-  import { gameName } from '../lib/deck';
-  import { dateFmt, numFmt, rich } from '../lib/i18n.svelte';
-  import { lossPoints } from '../lib/scoring';
-  import { userTone } from '../lib/seats';
-  import { settings } from '../lib/settings.svelte';
+  import { dateFmt, numFmt } from '../lib/format';
+  import type { ChartSeries } from '../lib/modeChart';
+  import { links } from '../lib/routes';
+  import { scoringColor, scoringDirection, scoringName, scoringOrder } from '../lib/scoring';
   import { m } from '../paraglide/messages.js';
-  import Disc from './Disc.svelte';
+  import Button from './Button.svelte';
   import PageHead from './PageHead.svelte';
+  import DotsRow from './stats/DotsRow.svelte';
+  import ModeChart from './stats/ModeChart.svelte';
+  import StatCard from './stats/StatCard.svelte';
+  import StatRow from './stats/StatRow.svelte';
+  import StatTile from './stats/StatTile.svelte';
+  import ScoringModesCard from './stats/ScoringModesCard.svelte';
+  import PeriodControl from './stats/PeriodControl.svelte';
 
-  let { userId, me }: { userId: number; me: Me } = $props();
+  let { year: initialYear, me }: { year: number | null; me: Me } = $props();
 
-  let data = $state<Stats | null>(null);
+  // follows the route, and changes here without a route change when the filter is switched
+  let year = $derived(initialYear);
+  let data = $state<MyStats | null>(null);
   let error = $state<unknown>(null);
   $effect(() => {
-    const id = userId;
-    api('GET /api/users/:id/stats', { id })
+    const y = year;
+    api('GET /api/me/stats?year=:year&tz=:tz', { year: y ?? 0, tz: -new Date().getTimezoneOffset() })
       .then((d) => {
-        if (userId === id) data = d;
+        if (year === y) data = d;
       })
       .catch((e) => (error = e));
   });
 
-  const pct = (a: number, b: number) => (b ? numFmt({ style: 'percent' }).format(a / b) : '–');
-  const own = $derived(data ? data.user.id === me.id : false);
-  const maxLoss = $derived(Math.max(1, ...(data?.perTable.map((p) => lossPoints(p.delta)) ?? [])));
-  const day = (ts: number) =>
-    new Date(ts).toDateString() === new Date().toDateString()
-      ? m.time_today()
-      : dateFmt({ day: '2-digit', month: '2-digit' }).format(ts);
+  // the year lives in the URL for reloads and shared links, but switching it is no step for "Zurück"
+  function pickYear(y: number | null) {
+    year = y;
+    history.replaceState(history.state, '', links.stats(y));
+  }
+
+  const phoneQuery = matchMedia('(max-width: 760px)');
+  let phone = $state(phoneQuery.matches);
+  $effect(() => {
+    const on = () => (phone = phoneQuery.matches);
+    phoneQuery.addEventListener('change', on);
+    return () => phoneQuery.removeEventListener('change', on);
+  });
+
+  const n = (v: number) => numFmt().format(v);
+  const pct = (a: number, b: number) =>
+    b
+      ? numFmt({ style: 'percent' })
+          .format(Math.round((a / b) * 100) / 100)
+          .replace(' ', ' ')
+      : '–';
+
+  // a placeholder of the same shape keeps every card at its final size while loading
+  const EMPTY: MyStats = {
+    years: [],
+    games: 0,
+    tables: 0,
+    declarer: { games: 0, wins: 0, overbid: 0, avgBid: null, last: [], longestStreak: 0, highest: null },
+    defender: { games: 0, wins: 0 },
+    kinds: {
+      suit: { games: 0, wins: 0 },
+      grand: { games: 0, wins: 0 },
+      null: { games: 0, wins: 0 },
+      hand: { games: 0, wins: 0 },
+    },
+    kontra: { games: 0, wins: 0 },
+    re: { games: 0, wins: 0 },
+    places: [0, 0, 0],
+    modes: [],
+  };
+  const s = $derived(data ?? EMPTY);
+  const loading = $derived(!data);
+
+  // most tables first, then the registry order; the colour stays with the scoring mode
+  const series = $derived<ChartSeries[]>(
+    s.modes
+      .map((md) => ({
+        key: md.id,
+        name: scoringName(md.id),
+        direction: scoringDirection(md.id),
+        color: scoringColor(md.id),
+        tables: md.tables,
+      }))
+      .sort((a, b) => b.tables.length - a.tables.length || scoringOrder(a.key) - scoringOrder(b.key)),
+  );
+  const firstTable = $derived(Math.min(...s.modes.flatMap((md) => md.tables.map((t) => t.lastAt))));
+  const end = $derived(year && year < new Date().getFullYear() ? new Date(year + 1, 0, 1).getTime() - 1 : Date.now());
+  const range = $derived.by(() => {
+    if (year) return m.st_chart_year({ year });
+    if (!Number.isFinite(firstTable)) return '';
+    const date = dateFmt({ month: 'long', year: 'numeric' }).format(firstTable);
+    return phone ? m.st_since({ date }) : m.st_chart_since({ date });
+  });
+
+  const kinds = $derived([
+    { label: m.st_kind_suit(), k: s.kinds.suit },
+    { label: m.st_kind_grand(), k: s.kinds.grand },
+    { label: m.st_kind_null(), k: s.kinds.null },
+    { label: m.st_kind_hand(), k: s.kinds.hand },
+  ]);
+  const placed = $derived(s.places.reduce((a, b) => a + b, 0));
+  const d = $derived(s.declarer);
+  const kindName = (g: string) =>
+    g === 'grand' ? m.st_kind_grand() : g === 'null' ? m.st_kind_null() : m.st_kind_suit();
+  const noGames = $derived(data !== null && data.years.length === 0);
 </script>
 
-<section class="stats">
-  <PageHead title={own || !data ? m.st_mine() : data.user.username} {me} />
-
-  {#if error}
-    <p class="field-error">{describeError(error)}</p>
-  {:else if !data}
-    <div class="loading" aria-busy="true"></div>
-  {:else if !data.summary.handsPlayed}
-    <p class="panel muted none">
-      {#each rich(m.st_none({ link: '\u0001' }), [m.st_none_link()]) as part, i (i)}{#if part.bold}<a
-            href={links.lobby}>
-            {part.text}
-          </a>{:else}{part.text}{/if}{/each}
-    </p>
+<section class="stats" class:loading aria-busy={loading}>
+  {#if noGames}
+    <PageHead title="" {me} />
+    <div class="panel none">
+      <h1>{m.st_none_title()}</h1>
+      <p>{m.st_none_text()}</p>
+      <Button variant="primary" size="lg" href={links.lobby}>{m.st_to_tables()}</Button>
+    </div>
   {:else}
-    {@const s = data.summary}
+    <PageHead title={m.st_mine()} {me}>
+      <PeriodControl value={year} years={s.years} onchange={pickYear} />
+    </PageHead>
+
+    {#if error}
+      <p class="field-error" role="alert">{describeError(error)}</p>
+    {/if}
+
     <div class="grid">
-      <div class="col">
-        <section class="panel card overall">
-          <h2 class="sr-only">{m.st_overall()}</h2>
-          <dl class="kpis">
-            <div>
-              <dt>{m.aw_games()}</dt>
-              <dd>{s.handsPlayed}</dd>
-            </div>
-            <div>
-              <dt>{m.st_decl_won()}</dt>
-              <dd>{pct(s.declarerWins, s.declarerGames)}</dd>
-            </div>
-            <div>
-              <dt>{m.st_decl_games()}</dt>
-              <dd>{s.declarerGames}</dd>
-            </div>
-            <div>
-              <dt>{m.pc_avg_bid()}</dt>
-              <dd>{s.avgBid ?? '–'}</dd>
-            </div>
-          </dl>
-        </section>
+      <StatTile value={n(s.games)} label={m.st_games()} sub={m.st_games_sub({ n: s.tables })} />
+      <StatTile
+        value={n(d.games)}
+        label={m.st_solo()}
+        sub={m.st_won_share({ n: n(d.wins), pct: pct(d.wins, d.games) })} />
+      <StatTile
+        value={n(s.defender.games)}
+        label={m.st_defence()}
+        sub={m.st_won_share({ n: n(s.defender.wins), pct: pct(s.defender.wins, s.defender.games) })} />
+      <StatTile
+        value={n(s.places[0] ?? 0)}
+        label={m.st_table_wins()}
+        sub={m.st_of_tables({ n: placed, pct: pct(s.places[0] ?? 0, placed) })} />
 
-        <section class="panel card last10">
-          <div class="head">
-            <h2>{m.st_last10()}</h2>
-            <span>{m.st_legend()}</span>
-          </div>
-          {#if data.lastSolo.length}
-            <ol class="streak">
-              {#each data.lastSolo as won, i (i)}
-                <li class:lost={!won}>
-                  {#if !won}<span aria-hidden="true">✕</span>{/if}<span class="sr-only">
-                    {won ? m.li_won() : m.li_lost()}
-                  </span>
-                </li>
-              {/each}
-            </ol>
-          {:else}
-            <p class="muted">{m.st_no_own()}</p>
-          {/if}
-        </section>
-      </div>
+      <ModeChart {series} {end} {range} {phone} {loading} class={series.length ? 'chart' : 'chart wide'} />
+      {#if series.length}<ScoringModesCard {series} />{/if}
 
-      <div class="wide">
-        {#if data.perTable.length}
-          <section class="panel card chart-card">
-            <div class="head">
-              <h2>{m.st_per_table()}</h2>
-              <span>{m.st_per_table_hint({ n: data.perTable.length })}</span>
-            </div>
-            <ol class="chart" style="--n:{data.perTable.length}">
-              {#each data.perTable as p (p.tableId)}
-                {@const v = lossPoints(p.delta)}
-                <li title={p.tableName}>
-                  <span class="stack">
-                    <span class="v">{v}</span>
-                    <span class="bar" style="height:{(v / maxLoss) * 100}%"></span>
-                  </span>
-                  <span class="d">{day(p.lastAt)}</span>
-                </li>
-              {/each}
-            </ol>
-          </section>
-        {/if}
-
-        <div class="pair">
-          <section class="panel card favourites">
-            <div class="head">
-              <h2>{m.st_favorites()}</h2>
-              <span>{m.st_share_won()}</span>
-            </div>
-            {#if data.byGame.length}
-              <ul class="bars">
-                {#each data.byGame as g (g.game)}
-                  <li>
-                    <span class="name">{gameName(gameOfKey(g.game), settings.deck)}</span>
-                    <span class="track">
-                      <span class="fill" style="width:{s.declarerGames ? (g.games / s.declarerGames) * 100 : 0}%"
-                      ></span>
-                    </span>
-                    <span class="num">{pct(g.wins, g.games)}</span>
-                  </li>
-                {/each}
-              </ul>
-            {:else}
-              <p class="muted">{m.st_no_decl()}</p>
-            {/if}
-          </section>
-          {#if data.versus.length}
-            <section class="panel card versus-card">
-              <h2>{m.st_def_won()}</h2>
-              <ul class="versus">
-                {#each data.versus as v (v.userId)}
-                  <li>
-                    <Disc name={v.name} tone={userTone(me.id, v.userId)} size={36} />
-                    <span>{v.name}</span>
-                    <strong>{pct(v.wins, v.games)}</strong>
-                  </li>
-                {/each}
-              </ul>
-            </section>
-          {/if}
+      <StatCard title={m.st_solo()} caption={m.st_last10()}>
+        <div class="rows">
+          <DotsRow results={d.last} {loading} />
+          <StatRow label={m.st_won()} value={n(d.wins)} meta={pct(d.wins, d.games)} />
+          <StatRow label={m.st_overbid()} value={n(d.overbid)} meta={pct(d.overbid, d.games)} />
+          <StatRow label={m.st_avg_bid()} value={d.avgBid === null ? '–' : n(d.avgBid)} />
         </div>
-      </div>
+      </StatCard>
+      <StatCard title={m.st_kinds()} caption={m.st_kinds_hint()}>
+        <div class="rows">
+          {#each kinds as { label, k } (label)}
+            <StatRow {label} share={d.games ? k.games / d.games : 0} value={n(k.games)} meta={pct(k.wins, k.games)} />
+          {/each}
+        </div>
+      </StatCard>
+      <StatCard title={m.st_places()} caption={m.st_places_hint({ n: placed })}>
+        <div class="rows">
+          {#each s.places as count, i (i)}
+            <StatRow
+              label={m.st_place({ n: i + 1 })}
+              share={placed ? count / placed : 0}
+              value={n(count)}
+              meta={pct(count, placed)} />
+          {/each}
+        </div>
+      </StatCard>
+      <StatCard title={m.st_records()}>
+        <div class="rows">
+          <StatRow
+            label={m.st_highest()}
+            value={d.highest ? n(d.highest.value) : '–'}
+            meta={d.highest ? kindName(d.highest.game) : ''} />
+          <StatRow label={m.st_streak()} value={n(d.longestStreak)} meta={m.st_streak_unit()} />
+          <StatRow label={m.st_kontra()} value={n(s.kontra.games)} meta={pct(s.kontra.wins, s.kontra.games)} />
+          <StatRow label={m.st_re()} value={n(s.re.games)} meta={pct(s.re.wins, s.re.games)} />
+        </div>
+      </StatCard>
     </div>
   {/if}
 </section>
@@ -166,260 +190,93 @@
     flex-direction: column;
     gap: 20px;
   }
-  .loading {
-    height: 12rem;
-    border-radius: var(--r-card);
-    background: var(--divider);
-  }
-  .none {
-    padding: 18px;
-  }
   .grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 20px;
-    align-items: start;
+    align-items: stretch;
   }
-  .col,
-  .wide {
+  .grid > :global(.chart) {
+    grid-column: span 3;
+  }
+  .grid > :global(.chart.wide) {
+    grid-column: 1 / -1;
+  }
+  .rows {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    min-width: 0;
   }
-  .wide {
-    grid-column: span 2;
+  /* loading: the numbers become bars of their final size */
+  .loading :global(.v) {
+    border-radius: calc(6px * var(--radius-scale));
+    background: var(--selected);
+    color: transparent;
   }
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    align-items: start;
+  .loading :global(.v:not(:empty)) {
+    min-width: 24px;
   }
-  .card {
+  .none {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px 18px;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 24px;
   }
-  h2 {
+  .none h1 {
     font-size: 1rem;
     font-weight: 900;
     font-stretch: 100%;
   }
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 10px;
-  }
-  .head span {
-    white-space: nowrap;
-  }
-  .head span,
-  .muted {
-    font-size: var(--fs-xs);
+  .none p {
+    margin-bottom: 12px;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--muted);
   }
-  .kpis {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-  }
-  .kpis div {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 4px;
-  }
-  .kpis dd {
-    font-size: 2.5rem;
-    font-weight: 900;
-    font-family: var(--font-display);
-    font-stretch: var(--wdth-bid);
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-  .kpis dt {
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .bars {
-    display: grid;
-    grid-template-columns: 72px 1fr 40px;
-    gap: 8px;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .bars li {
-    display: contents;
-  }
-  .name {
-    display: flex;
-    align-items: center;
-    gap: 3px;
+  /* the stats board has the narrower back pill of the archive */
+  .stats > :global(.page-head .back) {
+    padding: 0 16px 0 12px;
     font-size: 0.875rem;
-    font-weight: 700;
   }
-  .track {
-    height: 14px;
-    border-radius: calc(7px * var(--radius-scale));
-    background: var(--selected);
-  }
-  .fill {
-    display: block;
-    height: 100%;
-    border-radius: calc(7px * var(--radius-scale));
-    background: var(--fill);
-  }
-  .num {
-    text-align: right;
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  .streak {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .streak li {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--fill);
-  }
-  .streak li.lost {
-    border: var(--bw-thin) solid var(--line);
-    background: var(--alert);
-    color: var(--surface);
-    font-size: var(--fs-xs);
-    font-weight: 900;
-    font-family: var(--font-display);
-  }
-  .chart {
-    display: grid;
-    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-    gap: 16px;
-    height: 200px;
-    margin: 0;
-    padding: 0 6px;
-    list-style: none;
-  }
-  .chart li {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    min-width: 0;
-  }
-  .stack {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 6px;
-    min-height: 0;
-  }
-  .chart .v {
-    font-size: var(--fs-xs);
-    font-weight: 700;
-  }
-  .bar {
-    width: 100%;
-    max-width: 72px;
-    min-height: 2px;
-    border: var(--bw-thin) solid var(--line);
-    border-bottom: 0;
-    border-radius: calc(6px * var(--radius-scale)) calc(6px * var(--radius-scale)) 0 0;
-    /* a result, not you: table blue for everyone's stats */
-    background: var(--table);
-  }
-  .chart .d {
-    margin: 0 -8px;
-    padding-top: 8px;
-    border-top: var(--bw) solid var(--line);
-    text-align: center;
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .versus {
-    display: grid;
-    grid-template-columns: 36px 1fr auto;
-    gap: 10px 12px;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .versus li {
-    display: contents;
-  }
-  .versus span {
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-  .versus strong {
-    text-align: right;
-    font-size: var(--fs-md);
-    font-weight: 900;
-    font-family: var(--font-display);
+  .stats > :global(.page-head h1:empty) {
+    display: none;
   }
 
   @media (max-width: 1100px) {
     .grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .wide {
+    .grid > :global(.chart),
+    .grid > :global(.modes) {
       grid-column: 1 / -1;
     }
   }
   @media (max-width: 760px) {
     .stats {
+      gap: 0;
+    }
+    .stats > :global(.page-head) {
+      gap: 0 var(--sp-3);
+    }
+    .stats > :global(.page-head h1) {
+      margin-top: 12px;
+      padding: 0 2px;
+      font-size: 2rem;
+      font-stretch: 112%;
+      white-space: nowrap;
+    }
+    .stats > :global(.page-head .extra) {
+      margin-top: 16px;
+    }
+    .grid {
       gap: 12px;
+      margin-top: 12px;
     }
-    .grid,
-    .pair {
-      grid-template-columns: 1fr;
-      gap: 12px;
+    .none {
+      margin-top: 16px;
     }
-    /* one column in the desktop reading order */
-    .col,
-    .wide,
-    .pair {
-      display: contents;
-    }
-    .overall {
-      order: 1;
-    }
-    .last10 {
-      order: 2;
-    }
-    .chart-card {
-      order: 3;
-    }
-    .favourites {
-      order: 4;
-    }
-    .versus-card {
-      order: 5;
-    }
-    .kpis dd {
-      font-size: 2.125rem;
-    }
-    .chart {
-      gap: 6px;
-      height: 160px;
-    }
-    .chart .d {
-      margin: 0 -4px;
+    .grid > :global(*:not(.tile)) {
+      grid-column: 1 / -1;
     }
   }
 </style>

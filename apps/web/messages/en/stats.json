@@ -1,18 +1,81 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "st_decl_won": "won as declarer",
-  "st_decl_games": "played as declarer",
-  "st_favorites": "Favourite games",
-  "st_share_won": "share · won",
-  "st_no_decl": "No game as declarer yet.",
-  "st_last10": "Last 10 solo games",
-  "st_legend": "● won ✕ lost",
-  "st_no_own": "No own games yet.",
-  "st_def_won": "Won as defender",
-  "st_none": "No games yet. Sit down at a {link}.",
-  "st_none_link": "table",
   "st_mine": "My statistics",
-  "st_overall": "Overall",
-  "st_per_table": "Points per table",
-  "st_per_table_hint": "last {n} tables"
+  "st_period": "Period",
+  "st_all": "All time",
+  "st_games": "Games",
+  "st_games_sub": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "at {n} table",
+        "nPlural=*": "at {n} tables"
+      }
+    }
+  ],
+  "st_solo": "Solo games",
+  "st_defence": "Defence games",
+  "st_won_share": "{n} won · {pct}",
+  "st_table_wins": "Table wins",
+  "st_of_tables": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "of {n} table · {pct}",
+        "nPlural=*": "of {n} tables · {pct}"
+      }
+    }
+  ],
+  "st_chart": "Progress per scoring",
+  "st_chart_since": "Total since {date}",
+  "st_since": "since {date}",
+  "st_chart_year": "Total {year}",
+  "st_chart_label": "Points per scoring, {range}: {list}",
+  "st_up": "↑ Plus points",
+  "st_down": "↓ Loss points",
+  "st_chart_empty": "Appears once a table is closed.",
+  "st_tip": "{mode} · {n} at this table · {total} in total",
+  "st_modes": "Scoring",
+  "st_modes_hint": "counted separately",
+  "st_lower": "lower is better",
+  "st_higher": "higher is better",
+  "st_tables": "Tables",
+  "st_avg": "Ø per table",
+  "st_best": "best table",
+  "st_sum": "Total",
+  "st_last10": "last 10",
+  "st_won": "Won",
+  "st_overbid": "Overbid",
+  "st_avg_bid": "Ø bid",
+  "st_no_solo": "No solo game yet",
+  "st_kinds": "Game types",
+  "st_kinds_hint": "played · won",
+  "st_kind_suit": "Suit",
+  "st_kind_grand": "Grand",
+  "st_kind_null": "Null",
+  "st_kind_hand": "Hand",
+  "st_places": "Places",
+  "st_places_hint": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} table",
+        "nPlural=*": "{n} tables"
+      }
+    }
+  ],
+  "st_place": "Place {n}",
+  "st_records": "Records & Kontra",
+  "st_highest": "Highest game",
+  "st_streak": "Longest winning run",
+  "st_streak_unit": "games",
+  "st_kontra": "Kontra said",
+  "st_re": "Re said",
+  "st_none_title": "No games yet.",
+  "st_none_text": "Your statistics fill up once you have played at a table.",
+  "st_to_tables": "To the tables",
+  "st_decl_won": "won as declarer"
 }

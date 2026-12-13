@@ -58,7 +58,7 @@ async function main() {
     );
   const done: string[] = [];
 
-  // a long evening: full Liste and Auswertung, then a hand left where it is Anna's turn
+  // a long evening: full score sheet and evaluation, then a hand left where it is Anna's turn
   const stamm = await openTable('Stammtisch', [anna!, heinz!, kurt!, lotte!], 4);
   await playHands(stamm.clients, 25);
   const annasTurn = (t: TableView) =>
@@ -69,7 +69,7 @@ async function main() {
   }
   done.push(`Stammtisch      #/table/${stamm.id}   25+ games, Anna's turn in a running hand`);
 
-  // closed by the host after a short round → Archiv
+  // closed by the host after a short round → archive
   const dienstag = await openTable('Dienstagsrunde', [anna!, heinz!, otto!], 3);
   await playHands(dienstag.clients, 8);
   await send(dienstag.clients[0]!, { type: 'archive' }, dienstag.clients);

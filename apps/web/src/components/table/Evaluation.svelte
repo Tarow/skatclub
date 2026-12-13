@@ -28,22 +28,22 @@
   const games = $derived(s.byGame.map((g) => ({ ...g, game: gameOfKey(g.key) })));
 </script>
 
-<div class="auswertung">
+<div class="evaluation">
   <header>
     <div class="lead">
-      <a class="back" href={links.liste(t.id)}>{msg.gr_back()}</a>
+      <a class="back" href={links.scoreSheet(t.id)}>{msg.gr_back()}</a>
       <div class="titles">
-        <h1 class="display">{msg.aw_title()}</h1>
+        <h1 class="display">{msg.ev_title()}</h1>
         <span>{t.name}</span>
       </div>
     </div>
     <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
   </header>
 
-  <section class="summary on-table" aria-label={msg.aw_title()}>
+  <section class="summary on-table" aria-label={msg.ev_title()}>
     <dl>
       <div>
-        <dt>{msg.aw_games()}</dt>
+        <dt>{msg.ev_games()}</dt>
         <dd>{s.games}</dd>
       </div>
       <div>
@@ -57,9 +57,9 @@
       <div class="top">
         <dt>
           <span class="desk-only">
-            {topText ? msg.aw_top_desk({ name: topText.name, contract: topText.contract }) : msg.aw_top()}
+            {topText ? msg.ev_top_desk({ name: topText.name, contract: topText.contract }) : msg.ev_top()}
           </span>
-          <span class="phone-only">{msg.aw_top()}</span>
+          <span class="phone-only">{msg.ev_top()}</span>
         </dt>
         <dd>{topText?.value ?? '–'}</dd>
         {#if topText}
@@ -71,21 +71,21 @@
 
   <div class="cards">
     <section class="panel card" aria-labelledby="aw-players">
-      <h2 id="aw-players" class="sr-only">{msg.aw_players()}</h2>
+      <h2 id="aw-players" class="sr-only">{msg.ev_players()}</h2>
       <div class="table" role="table" aria-labelledby="aw-players">
         <div class="tr th" role="row">
-          <span role="columnheader">{msg.aw_col_player()}</span>
-          <span role="columnheader" class="r">{msg.aw_col_loss()}</span>
-          <span role="columnheader" class="r">{msg.aw_col_solo()}</span>
+          <span role="columnheader">{msg.ev_col_player()}</span>
+          <span role="columnheader" class="r">{msg.ev_col_loss()}</span>
+          <span role="columnheader" class="r">{msg.ev_col_solo()}</span>
         </div>
         {#each players as p (p.id)}
-          <a class="tr" role="row" href={links.player(t.id, 'auswertung', p.id)}>
+          <a class="tr" role="row" href={links.player(t.id, 'evaluation', p.id)}>
             <span role="cell" class="who">
               <Disc name={m.nameOf(p.id)} tone={m.toneOf(p.id)} size={40} />
               <strong>{m.nameOf(p.id)}</strong>
             </span>
             <span role="cell" class="r loss">{p.loss}</span>
-            <span role="cell" class="r">{msg.aw_of({ a: p.soloWon, b: p.soloPlayed })}</span>
+            <span role="cell" class="r">{msg.ev_of({ a: p.soloWon, b: p.soloPlayed })}</span>
           </a>
         {/each}
       </div>
@@ -93,7 +93,7 @@
 
     <div class="side">
       <section class="panel card" aria-labelledby="aw-games">
-        <h2 id="aw-games" class="kicker">{msg.aw_games_kinds()}</h2>
+        <h2 id="aw-games" class="kicker">{msg.ev_games_kinds()}</h2>
         <dl class="bars">
           {#each games as g (g.key)}
             <div>
@@ -110,7 +110,7 @@
 </div>
 
 <style>
-  .auswertung {
+  .evaluation {
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -119,7 +119,7 @@
     background: var(--paper);
     color: var(--ink);
   }
-  .auswertung :global(:focus-visible) {
+  .evaluation :global(:focus-visible) {
     outline-color: var(--focus);
   }
   header {
@@ -314,7 +314,7 @@
   }
 
   @media (max-width: 760px) {
-    .auswertung {
+    .evaluation {
       gap: 12px;
       padding: calc(env(safe-area-inset-top) + 10px) 16px 16px;
     }

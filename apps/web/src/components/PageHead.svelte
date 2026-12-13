@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { links } from '../lib/routes';
   import type { Me } from '../lib/api';
   import { logout } from '../lib/session';
@@ -7,7 +8,13 @@
 
   /** me: the phone gets the profile menu next to the back button (desktop has it in the top bar) */
   /** back: "phone" leaves the desktop without the back button, its top bar leads home */
-  let { title, me, back = 'always' }: { title: string; me?: Me; back?: 'always' | 'phone' } = $props();
+  /** children: a control at the right end on the desktop, under the title on the phone */
+  let {
+    title,
+    me,
+    back = 'always',
+    children,
+  }: { title: string; me?: Me; back?: 'always' | 'phone'; children?: Snippet } = $props();
 
   function goBack(e: MouseEvent) {
     // opened straight from a link or bookmark: there is no app screen to go back to
@@ -21,6 +28,7 @@
 <div class="page-head">
   <a class="back" class:phone={back === 'phone'} href={links.lobby} onclick={goBack}>{m.nav_back()}</a>
   <h1 class="display">{title}</h1>
+  {#if children}<div class="extra">{@render children()}</div>{/if}
   {#if me}<span class="menu"><ProfileMenu {me} variant="phone" onLogout={logout} /></span>{/if}
 </div>
 
@@ -54,6 +62,9 @@
   .menu {
     display: none;
   }
+  .extra {
+    margin-left: auto;
+  }
   @media (min-width: 761px) {
     .back.phone {
       display: none;
@@ -73,6 +84,11 @@
       order: 1;
       padding: 0 2px;
       font-size: var(--fs-3xl);
+    }
+    .extra {
+      flex: 1 0 100%;
+      order: 2;
+      margin: 4px 0 0;
     }
   }
 </style>

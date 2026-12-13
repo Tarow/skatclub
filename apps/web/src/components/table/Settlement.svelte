@@ -11,12 +11,12 @@
   import GameSummary from './GameSummary.svelte';
   import type { TableModel } from './model';
 
-  /** Abrechnung: a phase of the table screen, so the desktop header stays and only the content changes. */
+  /** settlement: a phase of the table screen, so the desktop header stays and only the content changes. */
   let { m, onnext }: { m: TableModel; onnext: () => void } = $props();
   let archiveOpen = $state(false);
 
   const t = $derived(m.t);
-  // every finished hand, also a passed one, has its row on the Liste
+  // every finished hand, also a passed one, has its row on the score sheet
   const row = $derived(t.scores.at(-1)!);
   // mirrors the server's rotation: the next active member after this dealer, in seat order
   const next = $derived.by(() => {
@@ -49,9 +49,9 @@
 
   <GameSummary {m} {row} />
 
-  <div class="liste-head">
-    <h2>{msg.table_liste()}</h2>
-    <Button size="sm" href={links.liste(t.id)}>{msg.li_open()}</Button>
+  <div class="sheet-head">
+    <h2>{msg.table_sheet()}</h2>
+    <Button size="sm" href={links.scoreSheet(t.id)}>{msg.sheet_open()}</Button>
   </div>
   <ul class="standings" aria-label={msg.res_standings()}>
     {#each standings as s (s.id)}
@@ -68,7 +68,7 @@
   </ul>
 
   <footer>
-    <span class="liste-link"><Button block href={links.liste(t.id)}>{msg.li_open()}</Button></span>
+    <span class="sheet-link"><Button block href={links.scoreSheet(t.id)}>{msg.sheet_open()}</Button></span>
     {#if m.myMember}
       <Button variant="primary" size="lg" block onclick={nextGame}>{msg.res_next_game()}</Button>
     {:else}
@@ -131,7 +131,7 @@
     font-weight: 900;
     font-family: var(--font-display);
   }
-  .liste-head {
+  .sheet-head {
     display: none;
   }
   .standings {
@@ -199,11 +199,11 @@
   footer :global(.btn) {
     height: 56px;
   }
-  .liste-link {
+  .sheet-link {
     display: block;
     margin-bottom: 8px;
   }
-  .liste-link :global(.btn) {
+  .sheet-link :global(.btn) {
     height: var(--tap);
   }
   .sub {
@@ -236,13 +236,13 @@
     .nav {
       display: none;
     }
-    .liste-head {
+    .sheet-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: -8px;
     }
-    .liste-head h2 {
+    .sheet-head h2 {
       font-size: var(--fs-lg);
       font-weight: 900;
       font-family: var(--font-display);
@@ -292,7 +292,7 @@
       max-width: 100%;
       font-size: var(--fs-xs);
     }
-    .liste-link {
+    .sheet-link {
       display: none;
     }
     footer {

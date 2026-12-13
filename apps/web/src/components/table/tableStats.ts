@@ -10,7 +10,7 @@ interface PlayerAtTable {
   best: number | null;
 }
 
-/** Everything the Auswertung and the Spielerkarte show about one table, read from its Liste. */
+/** Everything the evaluation and the player card show about one table, read from its score sheet. */
 export function tableStats(t: TableView) {
   const games = t.scores.filter((r) => r.result.kind !== 'passed').length;
   // each trigger earns one Bockrunde; rounds earned while others are pending are played back to back

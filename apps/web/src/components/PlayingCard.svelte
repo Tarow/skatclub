@@ -123,7 +123,7 @@
       <span class="art"><CourtArt deck={deck.id} suit={suit!} rank={court} /></span>
     {:else if rank === 'A' && deck.id === 'german'}
       <!-- the Daus (from "deuce") carries two signs -->
-      <span class="daus">
+      <span class="deuce">
         <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" />
         <SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" />
       </span>
@@ -191,8 +191,8 @@
     border: 0;
     background: none;
     font-family: var(--font-card);
-    --suit-kreuz: var(--card-ink);
-    --suit-pik: var(--card-pik);
+    --suit-clubs: var(--card-ink);
+    --suit-spades: var(--card-spades);
     line-height: 1;
     text-align: left;
     user-select: none;
@@ -283,7 +283,7 @@
     width: 44cqw;
     transform: translate(-50%, -50%);
   }
-  .daus {
+  .deuce {
     position: absolute;
     left: 50%;
     top: 50%;
@@ -291,7 +291,7 @@
     display: grid;
     transform: translate(-50%, -50%);
   }
-  .daus > :global(svg + svg) {
+  .deuce > :global(svg + svg) {
     margin-top: -14%;
   }
 

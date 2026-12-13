@@ -6,7 +6,7 @@
     signedIn = false,
     onchange,
   }: {
-    /** compact: DE | EN pill (sign-in screens); full: Deutsch | English (Einstellungen) */
+    /** compact: DE | EN pill (sign-in screens); full: Deutsch | English (settings) */
     variant?: 'compact' | 'full';
     signedIn?: boolean;
     onchange?: (l: Locale) => void;

@@ -13,22 +13,23 @@ describe('parseRoute', () => {
     });
     expect(links.table(7, 'K7 · PIK · 42')).toBe('#/table/7?invite=K7PIK42');
     expect(parseRoute(links.table(7, 'K7 · PIK · 42'))).toMatchObject({ view: 'table', invite: 'K7PIK42' });
-    expect(parseRoute(links.liste(7))).toMatchObject({ view: 'liste', handNo: null });
-    expect(parseRoute(links.liste(7, 3))).toMatchObject({ view: 'liste', handNo: 3 });
-    expect(parseRoute(links.auswertung(7))).toMatchObject({ view: 'auswertung' });
-    expect(parseRoute(links.player(7, 'liste', 12, 3))).toMatchObject({ view: 'liste', handNo: 3, playerId: 12 });
-    expect(parseRoute(links.player(7, 'auswertung', 12))).toMatchObject({ view: 'auswertung', playerId: 12 });
+    expect(parseRoute(links.scoreSheet(7))).toMatchObject({ view: 'sheet', handNo: null });
+    expect(parseRoute(links.scoreSheet(7, 3))).toMatchObject({ view: 'sheet', handNo: 3 });
+    expect(parseRoute(links.evaluation(7))).toMatchObject({ view: 'evaluation' });
+    expect(parseRoute(links.player(7, 'sheet', 12, 3))).toMatchObject({ view: 'sheet', handNo: 3, playerId: 12 });
+    expect(parseRoute(links.player(7, 'evaluation', 12))).toMatchObject({ view: 'evaluation', playerId: 12 });
   });
 
   it('builds the way back from a player card to the tab it was opened on', () => {
     expect(links.tab(7, 'table')).toBe(links.table(7));
-    expect(links.tab(7, 'liste', 3)).toBe(links.liste(7, 3));
-    expect(links.tab(7, 'auswertung', null)).toBe(links.auswertung(7));
+    expect(links.tab(7, 'sheet', 3)).toBe(links.scoreSheet(7, 3));
+    expect(links.tab(7, 'evaluation', null)).toBe(links.evaluation(7));
   });
 
   it('reads the app screens', () => {
-    expect(parseRoute(links.stats())).toEqual({ name: 'stats', userId: null });
-    expect(parseRoute(links.stats(4))).toEqual({ name: 'stats', userId: 4 });
+    expect(parseRoute(links.stats())).toEqual({ name: 'stats', year: null });
+    expect(parseRoute(links.stats(2026))).toEqual({ name: 'stats', year: 2026 });
+    expect(parseRoute('#/stats?year=abc')).toEqual({ name: 'stats', year: null });
     expect(parseRoute(links.admin('auth'))).toEqual({ name: 'admin', tab: 'auth' });
     expect(parseRoute(links.admin('users'))).toEqual({ name: 'admin', tab: 'users' });
     expect(parseRoute('#/admin')).toEqual({ name: 'admin', tab: 'users' });

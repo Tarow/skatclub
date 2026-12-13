@@ -27,6 +27,11 @@ export const idParams = z.object({ id: intParam });
 export const codeParams = z.object({ code: z.string().max(40) });
 export const pageQuery = z.object({ offset: intParam.min(0).default(0) });
 export const handParams = z.object({ id: intParam, no: intParam });
+/** year 0 is every year; tz is the viewer's offset from UTC in minutes, so years end at their midnight */
+export const myStatsQuery = z.object({
+  year: intParam.min(0).max(9999).default(0),
+  tz: intParam.min(-840).max(840).default(0),
+});
 
 export const registration = z.object({
   username: username.max(DISPLAY_NAME_MAX),

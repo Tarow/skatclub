@@ -310,7 +310,7 @@ export function apply(prev: HandState, seat: Seat, action: Action, at = Date.now
 }
 
 /**
- * Reizen in up to three rounds: 1. Middlehand bids to Forehand, 2. Rearhand bids to the survivor,
+ * Bidding in up to three rounds: 1. Middlehand bids to Forehand, 2. Rearhand bids to the survivor,
  * 3. if nobody has bid yet, the survivor may open at 18 or pass.
  */
 function doBidding(s: HandState, seat: Seat, a: Action) {

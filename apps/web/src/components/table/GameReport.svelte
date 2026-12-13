@@ -30,7 +30,7 @@
 
   const r = $derived(row.result);
   const nameAt = (s: number) => m.nameOf(row.players[s]);
-  const href = (n: number) => links.liste(m.t.id, n);
+  const href = (n: number) => links.scoreSheet(m.t.id, n);
   const declTricks = $derived(
     r.kind === 'game' && record ? record.tricks.filter((t) => t.winner === r.declarer).length : 0,
   );
@@ -52,7 +52,7 @@
 
 <article class="report">
   <div class="nav">
-    <a class="pill back" href={links.liste(m.t.id)}>{msg.gr_back()}</a>
+    <a class="pill back" href={links.scoreSheet(m.t.id)}>{msg.gr_back()}</a>
     <strong>{msg.table_game_no({ n: row.handNo })}</strong>
     <span class="arrows">
       <a class="round" href={prev ? href(prev) : undefined} aria-label={msg.gr_prev()} aria-disabled={!prev}>‹</a>
@@ -297,7 +297,7 @@
     color: var(--ink);
   }
 
-  /* desktop: compact report in the Liste side panel, the tricks scroll inside it */
+  /* desktop: compact report in the score sheet side panel, the tricks scroll inside it */
   @media (min-width: 1024px) {
     .report {
       flex: 1 1 auto;

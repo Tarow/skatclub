@@ -29,7 +29,7 @@
   "lobby_code_placeholder": "e.g. K7 PIK 42",
   "card_seats_label": "{taken} taken, {free} free",
   "lobby_archive": "Archive",
-  "lobby_open_liste": "View score sheet",
+  "lobby_open_sheet": "View score sheet",
   "ar_back": "‹ Tables",
   "ar_count": [
     {

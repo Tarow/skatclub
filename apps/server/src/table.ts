@@ -49,6 +49,15 @@ interface CurrentHand {
 
 export class TableError extends CodedError {}
 
+/**
+ * SQL for whether the member row `me` left its table early: someone else stayed longer. The last one to leave closed
+ * the table and did not leave it early.
+ */
+export const leftEarlySql = (me: string) =>
+  `(${me}.left_at IS NOT NULL AND EXISTS (
+     SELECT 1 FROM table_members o WHERE o.table_id = ${me}.table_id AND o.user_id != ${me}.user_id
+       AND (o.left_at IS NULL OR o.left_at > ${me}.left_at)))`;
+
 /** a member now or at any time before, also of an archived table */
 export const everMember = (db: DB, tableId: number, userId: number) =>
   !!db.prepare('SELECT 1 FROM table_members WHERE table_id = ? AND user_id = ?').get(tableId, userId);
@@ -185,7 +194,7 @@ export class Table {
     return true;
   }
 
-  /** Makes the table read-only. An unfinished hand is dropped: only completed games are on the Liste. */
+  /** Makes the table read-only. An unfinished hand is dropped: only completed games are on the score sheet. */
   archive(reason: ArchiveReason) {
     if (this.archived) return;
     this.current = null;
@@ -411,7 +420,7 @@ export class Table {
   }
 }
 
-/** closed tables per request of the Archiv; it loads more while scrolling */
+/** closed tables per request of the archive; it loads more while scrolling */
 export const ARCHIVE_PAGE = 20;
 
 const CODE_RANKS = ['B', 'D', 'K', 'A'];
@@ -484,12 +493,8 @@ export class TableManager {
         ?.total ?? 0;
     const rows = query<Omit<ArchivedTable, 'standings' | 'left'> & { left: number }>(
       this.db,
-      // left early: someone else stayed longer; the last one to leave closed the table and did not leave it early
       `SELECT t.id, t.name, t.hand_no AS games,
-           (SELECT MAX(h.ended_at) FROM hands h WHERE h.table_id = t.id) AS lastAt,
-           me.left_at IS NOT NULL AND EXISTS (
-             SELECT 1 FROM table_members o WHERE o.table_id = t.id AND o.user_id != me.user_id
-               AND (o.left_at IS NULL OR o.left_at > me.left_at)) AS left
+           (SELECT MAX(h.ended_at) FROM hands h WHERE h.table_id = t.id) AS lastAt, ${leftEarlySql('me')} AS left
          ${mine} ORDER BY lastAt DESC, t.id DESC LIMIT :limit OFFSET :offset`,
     ).all({ user: userId, archived: ARCHIVED, limit: ARCHIVE_PAGE, offset });
     const standings = query<ArchivedTable['standings'][number]>(

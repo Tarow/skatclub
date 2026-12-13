@@ -89,7 +89,7 @@
     {/if}
 
     <ellipse class="o skin" cx="50" cy="32" rx="9" ry="11" />
-    <g fill="var(--suit-herz)" opacity="0.2">
+    <g fill="var(--suit-hearts)" opacity="0.2">
       <circle cx="44.6" cy="36.4" r="2.2" />
       <circle cx="55.4" cy="36.4" r="2.2" />
     </g>
@@ -192,8 +192,8 @@
     {:else if f.held === 'flower'}
       <path class="o" fill="var(--s)" d="M34 86C33 79 30 74 27 72L20.5 72C19.5 77 20 82 22 86Z" />
       <path class="stem" d="M28 69C28 63 29 58 31 52" />
-      <path class="o" fill="var(--suit-gruen)" d="M28.5 62C25 60 24 58 24.5 56C27 57 28.5 59 28.5 62Z" />
-      <g class="o" fill="var(--suit-herz)">
+      <path class="o" fill="var(--suit-leaves)" d="M28.5 62C25 60 24 58 24.5 56C27 57 28.5 59 28.5 62Z" />
+      <g class="o" fill="var(--suit-hearts)">
         <circle cx="31" cy="47.5" r="2" />
         <circle cx="33.9" cy="49.6" r="2" />
         <circle cx="32.8" cy="52.9" r="2" />
@@ -277,7 +277,7 @@
   }
   .stem {
     fill: none;
-    stroke: var(--suit-gruen);
+    stroke: var(--suit-leaves);
     stroke-width: 1.3;
   }
   .rule {

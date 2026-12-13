@@ -21,9 +21,9 @@
   import ArchiveDialog from './ArchiveDialog.svelte';
   import Hand from './Hand.svelte';
   import PlayButton from './PlayButton.svelte';
-  import Auswertung from './Auswertung.svelte';
-  import Liste from './Liste.svelte';
-  import ListeCard from './ListeCard.svelte';
+  import Evaluation from './Evaluation.svelte';
+  import ScoreSheet from './ScoreSheet.svelte';
+  import ScoreSheetCard from './ScoreSheetCard.svelte';
   import PhaseSteps from './PhaseSteps.svelte';
   import PlayerCard from './PlayerCard.svelte';
   import PreStart from './PreStart.svelte';
@@ -103,7 +103,7 @@
   const pressing = $derived(
     !!m && h?.phase === 'declaring' && h.skatTaken === true && h.declarer === m.you && !pressed,
   );
-  // your own Ansage: the side column and the phone sheet need the room
+  // your own declaration: the side column and the phone sheet need the room
   const announcing = $derived(!!m && h?.phase === 'declaring' && m.myTurn && !pressing);
   const stepNow = $derived(pressing ? 'skat' : h?.phase);
   const subtitle = $derived.by(() => {
@@ -166,10 +166,10 @@
     <span class="spinner" aria-hidden="true"></span>
     <p>{msg.table_connecting()}</p>
   </div>
-{:else if view === 'liste' || (view === 'table' && t.archived)}
-  <Liste {m} {handNo} oninvite={shareLink} copied={link.copied} />
-{:else if view === 'auswertung'}
-  <Auswertung {m} />
+{:else if view === 'sheet' || (view === 'table' && t.archived)}
+  <ScoreSheet {m} {handNo} oninvite={shareLink} copied={link.copied} />
+{:else if view === 'evaluation'}
+  <Evaluation {m} />
 {:else}
   <div class="screen on-table" class:playing={h?.phase === 'playing'} class:announcing class:settling>
     <header class="bar">
@@ -189,8 +189,8 @@
         <ProfileMenu {me} onLogout={logout}>
           {#snippet head()}
             <span class="label">{t.name}</span>
-            <a class="item" role="menuitem" href={links.auswertung(t.id)}>
-              {msg.tm_auswertung()}<span aria-hidden="true" class="chev">›</span>
+            <a class="item" role="menuitem" href={links.evaluation(t.id)}>
+              {msg.tm_evaluation()}<span aria-hidden="true" class="chev">›</span>
             </a>
             <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
               {msg.wr_rules()}<span aria-hidden="true" class="chev">›</span>
@@ -287,7 +287,7 @@
             {@render trickCards()}
           </div>
         {/if}
-        <div class="mini"><ListeCard {m} /></div>
+        <div class="mini"><ScoreSheetCard {m} /></div>
       </aside>
 
       {#if m.you !== null}
@@ -563,8 +563,8 @@
     padding-top: 4px;
     border-radius: 0;
   }
-  /* phone Ansage: the table steps aside so the whole choice fits above the fold, as in the design */
-  /* phone Ansage: the game choice needs the room, so only the seats stay on the felt */
+  /* phone declaration: the table steps aside so the whole choice fits above the fold, as in the design */
+  /* phone declaration: the game choice needs the room, so only the seats stay on the felt */
   .announcing .center {
     display: none;
   }

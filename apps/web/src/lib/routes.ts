@@ -1,5 +1,5 @@
 /** what a table route shows; every one of them stays on the same table connection */
-export type TableTab = 'table' | 'liste' | 'auswertung';
+export type TableTab = 'table' | 'sheet' | 'evaluation';
 export type AdminTab = 'users' | 'auth';
 
 export type Route =
@@ -12,7 +12,8 @@ export type Route =
       /** the invite code a shared link carries; guests need it to join */
       invite: string | null;
     }
-  | { name: 'stats'; userId: number | null }
+  /** year: the period filter, null for all years */
+  | { name: 'stats'; year: number | null }
   | { name: 'admin'; tab: AdminTab }
   | { name: 'account' | 'settings' | 'deck' | 'archive' | 'newTable' | 'lobby' };
 
@@ -25,25 +26,24 @@ const tab = (id: number, view: TableTab, handNo?: number | null) =>
 export const links = {
   lobby: '#/',
   newTable: '#/new',
-  archive: '#/archiv',
+  archive: '#/archive',
   settings: '#/settings',
   deck: '#/deck',
   account: '#/account',
-  stats: (userId?: number) => (userId === undefined ? '#/stats' : `#/stats/${userId}`),
+  stats: (year?: number | null) => (year ? `#/stats?year=${year}` : '#/stats'),
   admin: (t: AdminTab) => `#/admin/${t}`,
   table,
-  liste: (id: number, handNo?: number | null) => tab(id, 'liste', handNo),
-  auswertung: (id: number) => tab(id, 'auswertung'),
+  scoreSheet: (id: number, handNo?: number | null) => tab(id, 'sheet', handNo),
+  evaluation: (id: number) => tab(id, 'evaluation'),
   /** a table tab, e.g. to return to from a player card */
   tab,
   player: (id: number, view: Exclude<TableTab, 'table'>, playerId: number, handNo?: number | null) =>
-    `${tab(id, view, handNo)}/spieler/${playerId}`,
+    `${tab(id, view, handNo)}/player/${playerId}`,
 };
 
-const TABLE_RE = /^#\/table\/(\d+)(?:\/(liste|auswertung)(?:\/(\d+))?(?:\/spieler\/(\d+))?)?/;
-const STATS_RE = /^#\/stats(?:\/(\d+))?/;
+const TABLE_RE = /^#\/table\/(\d+)(?:\/(sheet|evaluation)(?:\/(\d+))?(?:\/player\/(\d+))?)?/;
 const num = (s: string | undefined) => (s ? +s : null);
-const isTab = (s: string | undefined): s is 'liste' | 'auswertung' => s === 'liste' || s === 'auswertung';
+const isTab = (s: string | undefined): s is 'sheet' | 'evaluation' => s === 'sheet' || s === 'evaluation';
 
 /** the screen a location hash points at; anything unknown is the lobby */
 export function parseRoute(hash: string): Route {
@@ -58,8 +58,10 @@ export function parseRoute(hash: string): Route {
       invite: new URLSearchParams(hash.split('?')[1] ?? '').get('invite'),
     };
   }
-  const s = STATS_RE.exec(hash);
-  if (s) return { name: 'stats', userId: num(s[1]) };
+  if (/^#\/stats(?:\?|$)/.test(hash)) {
+    const year = Number(new URLSearchParams(hash.split('?')[1] ?? '').get('year'));
+    return { name: 'stats', year: Number.isInteger(year) && year > 0 ? year : null };
+  }
   if (hash.startsWith(links.account)) return { name: 'account' };
   if (hash.startsWith('#/admin'))
     return { name: 'admin', tab: hash.startsWith(links.admin('auth')) ? 'auth' : 'users' };

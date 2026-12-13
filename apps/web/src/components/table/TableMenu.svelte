@@ -11,7 +11,7 @@
   import GuestPill from '../GuestPill.svelte';
   import { moveMenuFocus, profileItems } from '../ProfileMenu.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
-  import ListeCard from './ListeCard.svelte';
+  import ScoreSheetCard from './ScoreSheetCard.svelte';
   import RulesList from './RulesList.svelte';
   import type { TableModel } from './model';
 
@@ -70,7 +70,7 @@
       {#if h}<span>{msg.table_game_no({ n: m.gameNo })}</span>{/if}
     </div>
 
-    <ListeCard {m} more role="menuitem" />
+    <ScoreSheetCard {m} more role="menuitem" />
 
     <div class="panel list">
       {#if h?.lastTrick}
@@ -79,8 +79,8 @@
           <small>{m.lastTrickLine} ›</small>
         </button>
       {/if}
-      <a class="item" role="menuitem" href={links.auswertung(t.id)}>
-        <span>{msg.tm_auswertung()}</span><small aria-hidden="true">›</small>
+      <a class="item" role="menuitem" href={links.evaluation(t.id)}>
+        <span>{msg.tm_evaluation()}</span><small aria-hidden="true">›</small>
       </a>
       <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => ((open = false), (rulesOpen = true))}>
         <span>{msg.wr_rules()}</span><small>{rulesSummary} ›</small>

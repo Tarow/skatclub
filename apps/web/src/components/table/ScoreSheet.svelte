@@ -22,16 +22,16 @@
   const archivedNote = $derived.by(() => {
     if (!t.archived) return null;
     const date = dateFmt({ day: 'numeric', month: 'long', year: 'numeric' }).format(t.archived.at);
-    return t.archived.reason === 'manual' ? msg.li_archived_manual({ date }) : msg.li_archived_auto({ date });
+    return t.archived.reason === 'manual' ? msg.sheet_archived_manual({ date }) : msg.sheet_archived_auto({ date });
   });
   const ts = $derived(tableStats(t));
   type Filter = 'all' | 'lost' | 'bock' | 'mine';
   let filter = $state<Filter>('all');
   const FILTERS: { id: Filter; label: () => string }[] = [
-    { id: 'all', label: msg.li_filter_all },
-    { id: 'lost', label: msg.li_filter_lost },
-    { id: 'bock', label: msg.li_filter_bock },
-    { id: 'mine', label: msg.li_filter_mine },
+    { id: 'all', label: msg.sheet_filter_all },
+    { id: 'lost', label: msg.sheet_filter_lost },
+    { id: 'bock', label: msg.sheet_filter_bock },
+    { id: 'mine', label: msg.sheet_filter_mine },
   ];
 
   // every member who ever appears on the sheet gets a column
@@ -66,7 +66,7 @@
       return {
         who: null,
         title: msg.res_passed(),
-        meta: msg.li_all_passed_meta(),
+        meta: msg.sheet_all_passed_meta(),
         ann: '–',
         value: '–',
         res: '',
@@ -83,12 +83,12 @@
             : msg.gr_ramsch_loses({ names: listNames(losers), count: losers.length }),
         ann: r.durchmarsch !== null ? 'Durchmarsch' : '–',
         value: r.loss,
-        res: msg.li_lost(),
+        res: msg.sheet_lost(),
         lost: true,
       };
     }
     const d = row.players[r.declarer]!;
-    const ann = [r.kontra !== null && 'Kontra', r.re && 'Re', r.overbid && msg.li_overbid()]
+    const ann = [r.kontra !== null && 'Kontra', r.re && 'Re', r.overbid && msg.sheet_overbid()]
       .filter(Boolean)
       .join(' · ');
     return {
@@ -97,7 +97,7 @@
       meta: ann,
       ann: ann || '–',
       value: r.finalValue,
-      res: r.won ? msg.li_won() : msg.li_lost(),
+      res: r.won ? msg.sheet_won() : msg.sheet_lost(),
       lost: !r.won,
     };
   }
@@ -111,7 +111,7 @@
 
 {#snippet entry(v: string | null)}
   {#if v === null}
-    <span class="deals" role="img" aria-label={msg.li_role_deals()}>
+    <span class="deals" role="img" aria-label={msg.sheet_role_deals()}>
       <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
         <rect x="1.5" y="1.5" width="11" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" />
       </svg>
@@ -129,28 +129,28 @@
   {/if}
 {/snippet}
 
-<div class="liste" class:detail={current !== null}>
+<div class="score-sheet" class:detail={current !== null}>
   <!-- desktop: one header line across both columns; the phone keeps the big title in the list column -->
   <header class="bar">
     {#if t.archived}
-      <a class="pill" href={links.archive}>{msg.li_back_archive()}</a>
+      <a class="pill" href={links.archive}>{msg.sheet_back_archive()}</a>
     {:else}
-      <a class="pill" href={links.table(t.id)}>{msg.li_back_table()}</a>
+      <a class="pill" href={links.table(t.id)}>{msg.sheet_back_table()}</a>
     {/if}
-    <strong>{msg.table_liste()} · {t.name}</strong>
+    <strong>{msg.table_sheet()} · {t.name}</strong>
     <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
   </header>
   <section class="main">
     <div class="nav">
       {#if t.archived}
-        <a class="pill" href={links.archive}>{msg.li_back_archive()}</a>
+        <a class="pill" href={links.archive}>{msg.sheet_back_archive()}</a>
       {:else}
-        <a class="pill" href={links.table(t.id)}>{msg.li_back_table()}</a>
+        <a class="pill" href={links.table(t.id)}>{msg.sheet_back_table()}</a>
       {/if}
     </div>
     <div class="title">
       <div class="h1row">
-        <h1 class="display">{msg.table_liste()}</h1>
+        <h1 class="display">{msg.table_sheet()}</h1>
         {#if archivedNote}<span class="archived" title={archivedNote}>
             {msg.ar_closed()}<span class="sr-only"> · {archivedNote}</span>
           </span>{/if}
@@ -160,10 +160,10 @@
       </p>
     </div>
 
-    <ul class="totals on-table" aria-label={msg.li_standings()}>
+    <ul class="totals on-table" aria-label={msg.sheet_standings()}>
       {#each columns as id (id)}
         <li>
-          <a class="tot" href={links.player(t.id, 'liste', id)} aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
+          <a class="tot" href={links.player(t.id, 'sheet', id)} aria-label={msg.pc_label({ name: m.nameOf(id) })}></a>
           <Disc name={m.nameOf(id)} tone={m.toneOf(id)} size={34} />
           <strong>{lossPoints(t.totals[id] ?? 0)}</strong>
           <span>{m.nameOf(id)}</span>
@@ -171,12 +171,12 @@
       {/each}
     </ul>
 
-    <a class="aw" href={links.auswertung(t.id)}>
+    <a class="to-evaluation" href={links.evaluation(t.id)}>
       <span class="line">{msg.table_games_count({ n: ts.games })}</span>
-      <span class="go">{msg.li_auswertung()}</span>
+      <span class="go">{msg.sheet_evaluation()}</span>
     </a>
 
-    <div class="filters" role="radiogroup" aria-label={msg.li_filter_label()}>
+    <div class="filters" role="radiogroup" aria-label={msg.sheet_filter_label()}>
       {#each FILTERS as f (f.id)}
         <button role="radio" aria-checked={filter === f.id} class:on={filter === f.id} onclick={() => (filter = f.id)}>
           {f.label()}
@@ -189,7 +189,7 @@
       {#each rows as row (row.handNo)}
         {@const d = describe(row)}
         <li>
-          <a href={links.liste(t.id, row.handNo)} class:sel={shown?.handNo === row.handNo} class="row">
+          <a href={links.scoreSheet(t.id, row.handNo)} class:sel={shown?.handNo === row.handNo} class="row">
             <span class="n">{row.handNo}</span>
             {@render ini(d.who, 40)}
             <span class="txt">
@@ -202,7 +202,7 @@
         </li>
       {:else}
         <li class="empty">
-          {t.scores.length ? msg.li_no_match() : msg.li_empty()}
+          {t.scores.length ? msg.sheet_no_match() : msg.sheet_empty()}
         </li>
       {/each}
     </ol>
@@ -212,19 +212,20 @@
       <table>
         <thead>
           <tr>
-            <th>{msg.li_col_no()}</th><th>{msg.li_col_game()}</th><th>{msg.li_col_announcements()}</th><th class="r">
-              {msg.li_col_value()}
-            </th><th>{msg.li_col_result()}</th>
+            <th>{msg.sheet_col_no()}</th><th>{msg.sheet_col_game()}</th><th>{msg.sheet_col_announcements()}</th><th
+              class="r">
+              {msg.sheet_col_value()}
+            </th><th>{msg.sheet_col_result()}</th>
             {#each columns as id (id)}<th class="c">{m.nameOf(id)}</th>{/each}
           </tr>
         </thead>
         <tbody>
           {#each rows as row (row.handNo)}
             {@const d = describe(row)}
-            <tr class:sel={shown?.handNo === row.handNo} onclick={() => go(links.liste(t.id, row.handNo))}>
+            <tr class:sel={shown?.handNo === row.handNo} onclick={() => go(links.scoreSheet(t.id, row.handNo))}>
               <td class="n">{row.handNo}</td>
               <td>
-                <a class="game" href={links.liste(t.id, row.handNo)}>
+                <a class="game" href={links.scoreSheet(t.id, row.handNo)}>
                   {@render ini(d.who, 30)}
                   <!-- the dealer shows as the card icon in their column -->
                   <strong>{d.title}</strong>
@@ -244,14 +245,14 @@
 
     {#if !t.archived}
       <div class="actions">
-        <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.li_invite()}</Button>
+        <Button size="sm" onclick={oninvite}>{copied ? msg.link_copied() : msg.sheet_invite()}</Button>
         {#if m.myMember}
           <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !m.myMember!.active })}>
-            {m.myMember.active ? msg.take_break() : msg.li_play_again()}
+            {m.myMember.active ? msg.take_break() : msg.sheet_play_again()}
           </Button>
         {/if}
         {#if m.isHost && m.running}
-          <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.li_redeal()}</Button>
+          <Button size="sm" onclick={() => socket.send({ type: 'abort' })}>{msg.sheet_redeal()}</Button>
         {/if}
         <Button size="sm" variant="dashed" onclick={() => socket.send({ type: 'leave' })}>{msg.leave_table()}</Button>
       </div>
@@ -273,7 +274,7 @@
     vertical-align: middle;
     color: var(--muted);
   }
-  .liste {
+  .score-sheet {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 420px;
     gap: 24px;
@@ -375,7 +376,7 @@
     inset: 0;
     border-radius: calc(14px * var(--radius-scale));
   }
-  .aw {
+  .to-evaluation {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -391,14 +392,14 @@
     font-weight: 600;
     text-decoration: none;
   }
-  .aw .line {
+  .to-evaluation .line {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .aw .go {
+  .to-evaluation .go {
     flex: none;
     font-size: 0.875rem;
     font-weight: 800;
@@ -615,7 +616,7 @@
 
   /* desktop: the standings band runs disc, number and name side by side */
   @media (min-width: 1024px) {
-    .liste {
+    .score-sheet {
       row-gap: 18px;
       padding-top: 14px;
     }
@@ -649,12 +650,12 @@
     .filters button.on {
       background: var(--fill);
     }
-    .aw {
+    .to-evaluation {
       height: 52px;
       padding: 0 8px 0 18px;
       border-radius: var(--r-card);
     }
-    .aw .go {
+    .to-evaluation .go {
       display: flex;
       align-items: center;
       height: 36px;
@@ -691,7 +692,7 @@
   }
 
   @media (max-width: 1023px) {
-    .liste {
+    .score-sheet {
       grid-template-columns: minmax(0, 1fr);
       padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px);
     }

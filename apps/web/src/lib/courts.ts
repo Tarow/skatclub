@@ -23,7 +23,7 @@ interface CourtFigure {
 const BLUE = 'var(--court-blue)';
 const GOLD = 'var(--court-gold)';
 const INK = 'var(--card-ink)';
-const BROWN = 'var(--suit-eichel)';
+const BROWN = 'var(--suit-acorns)';
 const SILVER = 'var(--court-silver)';
 
 type Partial4 = Record<Suit, Partial<CourtFigure>>;

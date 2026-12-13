@@ -2,8 +2,8 @@ import { parseCards } from '../../packages/engine/src/index.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { forehandWins } from '../support/pages.ts';
 
-test('Kreuz: bidding, Skat pickup, discard, declaration and ten tricks; everyone sees the score', async ({ table }) => {
-  const t = await table('kreuz');
+test('Clubs: bidding, Skat pickup, discard, declaration and ten tricks; everyone sees the score', async ({ table }) => {
+  const t = await table('clubs');
   const { a, b, c, all } = t;
   await forehandWins(t);
 
@@ -31,7 +31,7 @@ test('Kreuz: bidding, Skat pickup, discard, declaration and ten tricks; everyone
     await expect(p.headline).toHaveText(`${b.name} gewinnt`);
     await expect(p.summary).toContainText('Kreuz mit 2');
     await expect(p.summary).toContainText('12 × 5 = 60');
-    // Verlustpunkte: a won game books nothing
+    // losses only: a won game books nothing
     await expect(p.standing(b.name)).toContainText('0');
   }
 });
@@ -95,7 +95,7 @@ test('Schwarz announced and missed: lost at the first trick the defenders take',
   }
 });
 
-test('Überreizt: Karo mit 1 bid at 30 is lost at 36', async ({ table }) => {
+test('Overbid: Diamonds mit 1 bid at 30 is lost at 36', async ({ table }) => {
   const t = await table('overbid');
   await forehandWins(t, 30);
   await t.b.takeSkat();

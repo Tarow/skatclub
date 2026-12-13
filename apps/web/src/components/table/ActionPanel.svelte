@@ -41,7 +41,7 @@
     if (!h.canRe) reDismissed = false;
   });
 
-  // Drücken comes first, then the Ansage; the engine takes both in one declare action.
+  // discarding comes first, then the declaration; the engine takes both in one declare action.
   // TableScreen owns `pressed` and resets it when the hand leaves the declaring phase.
 
   let game = $state<GameType>({ kind: 'suit', trump: 'C' });
@@ -435,7 +435,7 @@
   .value small {
     font-size: var(--fs-xs);
     font-weight: 700;
-    color: var(--pik);
+    color: var(--spades);
   }
   .value small.bad {
     color: var(--alert);

@@ -7,7 +7,7 @@
   import type { TableModel } from './model';
   import TrickArea from './TrickArea.svelte';
 
-  /** announcing: your own Ansage, after the Drücken */
+  /** announcing: your own declaration, after discarding */
   let { m, discard, announcing = false }: { m: TableModel; discard: Card[]; announcing?: boolean } = $props();
 
   const h = $derived(m.h!);

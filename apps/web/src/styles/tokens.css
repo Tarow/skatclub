@@ -38,7 +38,11 @@
   --selected: #eef0f7;
   --divider: #e6e3da;
   --alert: #c4321f;
-  --pik: #178046;
+  /* one line colour per scoring mode in the own stats, kept apart for colour-blind eyes (lib/scoring.ts) */
+  --mode-1: #1f3f9e;
+  --mode-2: #e2711d;
+  --mode-3: #7a58ec;
+  --spades: #178046;
 
   --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --font-body: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
@@ -116,7 +120,10 @@
   --selected: #f1e4c6;
   --divider: #e2d6bd;
   --alert: #9c2a22;
-  --pik: #1f6b3a;
+  --mode-1: #173a6e;
+  --mode-2: #c2611a;
+  --mode-3: #9068c8;
+  --spades: #1f6b3a;
   --font-display: 'Playfair Display Variable', Georgia, serif;
   --font-body: 'Source Serif 4 Variable', Georgia, serif;
   --bw: 1.5px;
@@ -148,7 +155,10 @@
   --selected: #4a5265;
   --divider: #4c5464;
   --alert: #ffb8ac;
-  --pik: #4fd18b;
+  --mode-1: #b3ecff;
+  --mode-2: #ff9a3d;
+  --mode-3: #c08cff;
+  --spades: #4fd18b;
   --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
   --font-body: 'Inter Variable', system-ui, sans-serif;
   --bw: 1px;
@@ -181,7 +191,10 @@
   --selected: #ffe3ec;
   --divider: #ead9c4;
   --alert: #c8174f;
-  --pik: #0d7a5c;
+  --mode-1: #1f3fae;
+  --mode-2: #e8631a;
+  --mode-3: #9266ee;
+  --spades: #0d7a5c;
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --font-body: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --bw: 2.5px;
@@ -213,7 +226,10 @@
   --selected: #f7dfae;
   --divider: #e8d2a8;
   --alert: #a8321a;
-  --pik: #3d6b2a;
+  --mode-1: #1d406a;
+  --mode-2: #c25a14;
+  --mode-3: #8e62c0;
+  --spades: #3d6b2a;
   --font-display: 'Fraunces Variable', Georgia, serif;
   --font-body: 'Work Sans Variable', system-ui, sans-serif;
   --bw: 2px;
@@ -245,7 +261,10 @@
   --selected: #f2f2f2;
   --divider: #d9d9d9;
   --alert: #d0021b;
-  --pik: #0a7a3c;
+  --mode-1: #123a9c;
+  --mode-2: #e2711d;
+  --mode-3: #8a68f0;
+  --spades: #0a7a3c;
   --font-display: 'Instrument Sans Variable', system-ui, sans-serif;
   --font-body: 'Instrument Sans Variable', system-ui, sans-serif;
   --bw: 1px;
@@ -277,7 +296,10 @@
   --selected: #523a86;
   --divider: #56408c;
   --alert: #ffa3c2;
-  --pik: #3df59a;
+  --mode-1: #b0f2ff;
+  --mode-2: #ff9f45;
+  --mode-3: #e27cff;
+  --spades: #3df59a;
   --font-display: 'Chakra Petch', system-ui, sans-serif;
   --font-body: 'Rubik Variable', system-ui, sans-serif;
   --bw: 1.5px;
@@ -310,7 +332,10 @@
   --selected: #f1ebff;
   --divider: #efe6f7;
   --alert: #b02d4c;
-  --pik: #1f7a55;
+  --mode-1: #22409f;
+  --mode-2: #e0701f;
+  --mode-3: #8f68f0;
+  --spades: #1f7a55;
   --font-display: 'Fredoka Variable', system-ui, sans-serif;
   --font-body: 'Nunito Variable', system-ui, sans-serif;
   --bw: 1px;
@@ -322,18 +347,18 @@
   --scrim: rgb(20 22 31 / 0.55);
 
   /* suits as UI glyphs follow the theme; card faces reset them to the fixed card inks (PlayingCard) */
-  --suit-kreuz: var(--ink);
-  --suit-pik: var(--pik);
-  --suit-herz: #d4301f;
-  --suit-karo: #b85a00;
-  --suit-eichel: #5c3a1c;
-  --suit-gruen: #2c6e3a;
-  --suit-herz-de: #b4231b;
-  --suit-schellen: #9a6200;
+  --suit-clubs: var(--ink);
+  --suit-spades: var(--spades);
+  --suit-hearts: #d4301f;
+  --suit-diamonds: #b85a00;
+  --suit-acorns: #5c3a1c;
+  --suit-leaves: #2c6e3a;
+  --suit-german-hearts: #b4231b;
+  --suit-bells: #9a6200;
   /* playing cards are not themed: they follow the deck setting only */
   --card-ink: #14161f;
   --card-face: #ffffff;
-  --card-pik: #178046;
+  --card-spades: #178046;
   --card-back: #1f3f9e;
   --card-back-disc: #f5cf3a;
   --font-card: 'Archivo Variable', 'Archivo', system-ui, sans-serif;

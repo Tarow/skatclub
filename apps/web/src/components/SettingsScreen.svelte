@@ -67,7 +67,7 @@
 
   {@render language('phone-only')}
 
-  <!-- one column on the phone in this order: Sprache, Kartenblatt, Darstellung, Spielen -->
+  <!-- one column on the phone in this order: language, deck, appearance, play -->
   <div class="cols">
     <div class="col">
       {@render language('desk-only')}

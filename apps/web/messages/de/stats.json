@@ -1,18 +1,81 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "st_decl_won": "als Alleinspieler gewonnen",
-  "st_decl_games": "selbst gespielt",
-  "st_favorites": "Lieblingsspiele",
-  "st_share_won": "Anteil · gewonnen",
-  "st_no_decl": "Noch kein Spiel als Alleinspieler.",
-  "st_last10": "Letzte 10 Alleinspiele",
-  "st_legend": "● gewonnen ✕ verloren",
-  "st_no_own": "Noch keine eigenen Spiele.",
-  "st_def_won": "Als Gegenspieler gewonnen",
-  "st_none": "Noch keine Spiele. Setz dich an einen {link}.",
-  "st_none_link": "Tisch",
   "st_mine": "Meine Statistik",
-  "st_overall": "Insgesamt",
-  "st_per_table": "Punkte pro Tisch",
-  "st_per_table_hint": "letzte {n} Tische"
+  "st_period": "Zeitraum",
+  "st_all": "Gesamt",
+  "st_games": "Spiele",
+  "st_games_sub": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "an {n} Tisch",
+        "nPlural=*": "an {n} Tischen"
+      }
+    }
+  ],
+  "st_solo": "Alleinspiele",
+  "st_defence": "Gegenspiele",
+  "st_won_share": "{n} gewonnen · {pct}",
+  "st_table_wins": "Tischsiege",
+  "st_of_tables": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "von {n} Tisch · {pct}",
+        "nPlural=*": "von {n} Tischen · {pct}"
+      }
+    }
+  ],
+  "st_chart": "Verlauf je Wertung",
+  "st_chart_since": "Summe seit {date}",
+  "st_since": "seit {date}",
+  "st_chart_year": "Summe {year}",
+  "st_chart_label": "Punkteverlauf je Wertung, {range}: {list}",
+  "st_up": "↑ Pluspunkte",
+  "st_down": "↓ Verlustpunkte",
+  "st_chart_empty": "Erscheint, sobald ein Tisch abgeschlossen ist.",
+  "st_tip": "{mode} · {n} an diesem Tisch · {total} gesamt",
+  "st_modes": "Wertungen",
+  "st_modes_hint": "zählen getrennt",
+  "st_lower": "weniger ist besser",
+  "st_higher": "mehr ist besser",
+  "st_tables": "Tische",
+  "st_avg": "Ø pro Tisch",
+  "st_best": "bester Tisch",
+  "st_sum": "Summe",
+  "st_last10": "letzte 10",
+  "st_won": "Gewonnen",
+  "st_overbid": "Überreizt",
+  "st_avg_bid": "Ø Reizwert",
+  "st_no_solo": "Noch kein Alleinspiel",
+  "st_kinds": "Spielarten",
+  "st_kinds_hint": "gespielt · gewonnen",
+  "st_kind_suit": "Farbe",
+  "st_kind_grand": "Grand",
+  "st_kind_null": "Null",
+  "st_kind_hand": "Hand",
+  "st_places": "Platzierungen",
+  "st_places_hint": [
+    {
+      "declarations": ["input n", "local nPlural = n: plural"],
+      "selectors": ["nPlural"],
+      "match": {
+        "nPlural=one": "{n} Tisch",
+        "nPlural=*": "{n} Tische"
+      }
+    }
+  ],
+  "st_place": "{n}. Platz",
+  "st_records": "Rekorde & Kontra",
+  "st_highest": "Höchstes Spiel",
+  "st_streak": "Längste Siegesserie",
+  "st_streak_unit": "Spiele",
+  "st_kontra": "Kontra gesagt",
+  "st_re": "Re gesagt",
+  "st_none_title": "Noch keine Spiele.",
+  "st_none_text": "Deine Statistik füllt sich, sobald du an einem Tisch gespielt hast.",
+  "st_to_tables": "Zu den Tischen",
+  "st_decl_won": "als Alleinspieler gewonnen"
 }

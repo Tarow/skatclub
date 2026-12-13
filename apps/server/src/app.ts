@@ -12,6 +12,8 @@ import {
   handParams,
   idParams,
   isRecord,
+  myStats,
+  myStatsQuery,
   pageQuery,
   stats,
   tableList,
@@ -34,7 +36,7 @@ import type { Ctx } from './context.ts';
 import { openDb, query } from './db.ts';
 import { GUEST_SWEEP_MS, inviteLimiter, isGuest, retireGuest, seatedRetiredGuests, staleGuests } from './guests.ts';
 import { oidcActive, resolveAuthSettings } from './settings.ts';
-import { statsFor } from './stats.ts';
+import { myStatsFor, statsFor } from './stats.ts';
 import { type DealSource, TableManager, everMember } from './table.ts';
 import { registerUserRoutes } from './users.ts';
 import { WS_MAX_PAYLOAD, createGameHub } from './ws.ts';
@@ -287,8 +289,18 @@ export async function buildApp(opts: AppOptions) {
   app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
     const me = await requireAccount(req, reply);
     if (!me) return reply;
-    return statsFor(db, req.params.id, me.id) ?? reply.code(404).send(errorBody('not_found'));
+    return statsFor(db, req.params.id) ?? reply.code(404).send(errorBody('not_found'));
   });
+
+  app.get(
+    '/api/me/stats',
+    { schema: { querystring: myStatsQuery, response: responds(myStats) } },
+    async (req, reply) => {
+      const me = await requireAccount(req, reply);
+      if (!me) return reply;
+      return myStatsFor(db, me.id, req.query.year, req.query.tz);
+    },
+  );
 
   if (opts.staticDir) {
     await app.register(fastifyStatic, { root: opts.staticDir });

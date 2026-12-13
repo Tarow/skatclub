@@ -31,7 +31,7 @@
   });
 
   const route = $derived(me?.isGuest ? guestRoute(parseRoute(hash)) : parseRoute(hash));
-  // a guest sent away from a screen they may not use lands on Tische, also in the address bar
+  // a guest sent away from a screen they may not use lands on the lobby, also in the address bar
   $effect(() => {
     if (me?.isGuest && route.name === 'lobby' && parseRoute(hash).name !== 'lobby') {
       history.replaceState(null, '', links.lobby);
@@ -77,9 +77,7 @@
   {:else}
     <AppShell {me}>
       {#if route.name === 'stats'}
-        {#key route.userId}
-          <StatsScreen userId={route.userId ?? me.id} {me} />
-        {/key}
+        <StatsScreen year={route.year} {me} />
       {:else if route.name === 'account'}
         <AccountScreen {me} onChange={(a) => (me = a)} onLogout={logout} />
       {:else if route.name === 'admin'}

@@ -12,7 +12,7 @@
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
-  /** closed tables I played at; the Archiv row stays hidden while there are none */
+  /** closed tables I played at; the archive row stays hidden while there are none */
   let archived = $state(0);
   let codeOpen = $state(false);
   let code = $state('');

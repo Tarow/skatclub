@@ -98,11 +98,14 @@ export interface SeatDelta {
 
 export interface ScoringMode {
   id: ScoringModeId;
+  /** which totals are better; deltas are booked so that a higher delta is always better, so loss modes book negatives */
+  direction: 'lower' | 'higher';
   score(r: HandResult): SeatDelta[];
 }
 
 export const lossesOnly: ScoringMode = {
   id: 'lossesOnly',
+  direction: 'lower',
   score(r) {
     if (r.kind === 'game') return r.won ? [] : [{ seat: r.declarer, delta: -LOST_FACTOR * r.finalValue }];
     if (r.kind === 'ramsch') return r.losers.map((seat) => ({ seat, delta: -r.loss }));
@@ -112,6 +115,7 @@ export const lossesOnly: ScoringMode = {
 
 export const opponentsPay: ScoringMode = {
   id: 'opponentsPay',
+  direction: 'lower',
   score(r) {
     if (r.kind !== 'game' || !r.won) return lossesOnly.score(r);
     return SEATS.filter((seat) => seat !== r.declarer).map((seat) => ({ seat, delta: -r.finalValue }));

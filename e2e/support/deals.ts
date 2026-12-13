@@ -15,7 +15,7 @@ const ALL_LOW: Card[] = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'D7', '
 const NULL_LOSER: Card[] = ['CA', 'C7', 'S7', 'S8', 'S9', 'H7', 'H8', 'H9', 'D7', 'D8'];
 
 export const SCENARIOS: Record<string, DealSpec[]> = {
-  kreuz: [
+  clubs: [
     {
       forehand: ['CJ', 'SJ', 'CA', 'C10', 'CK', 'CQ', 'C9', 'SA', 'S10', 'HA'],
       middlehand: ['HJ', 'C8', 'SK', 'SQ', 'S9', 'H10', 'HK', 'DA', 'D10', 'D9'],
@@ -40,7 +40,7 @@ export const SCENARIOS: Record<string, DealSpec[]> = {
     },
   ],
   // three quick lost Null games, each declared by that hand's forehand
-  liste: [
+  scoresheet: [
     { forehand: NULL_LOSER, skat: ['D9', 'DQ'] },
     { forehand: NULL_LOSER, skat: ['D9', 'DQ'] },
     { forehand: NULL_LOSER, skat: ['D9', 'DQ'] },

@@ -22,7 +22,7 @@
     m: TableModel;
     discard: Card[];
     selected: Card | null;
-    /** the two cards are pushed: the Ansage shows the ten that are left */
+    /** the two cards are pushed: the declaration shows the ten that are left */
     pushed?: boolean;
   } = $props();
 

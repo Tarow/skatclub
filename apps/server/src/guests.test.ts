@@ -126,6 +126,7 @@ describe('guest players', () => {
       ['POST', '/api/tables', { name: 'Gasttisch' }],
       ['GET', '/api/tables/archived'],
       ['GET', `/api/users/${g.id}/stats`],
+      ['GET', '/api/me/stats'],
       ['PATCH', '/api/account', { displayName: 'Moritz' }],
       ['POST', '/api/account/password', { next: 'secret123' }],
     ] as const) {

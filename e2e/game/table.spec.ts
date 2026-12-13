@@ -49,8 +49,8 @@ test('an illegal card is blocked in the UI and rejected by the server when the U
   await t.c.play('H9');
 });
 
-test('Liste over three games: running totals and the deal moving round the table', async ({ table }) => {
-  const t = await table('liste');
+test('Score sheet over three games: running totals and the deal moving round the table', async ({ table }) => {
+  const t = await table('scoresheet');
   const { a, b, c } = t;
   // hand 1 is dealt by a, hand 2 by b, hand 3 by c: forehand, middlehand, rearhand move one seat each time
   const hands: { fh: TablePage; mh: TablePage; rh: TablePage; hand: boolean }[] = [

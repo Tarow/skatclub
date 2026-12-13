@@ -121,9 +121,9 @@ export function matadors(cards: readonly Card[], g: GameType): number {
   return has ? n : -n;
 }
 
-/** Highest card first; without a game (before the Ansage) the hand is sorted as for Grand. */
+/** Highest card first; without a game (before the declaration) the hand is sorted as for Grand. */
 export function sortHand(cards: readonly Card[], game: GameType = { kind: 'grand' }): Card[] {
-  // the trump suit sits right after the Buben, the others follow in rank order
+  // the trump suit sits right after the jacks, the others follow in rank order
   const order: Suit[] = game.kind === 'suit' ? [game.trump, ...SUITS.filter((s) => s !== game.trump)] : [...SUITS];
   const suitIdx = (c: Card) => {
     const e = followSuit(c, game);

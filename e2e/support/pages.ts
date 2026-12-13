@@ -74,7 +74,7 @@ export class TablePage {
     await this.card(c).click();
     await expect(this.card(c)).toHaveAttribute('aria-selected', 'true');
     await this.button(/ spielen$/).click();
-    // the card that ends the hand replaces the table with the Abrechnung
+    // the card that ends the hand replaces the table with the settlement
     await expect(async () => {
       const left = await this.hand.locator('[data-card]').count();
       expect(left === before - 1 || (await this.headline.isVisible())).toBe(true);

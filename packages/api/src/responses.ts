@@ -1,4 +1,4 @@
-import { type HandResult, type HandState, GAME_KEYS } from '@skat/engine';
+import { type HandResult, type HandState, GAME_KEYS, SCORING_MODE_IDS } from '@skat/engine';
 import { type ErrorCode, type ErrorParams, ERROR_CODES } from './errors.ts';
 import { type TableSummary, LOCALES } from './protocol.ts';
 import { z } from 'zod';
@@ -8,7 +8,6 @@ const timestamp = z.number();
 /** what a member did in a stored hand; Ramsch and passed hands have no declarer */
 export const HAND_ROLES = ['declarer', 'defender', 'ramsch', 'passed', 'out'] as const;
 export type HandRole = (typeof HAND_ROLES)[number];
-export const HAND_KINDS = ['game', 'ramsch', 'passed'] as const satisfies readonly HandResult['kind'][];
 
 /** body of every 4xx response; not checked at runtime, so Fastify's own errors pass through unchanged */
 export type ApiError = { error: ErrorCode; params?: ErrorParams };
@@ -82,7 +81,7 @@ export const archivedList = z.object({
     z.object({
       id: z.number(),
       name: z.string(),
-      /** completed games on the Liste */
+      /** completed games on the score sheet */
       games: z.number(),
       /** when the last game ended */
       lastAt: timestamp,
@@ -98,6 +97,43 @@ export const archivedList = z.object({
 export type HandRecord = HandState & { players: number[]; sittingOut: number[]; dealerId: number };
 export const hand = z.object({ record: z.custom<HandRecord>(), result: z.custom<HandResult>() });
 
+const record = z.object({ games: z.number(), wins: z.number() });
+/** the viewer's own numbers across all tables, for one year or all of them */
+export const myStats = z.object({
+  /** years with at least one of the viewer's games, newest first */
+  years: z.array(z.number()),
+  /** Alleinspiele and Gegenspiele; Ramsch and sitting out do not count */
+  games: z.number(),
+  /** tables with at least one hand the viewer sat in, open ones too */
+  tables: z.number(),
+  declarer: record.extend({
+    overbid: z.number(),
+    avgBid: z.number().nullable(),
+    /** the last ten, oldest first */
+    last: z.array(z.boolean()),
+    longestStreak: z.number(),
+    /** the highest game value among won games */
+    highest: z.object({ value: z.number(), game: z.enum(GAME_KEYS) }).nullable(),
+  }),
+  /** wins are lost declarer games */
+  defender: record,
+  /** declarer games by kind; hand cuts across the other three */
+  kinds: z.object({ suit: record, grand: record, null: record, hand: record }),
+  /** wins are from the viewer's side */
+  kontra: record,
+  re: record,
+  /** places[i]: finished tables the viewer ended on place i + 1; one entry per seat of the biggest such table */
+  places: z.array(z.number()),
+  /** one entry per scoring mode with finished tables, each table with the viewer's final total, oldest first */
+  modes: z.array(
+    z.object({
+      id: z.enum(SCORING_MODE_IDS),
+      tables: z.array(z.object({ id: z.number(), name: z.string(), lastAt: timestamp, delta: z.number() })),
+    }),
+  ),
+});
+
+/** the numbers a player card shows about anyone */
 export const stats = z.object({
   /** username is the display name; handle is the sign-in name, which guests do not have */
   user: z.object({ id: z.number(), username: z.string(), handle: z.string().nullable(), createdAt: timestamp }),
@@ -117,25 +153,6 @@ export const stats = z.object({
     tables: z.number(),
   }),
   byGame: z.array(z.object({ game: z.enum(GAME_KEYS), games: z.number(), wins: z.number() })),
-  recent: z.array(
-    z.object({
-      tableName: z.string(),
-      tableId: z.number(),
-      handNo: z.number(),
-      kind: z.enum(HAND_KINDS),
-      game: z.enum(GAME_KEYS).nullable(),
-      role: z.enum(HAND_ROLES),
-      won: z.boolean().nullable(),
-      value: z.number().nullable(),
-      delta: z.number(),
-      endedAt: timestamp,
-    }),
-  ),
-  /** newest first */
-  lastSolo: z.array(z.boolean()),
-  versus: z.array(z.object({ userId: z.number(), name: z.string(), games: z.number(), wins: z.number() })),
-  /** oldest of the last eight tables first */
-  perTable: z.array(z.object({ tableId: z.number(), tableName: z.string(), delta: z.number(), lastAt: timestamp })),
 });
 
 export type Account = z.output<typeof account>;
@@ -150,3 +167,4 @@ export type AdminAuth = z.output<typeof adminAuth>;
 export type OidcTestResult = z.output<typeof oidcTestResult>;
 export type Hand = z.output<typeof hand>;
 export type Stats = z.output<typeof stats>;
+export type MyStats = z.output<typeof myStats>;

@@ -70,7 +70,7 @@
 
   <section class="here on-table" aria-label={m.t.name}>
     <dl>
-      <!-- the score is already on the Liste behind the card -->
+      <!-- the score is already on the score sheet behind the card -->
       <div>
         <dt>{msg.pc_solo_won()}</dt>
         <dd>{here ? `${here.soloWon} / ${here.soloPlayed}` : '–'}</dd>
@@ -87,7 +87,7 @@
       <h2 class="sr-only">{msg.pc_all()}</h2>
       <dl>
         <div>
-          <dt>{msg.aw_games()}</dt>
+          <dt>{msg.ev_games()}</dt>
           <dd>{stats?.summary.handsPlayed ?? '–'}</dd>
         </div>
         <div>
