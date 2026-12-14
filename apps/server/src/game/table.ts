@@ -22,6 +22,7 @@ import {
 } from '@skat/engine';
 import {
   type ArchiveReason,
+  type BotLevel,
   type ScoreRow,
   type TableSummary,
   type TableView,
@@ -38,6 +39,7 @@ interface Member {
   name: string;
   seatOrder: number;
   active: boolean;
+  bot: boolean;
 }
 
 interface CurrentHand {
@@ -73,6 +75,7 @@ export interface TableRow {
   invite_code: string;
   archived_at: number | null;
   archive_reason: ArchiveReason | null;
+  bot_level: BotLevel | null;
 }
 
 export class Table {
@@ -89,7 +92,9 @@ export class Table {
   scores: ScoreRow[] = [];
   archivedAt: number | null;
   archiveReason: ArchiveReason | null;
-  /** set by the server; members without a connection are skipped when dealing */
+  /** a training table: its owner against two bots of this level; private, and deleted once closed */
+  bots: BotLevel | null;
+  /** set by the server; members without a connection are skipped when dealing. Bots are always online. */
   isOnline: (userId: number) => boolean = () => true;
   redealAt: number | null = null;
   /** since when no member has been connected; null while one is */
@@ -111,13 +116,21 @@ export class Table {
     this.inviteCode = row.invite_code;
     this.archivedAt = row.archived_at;
     this.archiveReason = row.archive_reason;
-    this.members = query<{ user_id: number; username: string; seat_order: number; active: number }>(
+    this.bots = row.bot_level;
+    this.members = query<{ user_id: number; username: string; seat_order: number; active: number; is_bot: number }>(
       db,
-      `SELECT m.user_id, ${nameSql('u')} AS username, m.seat_order, m.active FROM table_members m JOIN users u ON u.id = m.user_id
-           WHERE m.table_id = ? AND m.left_at IS NULL ORDER BY m.seat_order`,
+      `SELECT m.user_id, ${nameSql('u')} AS username, m.seat_order, m.active, u.is_bot
+         FROM table_members m JOIN users u ON u.id = m.user_id
+         WHERE m.table_id = ? AND m.left_at IS NULL ORDER BY m.seat_order`,
     )
       .all(this.id)
-      .map((r) => ({ userId: r.user_id, name: r.username, seatOrder: r.seat_order, active: !!r.active }));
+      .map((r) => ({
+        userId: r.user_id,
+        name: r.username,
+        seatOrder: r.seat_order,
+        active: !!r.active,
+        bot: !!r.is_bot,
+      }));
     this.scores = loadScores(db, this.id);
   }
 
@@ -127,6 +140,14 @@ export class Table {
 
   isMember(userId: number) {
     return this.members.some((m) => m.userId === userId);
+  }
+
+  isBot(userId: number) {
+    return this.members.some((m) => m.userId === userId && m.bot);
+  }
+
+  private online(userId: number) {
+    return this.isBot(userId) || this.isOnline(userId);
   }
 
   admits(code: string) {
@@ -146,7 +167,7 @@ export class Table {
     return this.settings.seats !== undefined && this.members.length >= this.settings.seats;
   }
 
-  join(userId: number, name: string) {
+  join(userId: number, name: string, bot = false) {
     if (this.isMember(userId) || this.full) return;
     const seatOrder = Math.max(0, ...this.members.map((m) => m.seatOrder)) + 1;
     this.db
@@ -155,12 +176,17 @@ export class Table {
          ON CONFLICT(table_id, user_id) DO UPDATE SET seat_order = excluded.seat_order, active = 1, left_at = NULL, joined_at = excluded.joined_at`,
       )
       .run(this.id, userId, seatOrder, Date.now());
-    this.members.push({ userId, name, seatOrder, active: true });
+    this.members.push({ userId, name, seatOrder, active: true, bot });
   }
 
   /** returns true when the last member left and the table got archived */
   leave(userId: number): boolean {
     if (!this.isMember(userId)) return false;
+    // a training table has no one to keep waiting: leaving closes it, also mid-hand
+    if (this.bots) {
+      this.archive('manual');
+      return true;
+    }
     if (this.handInProgress && this.current!.players.includes(userId)) throw new TableError('leave_while_playing');
     this.db
       .prepare('UPDATE table_members SET left_at = ? WHERE table_id = ? AND user_id = ?')
@@ -183,9 +209,23 @@ export class Table {
     this.idleSince = null;
     this.archivedAt = Date.now();
     this.archiveReason = reason;
+    if (this.bots) return this.delete();
     this.db
       .prepare('UPDATE tables SET status = ?, archived_at = ?, archive_reason = ? WHERE id = ?')
       .run(TABLE_STATUS.archived, this.archivedAt, reason, this.id);
+  }
+
+  /** training tables leave no trace: no archive, no stats */
+  private delete() {
+    tx(this.db, () => {
+      for (const sql of [
+        'DELETE FROM hand_players WHERE hand_id IN (SELECT id FROM hands WHERE table_id = ?)',
+        'DELETE FROM hands WHERE table_id = ?',
+        'DELETE FROM table_members WHERE table_id = ?',
+        'DELETE FROM tables WHERE id = ?',
+      ])
+        this.db.prepare(sql).run(this.id);
+    });
   }
 
   /** "Tisch abschließen": only between games */
@@ -195,9 +235,9 @@ export class Table {
     this.archive('manual');
   }
 
-  /** Starts the idle clock once no member is connected and stops it when one is; spectators do not count. */
+  /** Starts the idle clock once no member is connected and stops it when one is; spectators and bots do not count. */
   updateIdle(): number | null {
-    if (this.archived || this.members.some((m) => this.isOnline(m.userId))) this.idleSince = null;
+    if (this.archived || this.members.some((m) => !m.bot && this.isOnline(m.userId))) this.idleSince = null;
     else this.idleSince ??= Date.now();
     return this.idleSince;
   }
@@ -213,12 +253,12 @@ export class Table {
 
   /** members who take part in the next deal: active and connected */
   available() {
-    return this.members.filter((m) => m.active && this.isOnline(m.userId));
+    return this.members.filter((m) => m.active && this.online(m.userId));
   }
 
   offlinePlayers(): number[] {
     if (!this.handInProgress) return [];
-    return this.current!.players.filter((p) => !this.isOnline(p));
+    return this.current!.players.filter((p) => !this.online(p));
   }
 
   /** Starts or clears the reconnect deadline for offline players of the running hand. */
@@ -355,16 +395,19 @@ export class Table {
     const seat = cur ? cur.players.indexOf(userId) : -1;
     const hv = cur ? handView(cur.state, isSeat(seat) ? seat : null) : null;
     const done = cur?.state.phase === 'done';
-    const paused = !!cur && !done && cur.players.some((p) => !online.has(p));
+    const isOnline = (uid: number) => online.has(uid) || this.isBot(uid);
+    const paused = !!cur && !done && cur.players.some((p) => !isOnline(p));
     return {
       id: this.id,
       name: this.name,
       hostId: this.hostId,
       settings: this.settings,
+      bots: this.bots,
       members: this.members.map((m) => ({
         userId: m.userId,
         name: m.name,
-        online: online.has(m.userId),
+        bot: m.bot,
+        online: isOnline(m.userId),
         active: m.active,
       })),
       status: !cur ? 'waiting' : paused ? 'paused' : 'playing',
@@ -392,7 +435,8 @@ export class Table {
       hostId: this.hostId,
       hostName: this.nameOf(this.hostId),
       members: this.members.length,
-      seats: this.members.map((m) => ({ userId: m.userId, name: m.name })),
+      seats: this.members.map((m) => ({ userId: m.userId, name: m.name, bot: m.bot })),
+      bots: this.bots,
       status: this.current ? 'playing' : 'waiting',
       settings: this.settings,
       handNo: this.handInProgress ? this.handNo + 1 : this.handNo,

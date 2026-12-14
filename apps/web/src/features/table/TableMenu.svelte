@@ -86,13 +86,13 @@
       <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => ((open = false), (rulesOpen = true))}>
         <span>{m.wr_rules()}</span><small>{rulesSummary} ›</small>
       </button>
-      {#if model.isHost && !model.running}
+      {#if model.isHost && !model.running && !model.training}
         <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (archiveOpen = true)}>
           {m.tm_archive()}
         </button>
       {/if}
       <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (leaveOpen = true)}>
-        {m.tm_leave()}
+        {model.training ? m.tm_training_end() : m.tm_leave()}
       </button>
     </div>
 
@@ -125,8 +125,8 @@
   <RulesList settings={t.settings} variant="sheet" />
 </Dialog>
 
-<Dialog bind:open={leaveOpen} title={m.tm_leave_title()}>
-  <p class="note">{m.tm_leave_note()}</p>
+<Dialog bind:open={leaveOpen} title={model.training ? m.tm_training_end_title() : m.tm_leave_title()}>
+  <p class="note">{model.training ? m.tm_training_end_note() : m.tm_leave_note()}</p>
   {#snippet footer()}
     <Button onclick={() => (leaveOpen = false)}>{m.cancel()}</Button>
     <Button
@@ -136,7 +136,7 @@
         open = false;
         socket.send({ type: 'leave' });
       }}>
-      {m.leave_table()}
+      {model.training ? m.tm_training_end_confirm() : m.leave_table()}
     </Button>
   {/snippet}
 </Dialog>

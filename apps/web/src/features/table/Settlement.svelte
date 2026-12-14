@@ -75,12 +75,14 @@
       <p class="sub">{m.res_group_starts()}</p>
     {/if}
     {#if model.isHost}
-      <button class="archive" onclick={() => (archiveOpen = true)}>{m.tm_archive()}</button>
+      <button class="archive" onclick={() => (archiveOpen = true)}>
+        {model.training ? m.tm_training_end() : m.tm_archive()}
+      </button>
     {/if}
   </footer>
 </section>
 
-<ArchiveDialog bind:open={archiveOpen} />
+<ArchiveDialog bind:open={archiveOpen} training={!!model.training} />
 
 <style>
   .settle {

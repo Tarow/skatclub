@@ -64,5 +64,15 @@
   "new_scoring": "Wertung",
   "new_seats": "Plätze",
   "lobby_guest_title": "Willkommen am Skattisch",
-  "lobby_guest_text": "Gib den Einladungscode ein, den du bekommen hast, oder öffne den Einladungslink."
+  "lobby_guest_text": "Gib den Einladungscode ein, den du bekommen hast, oder öffne den Einladungslink.",
+  "new_opponents": "Gegner",
+  "new_opponents_people": "Mitspieler",
+  "new_opponents_bots": "Computer",
+  "new_level": "Spielstärke",
+  "new_bots_hint": "Du spielst gegen zwei Computergegner. Trainingsspiele zählen nicht in der Statistik und werden gelöscht, wenn du das Training beendest.",
+  "new_default_training": "Training",
+  "lobby_training": "Training · {level}",
+  "bot_level_beginner": "Anfänger",
+  "bot_level_club": "Vereinsspieler",
+  "bot_level_strong": "Profi"
 }

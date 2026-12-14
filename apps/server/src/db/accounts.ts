@@ -1,6 +1,7 @@
 import { type Account, type LocaleId, OIDC_PROVIDER } from '@skat/api';
 import { type AuthEnv, isEnvAdmin } from '../config.ts';
 import { type DB, query } from './db.ts';
+import { COUNTED_HAND } from './stats.ts';
 import { CREDENTIAL_PROVIDER } from './users.ts';
 
 interface AccountRow {
@@ -24,10 +25,11 @@ interface AccountRow {
 const ACCOUNT_SQL = `SELECT u.*,
     EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = :credential) AS has_password,
     EXISTS (SELECT 1 FROM account a WHERE a.user_id = u.id AND a.provider_id = :oidc) AS oidc_linked,
-    (SELECT COUNT(*) FROM hand_players hp WHERE hp.user_id = u.id AND hp.seat IS NOT NULL) AS hands_played
-  FROM users u WHERE u.deleted_at IS NULL`;
+    (SELECT COUNT(*) FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
+      WHERE hp.user_id = u.id AND hp.seat IS NOT NULL AND ${COUNTED_HAND}) AS hands_played
+  FROM users u WHERE u.deleted_at IS NULL AND u.is_bot = 0`;
 
-/** Undeleted accounts as the API shows them; guests included, since they read their own. */
+/** Undeleted accounts as the API shows them; guests included, since they read their own. Bots are no accounts. */
 export function accounts(db: DB, env: AuthEnv) {
   const providers = { credential: CREDENTIAL_PROVIDER, oidc: OIDC_PROVIDER };
   const byId = query<AccountRow>(db, `${ACCOUNT_SQL} AND u.id = :id`);

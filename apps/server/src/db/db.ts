@@ -1,4 +1,4 @@
-import { ARCHIVE_REASONS, HAND_ROLES } from '@skat/api';
+import { ARCHIVE_REASONS, BOT_LEVELS, HAND_ROLES } from '@skat/api';
 import { type HandResult, GAME_KEYS } from '@skat/engine';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
@@ -22,6 +22,7 @@ const MIGRATIONS: string[] = [
     image TEXT,
     is_admin INTEGER NOT NULL DEFAULT 0,
     is_anonymous INTEGER NOT NULL DEFAULT 0, -- guest, see guests.ts
+    is_bot INTEGER NOT NULL DEFAULT 0,       -- computer player without a login, see bots.ts
     must_change_password INTEGER NOT NULL DEFAULT 0,
     password_changed_at INTEGER,
     oidc_email TEXT,
@@ -91,6 +92,7 @@ const MIGRATIONS: string[] = [
     invite_code TEXT UNIQUE,
     archived_at INTEGER,
     archive_reason TEXT CHECK (archive_reason ${oneOf(ARCHIVE_REASONS)}),
+    bot_level TEXT CHECK (bot_level ${oneOf(BOT_LEVELS)}), -- training table against bots; deleted once closed
     created_at INTEGER NOT NULL
   );
   CREATE TABLE table_members (

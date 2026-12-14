@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { TABLE_NAME_MAX } from '@skat/api';
+  import { BOT_LEVELS, type BotLevel, TABLE_NAME_MAX } from '@skat/api';
+  import { BOT_LEVEL_NAME } from '../../lib/bots';
   import { TERM } from '../../lib/skatTerms';
   import { links, go } from '../../lib/routes';
   import { DEFAULT_SETTINGS, MAX_SEATS, MIN_SEATS, type TableSettings } from '@skat/engine';
@@ -15,6 +16,14 @@
   let error = $state<unknown>(null);
   let busy = $state(false);
   const seats = $derived(settings.seats ?? 4);
+  /** against computer players instead of people: a training table */
+  let bots = $state<BotLevel | null>(null);
+  const opponentOptions = [
+    { value: 'people', label: m.new_opponents_people() },
+    { value: 'bots', label: m.new_opponents_bots() },
+  ];
+  const levelOptions = BOT_LEVELS.map((l) => ({ value: l, label: BOT_LEVEL_NAME[l]() }));
+  const defaultName = $derived(bots ? m.new_default_training() : m.new_default_name({ name: me.displayName }));
   const seatOptions = Array.from({ length: MAX_SEATS - MIN_SEATS + 1 }, (_, i) => String(MIN_SEATS + i)).map((n) => ({
     value: n,
     label: n,
@@ -32,8 +41,9 @@
     busy = true;
     try {
       const { id } = await api('POST /api/tables', {
-        name: name.trim() || m.new_default_name({ name: me.displayName }),
+        name: name.trim() || defaultName,
         settings,
+        ...(bots ? { bots } : {}),
       });
       go(links.table(id));
     } catch (err) {
@@ -52,20 +62,36 @@
 
   <label class="field name">
     <span class="field-label">{m.new_name()}</span>
-    <input bind:value={name} placeholder={m.new_default_name({ name: me.displayName })} maxlength={TABLE_NAME_MAX} />
+    <input bind:value={name} placeholder={defaultName} maxlength={TABLE_NAME_MAX} />
   </label>
 
-  <div class="field seats">
-    <span class="field-label" id="seats-label">{m.new_seats()}</span>
+  <div class="field opponents">
+    <span class="field-label">{m.new_opponents()}</span>
     <Segmented
-      bind:value={() => String(seats), (v) => (settings.seats = +v)}
-      label={m.new_seats()}
-      options={seatOptions} />
-    <!-- kept in the layout at 3 seats too, so switching the seat count doesn't shift the form -->
-    <span class="field-hint" class:unused={seats === MIN_SEATS} aria-hidden={seats === MIN_SEATS}>
-      {m.wr_dealer_sits_out()}
-    </span>
+      bind:value={() => (bots ? 'bots' : 'people'), (v) => (bots = v === 'bots' ? 'club' : null)}
+      label={m.new_opponents()}
+      options={opponentOptions} />
   </div>
+
+  {#if bots}
+    <div class="field seats">
+      <span class="field-label">{m.new_level()}</span>
+      <Segmented bind:value={() => bots ?? 'club', (v) => (bots = v)} label={m.new_level()} options={levelOptions} />
+      <span class="field-hint">{m.new_bots_hint()}</span>
+    </div>
+  {:else}
+    <div class="field seats">
+      <span class="field-label" id="seats-label">{m.new_seats()}</span>
+      <Segmented
+        bind:value={() => String(seats), (v) => (settings.seats = +v)}
+        label={m.new_seats()}
+        options={seatOptions} />
+      <!-- kept in the layout at 3 seats too, so switching the seat count doesn't shift the form -->
+      <span class="field-hint" class:unused={seats === MIN_SEATS} aria-hidden={seats === MIN_SEATS}>
+        {m.wr_dealer_sits_out()}
+      </span>
+    </div>
+  {/if}
 
   <div class="rules-col">
     <span class="field-label desk-only" aria-hidden="true">{m.new_rules()}</span>
@@ -254,10 +280,11 @@
     .new {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto auto auto 1fr auto;
+      grid-template-rows: auto auto auto auto 1fr auto;
       grid-template-areas:
         'head head'
         'name rules'
+        'opponents rules'
         'seats rules'
         'scoring rules'
         'submit submit';
@@ -283,6 +310,9 @@
     }
     .name {
       grid-area: name;
+    }
+    .opponents {
+      grid-area: opponents;
     }
     .seats {
       grid-area: seats;

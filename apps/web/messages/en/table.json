@@ -227,5 +227,10 @@
   "rb_jungfrau": "Jungfrau {name}",
   "rb_overbid_row": "Overbid · bid {bid}",
   "center_bid": "bid",
-  "sheet_card_whole": "Full sheet"
+  "sheet_card_whole": "Full sheet",
+  "tm_training_end": "End training …",
+  "tm_training_end_title": "End training?",
+  "tm_training_end_note": "The training table is deleted, including a game in progress.",
+  "tm_training_end_confirm": "End training",
+  "pc_bot": "Computer · {level}"
 }

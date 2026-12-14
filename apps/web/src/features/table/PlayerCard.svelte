@@ -13,12 +13,15 @@
   import GuestPill from '../../components/ui/GuestPill.svelte';
   import type { TableModel } from './model';
   import { tableStats } from './tableStats';
+  import { BOT_LEVEL_NAME } from '../../lib/bots';
 
   let { model, userId, back }: { model: TableModel; userId: number; back: string } = $props();
 
   /** a guest's card shows only this table; a guest viewer sees only this table on every card */
   const guest = $derived(userId === model.me.id ? model.me.isGuest : isGuestUser(userId));
-  const onlyHere = $derived(guest || model.me.isGuest);
+  const bot = $derived(model.isBot(userId));
+  // bots have no numbers beyond this table: training hands count nowhere
+  const onlyHere = $derived(guest || bot || model.me.isGuest);
 
   let stats = $state<Stats | null>(null);
   $effect(() => {
@@ -62,7 +65,9 @@
       <Disc {name} tone={model.toneOf(userId)} size={56} />
       <div class:row={guest}>
         <strong>{name}</strong>
-        {#if guest}<GuestPill />{:else if stats?.user.handle}<span>@{stats.user.handle}</span>{/if}
+        {#if guest}<GuestPill />{:else if bot && model.training}<span>
+            {m.pc_bot({ level: BOT_LEVEL_NAME[model.training]() })}
+          </span>{:else if stats?.user.handle}<span>@{stats.user.handle}</span>{/if}
       </div>
     </div>
     <button class="x" aria-label={m.close()} onclick={close}>✕</button>

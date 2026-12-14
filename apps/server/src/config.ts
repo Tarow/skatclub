@@ -82,6 +82,8 @@ export const SERVER_DEFAULTS = {
   reconnectGraceMs: 30_000,
   /** how long a table stays active after its last member disconnected */
   archiveAfterMs: 2 * 60 * 60 * 1000,
+  /** least time a bot takes for a move, so people can follow the game */
+  botDelayMs: 800,
 };
 
 export interface ServerEnv {

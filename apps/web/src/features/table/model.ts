@@ -221,6 +221,9 @@ export function tableModel(t: TableView, me: Me) {
     direction: scoringDirection(t.settings.scoringMode),
     capacity: tableCapacity(t.settings.seats, t.members.length),
     isHost: t.hostId === me.id,
+    /** the bot level of a training table: no invitations or breaks there, and ending it deletes it */
+    training: t.bots,
+    isBot: (id: number) => member(id)?.bot ?? false,
     myMember: member(me.id),
     offline: (s: Seat) => t.waitingFor.includes(seatUser(s) ?? -1),
   };

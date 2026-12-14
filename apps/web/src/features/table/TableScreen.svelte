@@ -197,13 +197,13 @@
             <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
               {m.wr_rules()}<span aria-hidden="true" class="chev">›</span>
             </button>
-            {#if model.isHost && !model.running}
+            {#if model.isHost && !model.running && !model.training}
               <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (archiveOpen = true)}>
                 {m.tm_archive()}
               </button>
             {/if}
             <button class="item" role="menuitem" aria-haspopup="dialog" onclick={() => (leaveOpen = true)}>
-              {m.tm_leave()}
+              {model.training ? m.tm_training_end() : m.tm_leave()}
             </button>
           {/snippet}
         </ProfileMenu>

@@ -10,6 +10,7 @@
   import Dialog from '../../components/ui/Dialog.svelte';
   import ProfileMenu from '../../components/shell/ProfileMenu.svelte';
   import TableCard from './TableCard.svelte';
+  import { BOT_LEVEL_NAME } from '../../lib/bots';
 
   let { me }: { me: Me } = $props();
   let tables = $state<TableSummary[] | null>(null);
@@ -75,6 +76,10 @@
   const presence = (t: TableSummary) => m.lobby_present_of({ n: t.members, min: capacity(t) });
 
   function meta(t: TableSummary) {
+    if (t.bots) {
+      const training = m.lobby_training({ level: BOT_LEVEL_NAME[t.bots]() });
+      return t.status === 'playing' ? `${training} · ${m.table_game_no({ n: t.handNo })}` : training;
+    }
     if (t.status === 'playing') return m.table_game_no({ n: t.handNo });
     if (seated(t))
       return t.hostId === me.id

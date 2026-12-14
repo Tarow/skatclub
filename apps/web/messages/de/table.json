@@ -227,5 +227,10 @@
   "rb_jungfrau": "Jungfrau {name}",
   "rb_overbid_row": "Überreizt · gereizt {bid}",
   "center_bid": "gereizt",
-  "sheet_card_whole": "Ganze Liste"
+  "sheet_card_whole": "Ganze Liste",
+  "tm_training_end": "Training beenden …",
+  "tm_training_end_title": "Training beenden?",
+  "tm_training_end_note": "Der Trainingstisch wird gelöscht, auch ein laufendes Spiel.",
+  "tm_training_end_confirm": "Training beenden",
+  "pc_bot": "Computer · {level}"
 }

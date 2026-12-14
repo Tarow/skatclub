@@ -236,6 +236,9 @@ importers:
       '@skat/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@skat/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
       '@skat/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -344,8 +347,36 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/bot:
+    dependencies:
+      '@skat/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/engine:
     devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  tools/arena:
+    devDependencies:
+      '@skat/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
+      '@skat/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

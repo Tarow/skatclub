@@ -24,7 +24,7 @@ export function registerTableRoutes(app: App, ctx: Ctx, { manager, hub, invites 
   app.get('/api/tables', { schema: { response: responds(tableList) } }, async (req) => {
     const u = await ctx.requireUser(req);
     // guests only see the tables they were invited to
-    const tables = manager.list();
+    const tables = manager.list(u.id);
     return u.isGuest ? tables.filter((t) => t.seats.some((s) => s.userId === u.id)) : tables;
   });
 
@@ -50,7 +50,8 @@ export function registerTableRoutes(app: App, ctx: Ctx, { manager, hub, invites 
   } as const;
   app.post('/api/tables', createRoute, async (req) => {
     const u = await ctx.requireAccount(req);
-    const t = manager.create(u.id, u.displayName, req.body.name, req.body.settings ?? DEFAULT_SETTINGS);
+    const { name, settings, bots } = req.body;
+    const t = manager.create(u.id, u.displayName, name, settings ?? DEFAULT_SETTINGS, bots);
     hub.adopt(t);
     return { id: t.id };
   });
@@ -61,6 +62,8 @@ export function registerTableRoutes(app: App, ctx: Ctx, { manager, hub, invites 
     const u = await ctx.requireUser(req);
     const { id, no } = req.params;
     if (u.isGuest && !everMember(db, id, u.id)) fail('guest_forbidden');
+    // training tables are private to their owner
+    if (manager.tables.get(id)?.bots && !everMember(db, id, u.id)) fail('not_found');
     const row = query<{ record_json: string; result_json: string }>(
       db,
       'SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?',

@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@skat/api": "workspace:*",
+    "@skat/bot": "workspace:*",
     "@skat/engine": "workspace:*",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",

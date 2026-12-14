@@ -1,5 +1,5 @@
 import { type Card, type TableSettings, MAX_SEATS, MIN_SEATS, SCORING_MODE_IDS, SUITS, isCard } from '@skat/engine';
-import { type ClientMessage, LOCALES } from './protocol.ts';
+import { type ClientMessage, BOT_LEVELS, LOCALES } from './protocol.ts';
 import { DELETED_MARK, GUEST_MARK } from './errors.ts';
 import { z } from 'zod';
 
@@ -63,7 +63,12 @@ export const tableSettings: z.ZodType<TableSettings> = z.object({
   scoringMode: z.enum(SCORING_MODE_IDS),
   seats: z.number().int().min(MIN_SEATS).max(MAX_SEATS).optional(),
 });
-export const createTable = z.object({ name: text(TABLE_NAME_MAX), settings: tableSettings.optional() });
+export const createTable = z.object({
+  name: text(TABLE_NAME_MAX),
+  settings: tableSettings.optional(),
+  /** a training table against two computer players of this level */
+  bots: z.enum(BOT_LEVELS).optional(),
+});
 
 export const accountPatch = z.object({
   displayName: displayName.optional(),

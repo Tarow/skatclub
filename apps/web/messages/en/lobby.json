@@ -64,5 +64,15 @@
   "new_scoring": "Scoring",
   "new_seats": "Seats",
   "lobby_guest_title": "Welcome to the Skat table",
-  "lobby_guest_text": "Enter the invite code you were given, or open the invite link."
+  "lobby_guest_text": "Enter the invite code you were given, or open the invite link.",
+  "new_opponents": "Opponents",
+  "new_opponents_people": "Other players",
+  "new_opponents_bots": "Computer",
+  "new_level": "Strength",
+  "new_bots_hint": "You play against two computer opponents. Training games don't count in your statistics and are deleted when you end the training.",
+  "new_default_training": "Training",
+  "lobby_training": "Training · {level}",
+  "bot_level_beginner": "Beginner",
+  "bot_level_club": "Club player",
+  "bot_level_strong": "Expert"
 }

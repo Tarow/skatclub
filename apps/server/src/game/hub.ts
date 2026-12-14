@@ -6,6 +6,7 @@ import type { InviteLimiter } from '../auth/guests.ts';
 import type { AuthEnv } from '../config.ts';
 import type { DB } from '../db/db.ts';
 import { sessionValid } from '../db/users.ts';
+import { type Brain, createBotDriver } from './botDriver.ts';
 import { type Table, TableError, everMember } from './table.ts';
 import type { TableManager } from './tableManager.ts';
 import type { App } from '../http/zod.ts';
@@ -35,6 +36,8 @@ export interface GameHubOptions {
   /** how long a table stays active after its last member disconnected; spectators do not count */
   archiveAfterMs: number;
   invites: InviteLimiter;
+  botBrain: Brain;
+  botDelayMs: number;
 }
 
 /** The game sockets: who watches which table, the reconnect and idle timers, and the `/ws` route. */
@@ -101,11 +104,19 @@ export function createGameHub(app: App, o: GameHubOptions) {
     if (!ids.size) leaving.delete(t);
   };
 
+  const bots = createBotDriver({
+    brain: o.botBrain,
+    delayMs: o.botDelayMs,
+    refresh: (t) => refresh(t),
+    log: (e) => app.log.error(e),
+  });
+
   const refresh = (t: Table) => {
     freeSeats(t);
     watchRedeal(t);
     watchIdle(t);
     broadcast(t);
+    bots.poke(t);
   };
 
   /** a table the hub did not see being created: wire its online check and start its idle clock */
@@ -127,7 +138,8 @@ export function createGameHub(app: App, o: GameHubOptions) {
   const handle = (c: Conn, msg: ClientMessage) => {
     if (msg.type === 'join') {
       const t = manager.open(msg.tableId);
-      if (!t) throw new TableError('table_not_found');
+      // a training table is its owner's alone, not even to watch
+      if (!t || (t.bots && !t.isMember(c.user.id))) throw new TableError('table_not_found');
       if (c.user.isGuest) admitGuest(c, t, msg.code);
       const prev = c.table;
       c.table = t;
@@ -140,18 +152,25 @@ export function createGameHub(app: App, o: GameHubOptions) {
     const t = c.table;
     if (!t) throw new TableError('not_joined');
     if (t.archived) throw new TableError('table_archived');
+    const leave = () => {
+      if (t.leave(c.user.id)) manager.drop(t);
+      for (const other of at(t))
+        if (other.user.id === c.user.id) {
+          other.table = null;
+          send(other, { type: 'left' });
+        }
+    };
     switch (msg.type) {
       case 'leave':
-        if (t.leave(c.user.id)) manager.drop(t);
-        for (const other of at(t))
-          if (other.user.id === c.user.id) {
-            other.table = null;
-            send(other, { type: 'left' });
-          }
+        leave();
         break;
       case 'archive':
-        t.close(c.user.id);
-        manager.drop(t);
+        // closing a training table deletes it, so there is nothing left to show: the owner just leaves
+        if (t.bots) leave();
+        else {
+          t.close(c.user.id);
+          manager.drop(t);
+        }
         break;
       case 'start':
         t.start(c.user.id);
@@ -271,6 +290,7 @@ export function createGameHub(app: App, o: GameHubOptions) {
     },
     dispose() {
       for (const t of [...timers.values(), ...idleTimers.values()]) clearTimeout(t);
+      bots.dispose();
     },
   };
 }

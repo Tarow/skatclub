@@ -4,11 +4,16 @@
   import Button from '../../components/ui/Button.svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
 
-  let { open = $bindable(false), onDone }: { open?: boolean; onDone?: () => void } = $props();
+  /** `training`: ending a training table deletes it, so it is left rather than archived */
+  let {
+    open = $bindable(false),
+    onDone,
+    training = false,
+  }: { open?: boolean; onDone?: () => void; training?: boolean } = $props();
 </script>
 
-<Dialog bind:open title={m.tm_archive_title()}>
-  <p class="note">{m.tm_archive_note()}</p>
+<Dialog bind:open title={training ? m.tm_training_end_title() : m.tm_archive_title()}>
+  <p class="note">{training ? m.tm_training_end_note() : m.tm_archive_note()}</p>
   {#snippet footer()}
     <Button onclick={() => (open = false)}>{m.cancel()}</Button>
     <Button
@@ -16,9 +21,9 @@
       onclick={() => {
         open = false;
         onDone?.();
-        socket.send({ type: 'archive' });
+        socket.send({ type: training ? 'leave' : 'archive' });
       }}>
-      {m.tm_archive_confirm()}
+      {training ? m.tm_training_end_confirm() : m.tm_archive_confirm()}
     </Button>
   {/snippet}
 </Dialog>

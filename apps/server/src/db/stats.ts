@@ -12,6 +12,9 @@ const role = (r: HandRole) => `hp.role = ${lit(r)}`;
 const gameIs = (k: GameKey) => `h.game = ${lit(k)}`;
 const SUIT_GAME = `h.game IN (${SUITS.map(lit).join(', ')})`;
 
+/** training hands count nowhere; once closed their tables are deleted, until then they are filtered out */
+export const COUNTED_HAND = 'h.table_id NOT IN (SELECT id FROM tables WHERE bot_level IS NOT NULL)';
+
 const LAST_SOLOS = 10;
 const MINUTE = 60_000;
 
@@ -49,14 +52,14 @@ export function statsFor(db: DB, id: number): Stats | null {
          ROUND(AVG(hp.card_points) FILTER (WHERE ${role('declarer')} AND NOT ${gameIs('null')}), 1) AS avgDeclarerPoints,
          ROUND(AVG(h.bid) FILTER (WHERE ${role('declarer')})) AS avgBid,
          COUNT(DISTINCT h.table_id) AS tables
-       FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = :id`,
+       FROM hand_players hp JOIN hands h ON h.id = hp.hand_id WHERE hp.user_id = :id AND ${COUNTED_HAND}`,
   ).get();
   // an aggregate without GROUP BY always yields one row
   if (!summary) throw new Error('stats summary returned no row');
   const byGame = q<Row<'byGame'>>(
     `SELECT h.game, COUNT(*) AS games, SUM(h.won) AS wins
        FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-       WHERE hp.user_id = :id AND ${role('declarer')} GROUP BY h.game ORDER BY games DESC`,
+       WHERE hp.user_id = :id AND ${role('declarer')} AND ${COUNTED_HAND} GROUP BY h.game ORDER BY games DESC`,
   ).all();
   return { user, summary, byGame };
 }
@@ -68,11 +71,11 @@ export function myStatsFor(db: DB, id: number, year: number, tz: number): MyStat
   const to = year ? Date.UTC(year + 1, 0, 1) - shift : Number.MAX_SAFE_INTEGER;
   const q = named(db, { id, from, to, shift, archived: TABLE_STATUS.archived });
   const mine = `FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-    WHERE hp.user_id = :id AND h.ended_at >= :from AND h.ended_at < :to`;
+    WHERE hp.user_id = :id AND h.ended_at >= :from AND h.ended_at < :to AND ${COUNTED_HAND}`;
   const years = q<{ year: number }>(
     `SELECT DISTINCT CAST(strftime('%Y', (h.ended_at + :shift) / 1000, 'unixepoch') AS INTEGER) AS year
        FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-       WHERE hp.user_id = :id AND hp.seat IS NOT NULL ORDER BY year DESC`,
+       WHERE hp.user_id = :id AND hp.seat IS NOT NULL AND ${COUNTED_HAND} ORDER BY year DESC`,
   )
     .all()
     .map((r) => r.year);

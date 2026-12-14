@@ -7,6 +7,7 @@
   import Disc from '../../components/ui/Disc.svelte';
   import type { TableModel } from './model';
   import RulesList from './RulesList.svelte';
+  import { BOT_LEVEL_NAME } from '../../lib/bots';
 
   let { model, oninvite, copied }: { model: TableModel; oninvite: () => void; copied: boolean } = $props();
 
@@ -41,11 +42,16 @@
   </ul>
   <div class="ring">
     <div class="circle">
-      <span class="label">{m.lobby_code()}</span>
-      <strong class="code">{t.inviteCode}</strong>
-      <span class="actions">
-        <Button variant="light" size="sm" onclick={oninvite}>{copied ? m.link_copied() : m.wr_share_link()}</Button>
-      </span>
+      {#if model.training}
+        <span class="label">{m.new_default_training()}</span>
+        <strong class="code">{BOT_LEVEL_NAME[model.training]()}</strong>
+      {:else}
+        <span class="label">{m.lobby_code()}</span>
+        <strong class="code">{t.inviteCode}</strong>
+        <span class="actions">
+          <Button variant="light" size="sm" onclick={oninvite}>{copied ? m.link_copied() : m.wr_share_link()}</Button>
+        </span>
+      {/if}
     </div>
     <button class="outline rules-btn phone-only" aria-haspopup="dialog" onclick={() => (rulesOpen = true)}>
       {m.wr_rules()} ›

@@ -253,8 +253,10 @@
 
     {#if !t.archived}
       <div class="actions">
-        <Button size="sm" onclick={oninvite}>{copied ? m.link_copied() : m.sheet_invite()}</Button>
-        {#if model.myMember}
+        {#if !model.training}
+          <Button size="sm" onclick={oninvite}>{copied ? m.link_copied() : m.sheet_invite()}</Button>
+        {/if}
+        {#if model.myMember && !model.training}
           <Button size="sm" onclick={() => socket.send({ type: 'setActive', active: !model.myMember!.active })}>
             {model.myMember.active ? m.take_break() : m.sheet_play_again()}
           </Button>

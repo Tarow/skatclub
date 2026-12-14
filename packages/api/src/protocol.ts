@@ -1,9 +1,15 @@
 import type { Action, HandResult, HandView, TableSettings } from '@skat/engine';
 import type { ErrorCode, ErrorParams } from './errors.ts';
 
+/** how strong the computer players of a training table play */
+export const BOT_LEVELS = ['beginner', 'club', 'strong'] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
+
 export interface MemberView {
   userId: number;
   name: string;
+  /** a computer player; always online */
+  bot: boolean;
   online: boolean;
   /** inactive members are skipped by the rotation */
   active: boolean;
@@ -24,6 +30,8 @@ export interface TableView {
   name: string;
   hostId: number;
   settings: TableSettings;
+  /** a training table: the owner against two computer players of this level */
+  bots: BotLevel | null;
   members: MemberView[];
   status: 'waiting' | 'playing' | 'paused';
   handNo: number;
@@ -57,7 +65,8 @@ export interface TableSummary {
   hostName: string;
   members: number;
   /** members in seat order */
-  seats: { userId: number; name: string }[];
+  seats: { userId: number; name: string; bot: boolean }[];
+  bots: BotLevel | null;
   status: TableView['status'];
   settings: TableSettings;
   handNo: number;

@@ -21,6 +21,7 @@ import type { Ctx } from './context.ts';
 import { accounts } from './db/accounts.ts';
 import { openDb, query } from './db/db.ts';
 import { deleteUserSessions } from './db/users.ts';
+import { type Brain, workerBrain } from './game/botDriver.ts';
 import { WS_MAX_PAYLOAD, createGameHub } from './game/hub.ts';
 import type { DealSource } from './game/table.ts';
 import { TableManager } from './game/tableManager.ts';
@@ -48,6 +49,10 @@ export interface AppOptions {
   trustProxy?: TrustProxy;
   /** defaults to random deals; E2E runs inject scripted ones */
   dealSource?: DealSource;
+  /** where bots think: a worker thread by default; tests think in-process */
+  botBrain?: Brain;
+  /** least time a bot takes for a move */
+  botDelayMs?: number;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -97,6 +102,8 @@ export async function buildApp(opts: AppOptions) {
     currentUser: userOf,
     reconnectGraceMs: opts.reconnectGraceMs ?? SERVER_DEFAULTS.reconnectGraceMs,
     archiveAfterMs: opts.archiveAfterMs ?? SERVER_DEFAULTS.archiveAfterMs,
+    botBrain: opts.botBrain ?? workerBrain(),
+    botDelayMs: opts.botDelayMs ?? SERVER_DEFAULTS.botDelayMs,
   });
   // after a restart nobody is connected, so every loaded table starts its idle clock
   for (const t of manager.tables.values()) hub.adopt(t);
