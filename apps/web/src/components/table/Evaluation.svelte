@@ -29,6 +29,13 @@
   const games = $derived(s.byGame.map((g) => ({ ...g, game: gameOfKey(g.key) })));
 </script>
 
+{#snippet stat(value: number | string, label: string)}
+  <div class="stat">
+    <strong>{value}</strong>
+    <span>{label}</span>
+  </div>
+{/snippet}
+
 <div class="evaluation">
   <header>
     <div class="lead">
@@ -41,72 +48,73 @@
     <span class="menu"><ProfileMenu me={m.me} onLogout={logout} /></span>
   </header>
 
-  <section class="summary on-table" aria-label={msg.ev_title()}>
-    <dl>
-      <div>
-        <dt>{msg.ev_games()}</dt>
-        <dd>{s.games}</dd>
+  <div class="grid">
+    <section class="band on-table" aria-label={msg.ev_title()}>
+      <div class="cell">{@render stat(s.games, msg.ev_games())}</div>
+      <div class="cell pair">
+        {@render stat(s.bockRounds, msg.rule_bock_rounds())}
+        {@render stat(s.ramsch, 'Ramsch')}
       </div>
-      <div>
-        <dt>{msg.rule_bock_rounds()}</dt>
-        <dd>{s.bockRounds}</dd>
+      <div class="cell top">
+        <div class="stat desk-only">
+          <strong>{topText?.value ?? '–'}</strong>
+          <span>{topText ? msg.ev_top_desk({ name: topText.name, contract: topText.contract }) : msg.ev_top()}</span>
+        </div>
+        <div class="top-row phone-only">
+          <span>{msg.ev_top()}</span>
+          {#if topText}
+            <strong>{topText.name} · {topText.contract} · <b>{topText.value}</b></strong>
+          {:else}
+            <strong>–</strong>
+          {/if}
+        </div>
       </div>
-      <div>
-        <dt>Ramsch</dt>
-        <dd>{s.ramsch}</dd>
-      </div>
-      <div class="top">
-        <dt>
-          <span class="desk-only">
-            {topText ? msg.ev_top_desk({ name: topText.name, contract: topText.contract }) : msg.ev_top()}
-          </span>
-          <span class="phone-only">{msg.ev_top()}</span>
-        </dt>
-        <dd>{topText?.value ?? '–'}</dd>
-        {#if topText}
-          <span class="phone-only top-line">{topText.name} · {topText.contract} · {topText.value}</span>
-        {/if}
-      </div>
-    </dl>
-  </section>
+    </section>
 
-  <div class="cards">
     <section class="panel card" aria-labelledby="aw-players">
       <h2 id="aw-players" class="sr-only">{msg.ev_players()}</h2>
       <div class="table" role="table" aria-labelledby="aw-players">
         <div class="tr th" role="row">
+          <span role="columnheader">#</span>
           <span role="columnheader">{msg.ev_col_player()}</span>
           <span role="columnheader" class="r">{msg.ev_col_loss()}</span>
           <span role="columnheader" class="r">{msg.ev_col_solo()}</span>
         </div>
-        {#each players as p (p.id)}
+        {#each players as p, i (p.id)}
           <a class="tr" role="row" href={links.player(t.id, 'evaluation', p.id)}>
+            <span role="cell" class="place">{i + 1}.</span>
             <span role="cell" class="who">
               <Disc name={m.nameOf(p.id)} tone={m.toneOf(p.id)} size={40} />
               <strong>{m.nameOf(p.id)}</strong>
             </span>
             <span role="cell" class="r total">{scoreText(m.direction, p.delta)}</span>
-            <span role="cell" class="r">{msg.ev_of({ a: p.soloWon, b: p.soloPlayed })}</span>
+            <span role="cell" class="r">{p.soloPlayed}</span>
           </a>
         {/each}
       </div>
     </section>
 
-    <div class="side">
-      <section class="panel card" aria-labelledby="aw-games">
-        <h2 id="aw-games" class="kicker">{msg.ev_games_kinds()}</h2>
-        <dl class="bars">
-          {#each games as g (g.key)}
-            <div>
-              <dt>{gameName(g.game, settings.deck)}</dt>
-              <span class="track" aria-hidden="true"><span style="width:{(g.count / maxGames) * 100}%"></span></span>
-              <dd>{g.count}</dd>
-            </div>
-          {/each}
-        </dl>
-      </section>
-      <RulesList settings={t.settings} />
-    </div>
+    <section class="panel card" aria-labelledby="aw-games">
+      <div class="head">
+        <h2 id="aw-games">{msg.ev_games_kinds()}</h2>
+        <span>{msg.ev_games()}</span>
+      </div>
+      <dl class="bars">
+        {#each games as g (g.key)}
+          <div>
+            <dt>{gameName(g.game, settings.deck)}</dt>
+            <span class="track" aria-hidden="true"><span style="width:{(g.count / maxGames) * 100}%"></span></span>
+            <dd>{g.count}</dd>
+          </div>
+        {/each}
+        <div class="sum">
+          <dt>{msg.ev_total()}</dt>
+          <dd>{s.games}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <RulesList settings={t.settings} variant="titled" />
   </div>
 </div>
 
@@ -115,7 +123,6 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    gap: 20px;
     padding: 0 28px 28px;
     background: var(--paper);
     color: var(--ink);
@@ -129,12 +136,12 @@
     justify-content: space-between;
     gap: 22px;
     height: 72px;
-    margin-bottom: -12px;
+    margin-bottom: 4px;
   }
   .lead {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
     min-width: 0;
   }
   .back {
@@ -168,41 +175,47 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--fs-md);
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .kicker {
-    font-size: var(--fs-xs);
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--muted);
   }
   .phone-only {
     display: none;
   }
-  .summary {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 18px 22px;
+  /* band and cards share one set of columns so their edges line up */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+  .band {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
     border-radius: var(--r-card);
     background: var(--table);
     color: var(--onTable);
   }
-  .summary dl {
+  .cell {
+    min-width: 0;
+    padding: 18px 20px;
+  }
+  .cell + .cell {
+    box-shadow: -10px 0 0 -9px color-mix(in srgb, var(--onTable) 14%, var(--table));
+  }
+  .pair {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 2fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    align-items: end;
   }
-  .summary div {
+  .stat {
     display: flex;
-    flex-direction: column-reverse;
-    gap: 6px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
   }
-  .summary dd {
+  .stat strong {
     font-size: 2.5rem;
     font-weight: 900;
     font-family: var(--font-display);
@@ -210,27 +223,38 @@
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
-  .summary dt {
+  .stat span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--tableMuted);
   }
-  .cards {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
   .card {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    min-width: 0;
     padding: 16px 18px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    height: 22px;
+  }
+  .head h2 {
+    font-size: 1rem;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .head span {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
   }
   .table {
     display: flex;
@@ -238,20 +262,26 @@
   }
   .tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 110px 120px;
+    grid-template-columns: 22px minmax(0, 1fr) 56px 84px;
     gap: 12px;
     align-items: center;
-    min-height: 60px;
+    height: 68px;
     border-top: var(--bw-hair) solid var(--divider);
     color: var(--ink);
     text-decoration: none;
   }
   .th {
-    min-height: 0;
-    padding-bottom: 8px;
+    height: 22px;
+    margin-bottom: 8px;
     border-top: 0;
     font-size: var(--fs-xs);
-    font-weight: 700;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .place {
+    font-size: var(--fs-md);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
   .r {
@@ -262,6 +292,7 @@
   }
   .th .r {
     font-size: inherit;
+    font-weight: inherit;
   }
   .total {
     font-size: 1.375rem;
@@ -283,52 +314,60 @@
     font-weight: 800;
   }
   .bars {
-    display: grid;
-    grid-template-columns: 84px 1fr 28px;
-    gap: 14px 12px;
-    align-items: center;
-    margin-top: 6px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
   .bars div {
-    display: contents;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 24px;
+    gap: 10px;
+    align-items: center;
+    height: 34px;
   }
   .bars dt {
     font-size: 0.875rem;
     font-weight: 700;
   }
   .track {
-    height: 14px;
-    border-radius: calc(7px * var(--radius-scale));
+    height: 10px;
+    overflow: hidden;
+    border-radius: calc(5px * var(--radius-scale));
     background: var(--selected);
   }
   .track span {
     display: block;
     height: 100%;
-    border-radius: calc(7px * var(--radius-scale));
-    background: var(--fill);
+    border-radius: calc(5px * var(--radius-scale));
+    background: var(--table);
   }
   .bars dd {
     text-align: right;
-    font-size: 0.875rem;
-    font-weight: 800;
+    font-size: var(--fs-md);
+    font-weight: 900;
     font-variant-numeric: tabular-nums;
+  }
+  .bars .sum {
+    display: flex;
+    justify-content: space-between;
+    margin-top: auto;
+    border-top: var(--bw) solid var(--line);
   }
 
   @media (max-width: 760px) {
     .evaluation {
-      gap: 12px;
-      padding: calc(env(safe-area-inset-top) + 10px) 16px 16px;
+      padding: calc(env(safe-area-inset-top) + 10px) 16px 24px;
     }
     header {
       height: auto;
-      margin-bottom: 0;
+      margin-bottom: 14px;
     }
     .menu,
     .desk-only {
       display: none;
     }
     .phone-only {
-      display: inline;
+      display: flex;
     }
     .lead {
       gap: 12px;
@@ -344,89 +383,97 @@
     }
     .titles span {
       font-size: var(--fs-sm);
-      font-weight: 500;
+      font-weight: 600;
     }
-    .summary {
-      padding: 16px 18px;
-    }
-    .summary dl {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-    .summary dd {
-      font-size: 1.5rem;
-      font-family: var(--font-display);
-      font-stretch: 100%;
-    }
-    .summary div {
-      gap: 4px;
-    }
-    .summary dt {
-      font-size: var(--fs-xs);
-    }
-    .summary .top {
-      grid-column: 1 / -1;
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-top: 12px;
-      border-top: var(--bw-hair) solid color-mix(in srgb, var(--onTable) 20%, transparent);
-    }
-    .summary .top dd {
-      display: none;
-    }
-    .top-line {
-      font-size: 0.875rem;
-      font-weight: 800;
-      text-align: right;
-    }
-    .cards,
-    .side {
-      grid-template-columns: 1fr;
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
-    .card {
-      padding: 14px 14px 6px;
-      gap: 8px;
+    .band {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px 18px;
     }
-    .table {
-      gap: 8px;
+    .cell,
+    .pair {
+      display: contents;
     }
-    .bars {
-      grid-template-columns: 72px 1fr 24px;
-      gap: 8px 10px;
+    .cell + .cell {
+      box-shadow: none;
     }
-    .bars dt,
-    .bars dd {
+    .top-row {
+      grid-column: 1 / -1;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: var(--bw-hair) solid color-mix(in srgb, var(--onTable) 14%, var(--table));
+    }
+    .top-row span {
+      white-space: nowrap;
       font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--tableMuted);
     }
-    .track,
-    .track span {
-      height: 12px;
-      border-radius: calc(6px * var(--radius-scale));
+    .top-row strong {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.875rem;
+      font-weight: 800;
+    }
+    .top-row b {
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat {
+      gap: 6px;
+    }
+    .stat strong {
+      font-size: 1.75rem;
+    }
+    .stat span {
+      font-size: var(--fs-xs);
+    }
+    .card {
+      gap: 6px;
+      padding: 14px 16px;
     }
     .tr {
-      grid-template-columns: minmax(0, 1fr) 64px 92px;
+      grid-template-columns: 18px minmax(0, 1fr) 52px 80px;
       gap: 10px;
-      min-height: 0;
-      padding: 8px 4px;
+      height: 56px;
     }
     .th {
-      padding: 0 4px;
-      font-size: var(--fs-label);
+      height: 22px;
+      margin-bottom: 6px;
+    }
+    .place {
+      font-size: 0.875rem;
     }
     .who {
       gap: 10px;
     }
     .who :global(.disc) {
       --size: 34px !important;
+      border-width: 2px;
+    }
+    .who strong {
+      font-size: var(--fs-md);
     }
     .total {
       font-size: 1.125rem;
     }
     .r {
       font-size: 0.875rem;
+    }
+    .bars div {
+      height: 30px;
+    }
+    .bars .sum {
+      height: 36px;
+      margin-top: 4px;
     }
   }
 </style>

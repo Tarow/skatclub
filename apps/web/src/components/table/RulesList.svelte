@@ -3,8 +3,9 @@
   import { scoringName } from '../../lib/scoring';
   import { m as msg } from '../../paraglide/messages.js';
 
-  /** card: a panel with the REGELN eyebrow; sheet: bare rows for the phone's rules sheet, which has its own title */
-  let { settings, variant = 'card' }: { settings: TableSettings; variant?: 'card' | 'sheet' } = $props();
+  /** card: a panel with the REGELN eyebrow; titled: a panel with a bold title and note (Auswertung);
+      sheet: bare rows for the phone's rules sheet, which has its own title */
+  let { settings, variant = 'card' }: { settings: TableSettings; variant?: 'card' | 'titled' | 'sheet' } = $props();
 
   const uid = $props.id();
   const onOff = (b: boolean) => ({ value: b ? msg.rule_on() : msg.rule_off(), off: !b });
@@ -33,9 +34,15 @@
 
 <section
   class="rules {variant}"
-  class:panel={variant === 'card'}
-  aria-labelledby={variant === 'card' ? uid : undefined}>
+  class:panel={variant !== 'sheet'}
+  aria-labelledby={variant !== 'sheet' ? uid : undefined}>
   {#if variant === 'card'}<h2 id={uid} class="kicker">{msg.wr_rules()}</h2>{/if}
+  {#if variant === 'titled'}
+    <div class="head">
+      <h2 id={uid}>{msg.wr_rules()}</h2>
+      <span>{msg.ev_rules_note()}</span>
+    </div>
+  {/if}
   <ul>
     {#each rows as r (r.label)}
       <li class:sub={r.sub} class:total={r.total}>
@@ -51,6 +58,31 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px 18px 8px;
+  }
+  .titled {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 16px 18px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    height: 22px;
+  }
+  .head h2 {
+    font-size: 1rem;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .head span {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
   }
   .sheet {
     padding: 4px 18px;
@@ -102,5 +134,45 @@
   }
   strong.off {
     color: var(--muted);
+  }
+  .titled ul {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .titled li {
+    height: 30px;
+    padding: 0;
+  }
+  .titled li span {
+    white-space: nowrap;
+  }
+  .titled strong {
+    font-weight: 800;
+  }
+  .titled strong.off {
+    font-weight: 600;
+  }
+  .titled li.total {
+    height: 34px;
+    margin-top: auto;
+  }
+  .titled li.total strong {
+    font-weight: 900;
+  }
+  .titled li.sub span {
+    padding-left: 16px;
+  }
+  @media (max-width: 760px) {
+    .titled {
+      gap: 6px;
+      padding: 14px 16px;
+    }
+    .titled li {
+      height: 34px;
+    }
+    .titled li.total {
+      height: 36px;
+    }
   }
 </style>

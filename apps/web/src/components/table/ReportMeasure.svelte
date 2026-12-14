@@ -97,7 +97,10 @@
             {#if jungfrau(row.s)}<span class="pill">Jungfrau</span>{/if}
           </span>
           <div class="rbar">
-            <span style:width="{(row.points / 120) * 100}%" style:background={TONE_FILL[tone(row.s)]}></span>
+            <span
+              class:end={row.points > 0 && row.points < 120}
+              style:width="{(row.points / 120) * 100}%"
+              style:background={TONE_VAR[tone(row.s)]}></span>
           </div>
         </div>
         <strong class:loses={row.loses} aria-hidden="true">{row.points}</strong>
@@ -234,9 +237,10 @@
   .pill {
     flex: none;
     margin-left: 8px;
-    padding: 2px 8px;
+    padding: 1px 8px;
+    border: var(--bw-hair) solid var(--line);
     border-radius: calc(10px * var(--radius-scale));
-    background: var(--selected);
+    background: var(--surface);
     color: var(--ink);
     font-size: var(--fs-xs);
     font-weight: 800;
@@ -246,11 +250,15 @@
     overflow: hidden;
     border: 2px solid var(--line);
     border-radius: 6px;
-    background: var(--surface);
+    background: var(--selected);
   }
   .rbar span {
     display: block;
     height: 100%;
+  }
+  /* the end line keeps a white fill readable against the light track */
+  .rbar .end {
+    box-shadow: inset -2px 0 0 var(--line);
   }
   .ramsch strong {
     text-align: right;
