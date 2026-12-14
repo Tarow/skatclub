@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Card, Suit } from './cards.ts';
-import type { HandConfig } from './hand.ts';
-import type { GameKey } from './rules.ts';
-import { type DeclareOptions, findGame, givenDeal } from './testing/scenario.ts';
+import type { Card, Suit } from '../src/cards.ts';
+import type { HandConfig } from '../src/hand.ts';
+import type { GameKey } from '../src/rules.ts';
+import { type DeclareOptions, findGame, givenDeal } from './support/scenario.ts';
 
 const JACKS: Card[] = ['CJ', 'SJ', 'HJ', 'DJ'];
 const GRAND_ALL_TRICKS: Card[] = [...JACKS, 'CA', 'C10', 'CK', 'CQ', 'C9', 'C8'];

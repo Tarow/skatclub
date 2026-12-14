@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { type Card, rng, sumPoints } from './cards.ts';
-import { type RamschResult, canKontra } from './hand.ts';
-import { seegerFabian } from './table.ts';
-import { fromSeed, givenDeal } from './testing/scenario.ts';
+import { type Card, rng, sumPoints } from '../src/cards.ts';
+import { type RamschResult, canKontra } from '../src/hand.ts';
+import { seegerFabian } from '../src/table.ts';
+import { fromSeed, givenDeal } from './support/scenario.ts';
 
 const MONSTER: Card[] = ['CJ', 'SJ', 'HJ', 'DJ', 'CA', 'C10', 'SA', 'S10', 'HA', 'H10'];
 

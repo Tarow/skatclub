@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { type Card, rng } from './cards.ts';
-import { type Action, type HandState, type Seat, apply, canKontra, canRe, legalMoves, newHand, toAct } from './hand.ts';
-import { type GameType, BID_VALUES } from './rules.ts';
-import { TEST_CONFIG } from './testing/scenario.ts';
-import { handView } from './view.ts';
+import { type Card, rng } from '../src/cards.ts';
+import {
+  type Action,
+  type HandState,
+  type Seat,
+  apply,
+  canKontra,
+  canRe,
+  legalMoves,
+  newHand,
+  toAct,
+} from '../src/hand.ts';
+import { type GameType, BID_VALUES } from '../src/rules.ts';
+import { TEST_CONFIG } from './support/scenario.ts';
+import { handView } from '../src/view.ts';
 
 const GAMES: GameType[] = [
   { kind: 'grand' },

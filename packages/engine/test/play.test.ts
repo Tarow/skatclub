@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Card } from './cards.ts';
-import { legalMoves, toAct } from './hand.ts';
-import { givenDeal } from './testing/scenario.ts';
+import type { Card } from '../src/cards.ts';
+import { legalMoves, toAct } from '../src/hand.ts';
+import { givenDeal } from './support/scenario.ts';
 
 const deal: Record<'forehand' | 'middlehand' | 'rearhand' | 'skat', Card[]> = {
   forehand: ['CJ', 'S7', 'S8', 'S9', 'SQ', 'SK', 'S10', 'SA', 'H7', 'H8'],

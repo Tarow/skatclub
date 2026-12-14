@@ -1,7 +1,7 @@
-import { type Card, type Deal, deal } from '../../packages/engine/src/index.ts';
-import { type DealSpec, dealOf } from '../../packages/engine/src/testing/deals.ts';
+import { type Card, type Deal, deal } from '@skat/engine';
+import { type DealSpec, dealOf } from '@skat/engine/testing';
 
-export type { SeatName } from '../../packages/engine/src/testing/deals.ts';
+export type { SeatName } from '@skat/engine/testing';
 
 /**
  * Scripted deals for E2E tables. A table named `e2e:<scenario> …` gets the scenario's deals, one per hand

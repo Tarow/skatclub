@@ -1,8 +1,8 @@
 import type { ClientMessage, ServerMessage, TableView } from '@skat/api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { buildApp } from './app.ts';
-import { listenLocal, sessionCookie } from './testing.ts';
+import { buildApp } from '../src/app.ts';
+import { listenLocal, sessionCookie } from './support.ts';
 
 let app: Awaited<ReturnType<typeof buildApp>>;
 let base: string;

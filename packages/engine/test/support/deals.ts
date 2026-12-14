@@ -1,5 +1,5 @@
-import { type Card, type Deal, HAND_SIZE, SKAT_SIZE, dealFrom, fullDeck } from '../cards.ts';
-import type { Seat } from '../hand.ts';
+import { type Card, type Deal, HAND_SIZE, SKAT_SIZE, dealFrom, fullDeck } from '../../src/cards.ts';
+import type { Seat } from '../../src/hand.ts';
 
 export type SeatName = 'forehand' | 'middlehand' | 'rearhand';
 export const SEAT: Record<SeatName, Seat> = { forehand: 0, middlehand: 1, rearhand: 2 };

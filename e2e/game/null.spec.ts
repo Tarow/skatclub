@@ -1,4 +1,4 @@
-import type { Card } from '../../packages/engine/src/index.ts';
+import type { Card } from '@skat/engine';
 import { dealFor } from '../support/deals.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { forehandWins } from '../support/pages.ts';

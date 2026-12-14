@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { GUEST_MARK, type ServerMessage, type TableView, WS_CLOSE } from '@skat/api';
 import { afterAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { buildApp } from './app.ts';
-import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
-import { openDb } from './db/db.ts';
-import { listenLocal, sessionCookie } from './testing.ts';
+import { buildApp } from '../src/app.ts';
+import { type AuthEnv, DEFAULT_AUTH_ENV } from '../src/config.ts';
+import { openDb } from '../src/db/db.ts';
+import { listenLocal, sessionCookie } from './support.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'skat-guests-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

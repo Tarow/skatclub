@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './cards.ts';
 import { type Seat } from './hand.ts';
-import { givenDeal } from './testing/scenario.ts';
+import { givenDeal } from '../test/support/scenario.ts';
 import { handView } from './view.ts';
 
 const ALL_LOW: Card[] = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'D7', 'D8'];

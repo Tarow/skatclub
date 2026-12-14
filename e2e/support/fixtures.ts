@@ -1,5 +1,5 @@
 import { type BrowserContextOptions, test as base, expect } from '@playwright/test';
-import type { TableSettings } from '../../packages/engine/src/index.ts';
+import type { TableSettings } from '@skat/engine';
 import { TablePage } from './pages.ts';
 
 type StorageState = Exclude<BrowserContextOptions['storageState'], string | undefined>;

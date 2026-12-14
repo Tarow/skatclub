@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect } from '@playwright/test';
-import { type Card, isCard } from '../../packages/engine/src/index.ts';
+import { type Card, isCard } from '@skat/engine';
 
 const CARD = /"([CSHD](?:10|[789QKAJ]))"/g;
 

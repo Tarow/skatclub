@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Card } from './cards.ts';
-import { givenDeal } from './testing/scenario.ts';
+import type { Card } from '../src/cards.ts';
+import { givenDeal } from './support/scenario.ts';
 
 // Complete hands from fixed deals, pinning the engine's results as they were before the cleanup.
 

@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { Events, OAuth2Server } from 'oauth2-mock-server';
 import { DELETED_MARK } from '@skat/api';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from './app.ts';
-import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
-import { cookiesOf, listenLocal, sessionCookie } from './testing.ts';
+import { buildApp } from '../src/app.ts';
+import { type AuthEnv, DEFAULT_AUTH_ENV } from '../src/config.ts';
+import { cookiesOf, listenLocal, sessionCookie } from './support.ts';
 
 async function start(auth: Partial<AuthEnv> = {}, dbPath = ':memory:') {
   const app = await buildApp({ dbPath, auth: { ...DEFAULT_AUTH_ENV, ...auth } });

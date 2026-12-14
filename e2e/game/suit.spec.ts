@@ -1,4 +1,4 @@
-import { parseCards } from '../../packages/engine/src/index.ts';
+import { parseCards } from '@skat/engine';
 import { expect, test } from '../support/fixtures.ts';
 import { forehandWins } from '../support/pages.ts';
 

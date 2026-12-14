@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { toAct } from './hand.ts';
-import { fromSeed } from './testing/scenario.ts';
+import { toAct } from '../src/hand.ts';
+import { fromSeed } from './support/scenario.ts';
 
 describe('bidding (Reizen)', () => {
   it('middlehand bids to forehand first', () => {

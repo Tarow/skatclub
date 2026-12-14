@@ -57,6 +57,24 @@ export default ts.config(
     },
   },
   {
+    // test helpers stay out of what ships; tests (also co-located ones) may use them
+    files: ['apps/*/src/**/*.{ts,svelte}', 'packages/*/src/**/*.ts', 'tools/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/test/**', '@skat/engine/testing', '**/e2e/**'],
+              message: 'Test code is for tests only; production code must not import it.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off', '@typescript-eslint/no-non-null-assertion': 'off' },
   },

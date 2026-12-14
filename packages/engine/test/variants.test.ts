@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Card } from './cards.ts';
-import { DEFAULT_VARIANTS, canKontra, canRe } from './hand.ts';
-import { DEFAULT_SETTINGS, handConfigFor } from './table.ts';
-import { givenDeal } from './testing/scenario.ts';
+import type { Card } from '../src/cards.ts';
+import { DEFAULT_VARIANTS, canKontra, canRe } from '../src/hand.ts';
+import { DEFAULT_SETTINGS, handConfigFor } from '../src/table.ts';
+import { givenDeal } from './support/scenario.ts';
 
 const WEAK: Card[] = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'H9', 'D7'];
 const ALL_LOW: Card[] = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'D7', 'D8'];

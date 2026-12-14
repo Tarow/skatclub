@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
-import { type Card, parseCards, rng } from '../cards.ts';
-import type { RuleErrorCode } from '../errors.ts';
+import { type Card, parseCards, rng } from '../../src/cards.ts';
+import type { RuleErrorCode } from '../../src/errors.ts';
 import {
   type Action,
   type GameResult,
@@ -16,9 +16,9 @@ import {
   newHand,
   newHandFromDeal,
   toAct,
-} from '../hand.ts';
-import { type GameKey, gameOfKey } from '../rules.ts';
-import { SCORING_MODES, type ScoringModeId } from '../table.ts';
+} from '../../src/hand.ts';
+import { type GameKey, gameOfKey } from '../../src/rules.ts';
+import { SCORING_MODES, type ScoringModeId } from '../../src/table.ts';
 
 import { type DealSpec, type SeatName, SEAT, SEAT_NAMES, dealOf } from './deals.ts';
 
