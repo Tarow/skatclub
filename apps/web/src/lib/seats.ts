@@ -1,3 +1,8 @@
+import { MIN_SEATS } from '@skat/engine';
+
+/** seats a table offers: its limit, or for tables from before the limit at least enough to start */
+export const tableCapacity = (seats: number | undefined, members: number) => seats ?? Math.max(MIN_SEATS, members);
+
 /** `you`, a player colour, or a neutral disc where seat colours carry no meaning (lobby cards). */
 export type Tone = 'you' | 'p1' | 'p2' | 'p3' | 'p4' | 'surface';
 

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
 import { type AuthEnv, DEFAULT_AUTH_ENV } from './config.ts';
-import { openDb } from './db.ts';
+import { openDb } from './db/db.ts';
 import { listenLocal, sessionCookie } from './testing.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'skat-guests-'));

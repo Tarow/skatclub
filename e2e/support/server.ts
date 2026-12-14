@@ -2,7 +2,7 @@
 // Every other table is dealt at random, as in production. Nothing here ships in the server bundle.
 import { buildApp } from '../../apps/server/src/app.ts';
 import { loadAuthEnv } from '../../apps/server/src/config.ts';
-import { randomDeals } from '../../apps/server/src/table.ts';
+import { randomDeals } from '../../apps/server/src/game/table.ts';
 import { scriptedDeal } from './deals.ts';
 
 const app = await buildApp({

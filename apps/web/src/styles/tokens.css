@@ -4,7 +4,10 @@
    --player1..4 the other seats in seat order with --onPlayer1..4 letters on them; --playerFill1..4 is the
    same colour as a bar fill (hatched where the colour is the white of the bar track).
    Themes override the role values only. The selectors are not limited to :root, so a theme preview can set
-   data-theme on any element and render in that theme's colours. */
+   data-theme on any element and render in that theme's colours.
+
+   Breakpoints (CSS can't read custom properties in @media, so components repeat the numbers; scripts use
+   lib/breakpoints.ts): phone ≤ 760px, desktop ≥ 1024px; screens with two columns switch them at 1000px. */
 :root,
 [data-theme='standard'] {
   --paper: #f4efe4;

@@ -1,11 +1,10 @@
 import { type Card, type GameType, sortHand } from '@skat/engine';
-import { DECKS, type DeckDef, type DeckId } from './deck';
+import { DECKS, type DeckDef, type DeckId, isDeckId } from './deck';
+import { MEDIA } from './breakpoints';
+import { STORAGE_KEY, readStored, writeStored } from './storage';
 import { applyTheme, isTheme, type ThemeId } from './theme';
 
 export type HighCard = 'left' | 'right';
-
-/** index.html reads the theme from here before first paint, so keep the key and the `theme` field in sync there */
-export const SETTINGS_KEY = 'skatclub.settings';
 
 interface Stored {
   deck: DeckId;
@@ -22,7 +21,7 @@ interface Stored {
 
 function parse(s: Partial<Record<keyof Stored, unknown>>): Stored {
   return {
-    deck: s.deck === 'german' ? 'german' : 'french',
+    deck: isDeckId(s.deck) ? s.deck : 'french',
     theme: isTheme(s.theme) ? s.theme : 'standard',
     reducedMotion: !!s.reducedMotion,
     doubleTap: s.doubleTap !== false,
@@ -34,7 +33,7 @@ function parse(s: Partial<Record<keyof Stored, unknown>>): Stored {
 
 function load(): Stored {
   try {
-    return parse(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}'));
+    return parse(JSON.parse(readStored(STORAGE_KEY.settings) ?? '{}'));
   } catch {
     return parse({});
   }
@@ -75,12 +74,12 @@ class Settings {
 
   /** true when either the OS or the in-app setting asks for less motion */
   get motionOff(): boolean {
-    return this.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return this.reducedMotion || matchMedia(MEDIA.reducedMotion).matches;
   }
 
   set(patch: Partial<Stored>) {
     this.#v = parse({ ...this.#v, ...patch });
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.#v));
+    writeStored(STORAGE_KEY.settings, JSON.stringify(this.#v));
     this.apply();
   }
 

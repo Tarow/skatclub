@@ -66,6 +66,51 @@ export function loadAuthEnv(env: Record<string, string | undefined>): AuthEnv {
   };
 }
 
+function int(name: string, v: string | undefined): number | undefined {
+  const s = str(v);
+  if (s === undefined) return undefined;
+  const n = Number(s);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a non-negative integer, got "${v}"`);
+  return n;
+}
+
+export const SERVER_DEFAULTS = {
+  port: 3210,
+  host: '127.0.0.1',
+  dbPath: 'skat.db',
+  /** how long a running hand waits for a disconnected player before it is re-dealt without them */
+  reconnectGraceMs: 30_000,
+  /** how long a table stays active after its last member disconnected */
+  archiveAfterMs: 2 * 60 * 60 * 1000,
+};
+
+export interface ServerEnv {
+  port: number;
+  host: string;
+  dbPath: string;
+  /** the web build to serve; unset means the one next to the server */
+  webDist?: string;
+  reconnectGraceMs: number;
+  archiveAfterMs: number;
+  trustProxy: TrustProxy;
+  auth: AuthEnv;
+}
+
+/** Everything the server reads from the environment, checked at startup. */
+export function loadServerEnv(env: Record<string, string | undefined>): ServerEnv {
+  const d = SERVER_DEFAULTS;
+  return {
+    port: int('PORT', env.PORT) ?? d.port,
+    host: str(env.HOST) ?? d.host,
+    dbPath: str(env.SKAT_DB) ?? d.dbPath,
+    webDist: str(env.SKAT_WEB_DIST),
+    reconnectGraceMs: int('SKAT_RECONNECT_GRACE_MS', env.SKAT_RECONNECT_GRACE_MS) ?? d.reconnectGraceMs,
+    archiveAfterMs: int('SKAT_ARCHIVE_AFTER_MS', env.SKAT_ARCHIVE_AFTER_MS) ?? d.archiveAfterMs,
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    auth: loadAuthEnv(env),
+  };
+}
+
 export const isEnvAdmin = (env: AuthEnv, username: string) =>
   !!env.adminUsername && username.toLowerCase() === env.adminUsername.toLowerCase();
 

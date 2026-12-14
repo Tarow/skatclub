@@ -3,8 +3,11 @@ import type { Action } from '@skat/engine';
 import { type ClientMessage, type ServerMessage, type TableView, WS_CLOSE } from '@skat/api';
 import { m } from '../paraglide/messages.js';
 import { errorText, reviveNames } from './errors';
-import { listNames } from './i18n.svelte';
+import { listNames } from './format';
 import { toasts } from './toast.svelte';
+
+const RETRY_FIRST_MS = 1000;
+const RETRY_MAX_MS = 15_000;
 
 class TableSocket {
   table = $state<TableView | null>(null);
@@ -13,6 +16,7 @@ class TableSocket {
   private tableId: number | null = null;
   private invite: string | undefined;
   private retry: ReturnType<typeof setTimeout> | null = null;
+  private retryMs = RETRY_FIRST_MS;
 
   /** `invite` is the table's code from a shared link; guests need it to become members */
   join(tableId: number, invite?: string) {
@@ -32,6 +36,7 @@ class TableSocket {
     this.ws = ws;
     ws.onopen = () => {
       this.connected = true;
+      this.retryMs = RETRY_FIRST_MS;
       this.sendJoin();
     };
     ws.onmessage = (e) => {
@@ -45,8 +50,7 @@ class TableSocket {
         toasts.push('error', errorText(msg.code, msg.params));
         // a guest without the invitation never gets the table, so there is nothing to wait for
         if (msg.code === 'invite_required') go(links.lobby);
-      } else if (msg.type === 'redealt')
-        toasts.push('info', m.notice_redealt({ names: listNames(msg.offline), count: msg.offline.length }), 8000);
+      } else toasts.push('info', m.notice_redealt({ names: listNames(msg.offline), count: msg.offline.length }), 8000);
     };
     ws.onclose = (e) => {
       this.connected = false;
@@ -58,12 +62,17 @@ class TableSocket {
       } else if (e.code === WS_CLOSE.forbiddenOrigin) {
         this.close();
         toasts.push('error', m.error_ws_forbidden());
-      } else if (this.tableId !== null) this.retry = setTimeout(() => this.connect(), 1000);
+      } else if (this.tableId !== null) {
+        this.retry = setTimeout(() => this.connect(), this.retryMs);
+        this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
+      }
     };
   }
 
+  /** a message sent while reconnecting is dropped: the table shown may be stale, so the player acts again */
   send(msg: ClientMessage) {
-    this.ws?.send(JSON.stringify(msg));
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+    else toasts.push('error', m.error_ws_offline());
   }
 
   act(action: Action) {
@@ -74,6 +83,7 @@ class TableSocket {
     this.tableId = null;
     this.table = null;
     if (this.retry) clearTimeout(this.retry);
+    this.retryMs = RETRY_FIRST_MS;
     const ws = this.ws;
     this.ws = null;
     ws?.close();

@@ -1,3 +1,4 @@
+import { m } from '../paraglide/messages.js';
 import { getLocale } from '../paraglide/runtime.js';
 
 const tag = () => (getLocale() === 'de' ? 'de-DE' : 'en-GB');
@@ -46,4 +47,20 @@ export function rich(text: string, values: string[]): { text: string; bold: bool
 export function genitive(name: string): string {
   if (getLocale() !== 'de') return `${name}’s`;
   return /(s|ß|x|z|ce)$/i.test(name) ? `${name}’` : `${name}s`;
+}
+
+/** "gerade eben", "heute", "gestern", "vor 3 Monaten", "noch nie" */
+export function ago(ts: number | null | undefined): string {
+  if (!ts) return m.time_never();
+  const s = (Date.now() - ts) / 1000;
+  if (s < 120) return m.time_just_now();
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  if (ts >= start.getTime()) return m.time_today();
+  const rtf = relTime();
+  const days = Math.ceil((start.getTime() - ts) / 86_400_000);
+  if (days < 7) return rtf.format(-days, 'day');
+  if (days < 60) return rtf.format(-Math.round(days / 7), 'week');
+  if (days < 365) return rtf.format(-Math.round(days / 30), 'month');
+  return rtf.format(-Math.round(days / 365), 'year');
 }

@@ -2,7 +2,7 @@ import { WS_CLOSE } from '@skat/api';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';
-import { openDb } from './db.ts';
+import { openDb } from './db/db.ts';
 import { listenLocal, sessionCookie } from './testing.ts';
 
 type App = Awaited<ReturnType<typeof buildApp>>;

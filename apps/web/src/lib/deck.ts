@@ -1,8 +1,11 @@
+import { TERM } from './skatTerms';
 import type { Card, GameType, Rank, Suit } from '@skat/engine';
 import { rankOf, suitOf } from '@skat/engine';
 import { m } from '../paraglide/messages.js';
 
-export type DeckId = 'french' | 'german';
+export const DECK_IDS = ['french', 'german'] as const;
+export type DeckId = (typeof DECK_IDS)[number];
+export const isDeckId = (v: unknown): v is DeckId => DECK_IDS.some((id) => id === v);
 
 export interface DeckDef {
   id: DeckId;
@@ -104,10 +107,10 @@ export function gameName(g: GameType, deck: DeckDef): string {
     case 'suit':
       return deck.suits[g.trump].name;
     case 'grand':
-      return 'Grand';
+      return TERM.grand;
     case 'null':
-      return 'Null';
+      return TERM.null;
     case 'ramsch':
-      return 'Ramsch';
+      return TERM.ramsch;
   }
 }

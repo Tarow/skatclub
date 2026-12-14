@@ -1,46 +1,36 @@
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
-import {
-  archivedList,
-  authConfig,
-  codeParams,
-  created,
-  createTable,
-  errorBody,
-  hand,
-  handParams,
-  idParams,
-  isRecord,
-  myStats,
-  myStatsQuery,
-  pageQuery,
-  stats,
-  tableList,
-} from '@skat/api';
-import { DEFAULT_SETTINGS } from '@skat/engine';
-import { fromNodeHeaders } from 'better-auth/node';
+import { errorBody } from '@skat/api';
 import Fastify, { type FastifyRequest } from 'fastify';
+import { type Auth, type AuthDeps, OIDC_CALLBACK_PATH, createAuth } from './auth/betterAuth.ts';
 import {
-  type Auth,
-  type AuthDeps,
-  type User,
-  OIDC_CALLBACK_PATH,
-  createAuth,
-  deleteUserSessions,
-  ensureEnvAdmin,
-} from './auth.ts';
-import { registerAuthHandler } from './authHttp.ts';
-import { type AuthEnv, DEFAULT_AUTH_ENV, type TrustProxy } from './config.ts';
+  GUEST_SWEEP_MS,
+  inviteLimiter,
+  isGuest,
+  retireGuest,
+  seatedRetiredGuests,
+  staleGuests,
+} from './auth/guests.ts';
+import { registerAuthHandler } from './auth/http.ts';
+import { ensureEnvAdmin } from './auth/passwords.ts';
+import { currentUser } from './auth/session.ts';
+import { oidcActive, resolveAuthSettings } from './auth/settings.ts';
+import { type AuthEnv, DEFAULT_AUTH_ENV, SERVER_DEFAULTS, type TrustProxy } from './config.ts';
 import type { Ctx } from './context.ts';
-import { openDb, query } from './db.ts';
-import { GUEST_SWEEP_MS, inviteLimiter, isGuest, retireGuest, seatedRetiredGuests, staleGuests } from './guests.ts';
-import { oidcActive, resolveAuthSettings } from './settings.ts';
-import { myStatsFor, statsFor } from './stats.ts';
-import { type DealSource, TableManager, everMember } from './table.ts';
-import { registerUserRoutes } from './users.ts';
-import { WS_MAX_PAYLOAD, createGameHub } from './ws.ts';
-import { type ZodTypeProvider, responds, serializerCompiler, validatorCompiler } from './zod.ts';
+import { accounts } from './db/accounts.ts';
+import { openDb, query } from './db/db.ts';
+import { deleteUserSessions } from './db/users.ts';
+import { WS_MAX_PAYLOAD, createGameHub } from './game/hub.ts';
+import type { DealSource } from './game/table.ts';
+import { TableManager } from './game/tableManager.ts';
+import { fail, registerErrorHandler } from './http/errors.ts';
+import { type ZodTypeProvider, serializerCompiler, validatorCompiler } from './http/zod.ts';
+import { registerAccountRoutes } from './routes/account.ts';
+import { registerAdminRoutes } from './routes/admin.ts';
+import { registerPublicRoutes } from './routes/public.ts';
+import { registerStatsRoutes } from './routes/stats.ts';
+import { registerTableRoutes } from './routes/tables.ts';
 
 const TOO_MANY = { statusCode: 429, ...errorBody('rate_limited') };
 
@@ -72,16 +62,7 @@ export async function buildApp(opts: AppOptions) {
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  app.setErrorHandler((err, req, reply) => {
-    if (isRecord(err) && err.code === 'FST_ERR_VALIDATION') {
-      const invalid = req.routeOptions.config.invalid;
-      return reply.code(invalid?.status ?? 400).send(errorBody(invalid?.code ?? 'invalid_input'));
-    }
-    // @fastify/rate-limit throws its plain response body; without an explicit status it would meet the 200 schema
-    if (!(err instanceof Error))
-      return reply.code(isRecord(err) && typeof err.statusCode === 'number' ? err.statusCode : 500).send(err);
-    throw err;
-  });
+  registerErrorHandler(app);
   await app.register(websocket, { options: { maxPayload: WS_MAX_PAYLOAD } });
   await app.register(rateLimit, { global: false, errorResponseBuilder: () => TOO_MANY });
 
@@ -105,22 +86,7 @@ export async function buildApp(opts: AppOptions) {
     if (cached?.key !== key) cached = { key, auth: createAuth(deps) };
     return cached.auth;
   };
-
-  const currentUser = async (req: FastifyRequest): Promise<User | null> => {
-    const s = await auth().api.getSession({ headers: fromNodeHeaders(req.headers) });
-    if (!s || s.user.deletedAt) return null;
-    // also covers a guest created in the moment guests were switched off, before the sweep could see it
-    if (s.user.isAnonymous && !settings().guestsEnabled.value) return null;
-    return {
-      id: Number(s.user.id),
-      username: s.user.username ?? '',
-      displayName: s.user.name,
-      isAdmin: !!s.user.isAdmin,
-      isGuest: !!s.user.isAnonymous,
-      mustChangePassword: !!s.user.mustChangePassword,
-      sessionToken: s.session.token,
-    };
-  };
+  const userOf = (req: FastifyRequest) => currentUser(auth(), settings(), req);
 
   const invites = inviteLimiter();
   const hub = createGameHub(app, {
@@ -128,9 +94,9 @@ export async function buildApp(opts: AppOptions) {
     env,
     manager,
     invites,
-    currentUser,
-    reconnectGraceMs: opts.reconnectGraceMs ?? 30_000,
-    archiveAfterMs: opts.archiveAfterMs ?? 2 * 60 * 60 * 1000,
+    currentUser: userOf,
+    reconnectGraceMs: opts.reconnectGraceMs ?? SERVER_DEFAULTS.reconnectGraceMs,
+    archiveAfterMs: opts.archiveAfterMs ?? SERVER_DEFAULTS.archiveAfterMs,
   });
   // after a restart nobody is connected, so every loaded table starts its idle clock
   for (const t of manager.tables.values()) hub.adopt(t);
@@ -156,36 +122,24 @@ export async function buildApp(opts: AppOptions) {
   const ctx: Ctx = {
     db,
     env,
+    accounts: accounts(db, env),
     settings,
     authChanged() {
       cached = null;
     },
-    async requireUser(req, reply, o) {
-      const u = await currentUser(req);
-      if (!u) {
-        reply.code(401).send(errorBody('not_signed_in'));
-        return null;
-      }
-      if (u.mustChangePassword && !o?.allowPendingPassword) {
-        reply.code(403).send(errorBody('must_set_password'));
-        return null;
-      }
+    async requireUser(req, o) {
+      const u = (await userOf(req)) ?? fail('not_signed_in');
+      if (u.mustChangePassword && !o?.allowPendingPassword) fail('must_set_password');
       return u;
     },
-    async requireAccount(req, reply, o) {
-      const u = await ctx.requireUser(req, reply, o);
-      if (u?.isGuest) {
-        reply.code(403).send(errorBody('guest_forbidden'));
-        return null;
-      }
+    async requireAccount(req, o) {
+      const u = await ctx.requireUser(req, o);
+      if (u.isGuest) fail('guest_forbidden');
       return u;
     },
-    async requireAdmin(req, reply) {
-      const u = await ctx.requireUser(req, reply);
-      if (u && !u.isAdmin) {
-        reply.code(403).send(errorBody('admin_only'));
-        return null;
-      }
+    async requireAdmin(req) {
+      const u = await ctx.requireUser(req);
+      if (!u.isAdmin) fail('admin_only');
       return u;
     },
     sweepGuests,
@@ -201,106 +155,17 @@ export async function buildApp(opts: AppOptions) {
       return `${env.publicUrl ?? `${req.protocol}://${req.host}`}${OIDC_CALLBACK_PATH}`;
     },
   };
-  const { requireUser, requireAccount } = ctx;
 
-  app.get('/api/health', async () => {
-    db.prepare('SELECT 1').get();
-    return { ok: true };
-  });
-
-  app.get('/api/config/auth', { schema: { response: responds(authConfig) } }, async () => {
-    const s = settings();
-    return {
-      registrationEnabled: s.registrationEnabled.value && s.passwordLoginEnabled.value,
-      passwordLoginEnabled: s.passwordLoginEnabled.value,
-      guestsEnabled: s.guestsEnabled.value,
-      oidc: { enabled: oidcActive(s), providerName: s.oidcProviderName.value },
-    };
-  });
-
+  registerPublicRoutes(app, ctx);
   registerAuthHandler(app, db, auth, (token, userId) => {
     hub.disconnect((u) => u.sessionToken === token);
     // a guest who signs out cannot come back, so the seat is free right away
     if (isGuest(db, userId)) retire(userId);
   });
-  registerUserRoutes(app, ctx);
-
-  app.get('/api/tables', { schema: { response: responds(tableList) } }, async (req, reply) => {
-    const u = await requireUser(req, reply);
-    if (!u) return reply;
-    // guests only see the tables they were invited to
-    const tables = manager.list();
-    return u.isGuest ? tables.filter((t) => t.seats.some((s) => s.userId === u.id)) : tables;
-  });
-
-  app.get(
-    '/api/tables/archived',
-    { schema: { querystring: pageQuery, response: responds(archivedList) } },
-    async (req, reply) => {
-      const u = await requireAccount(req, reply);
-      if (!u) return reply;
-      return manager.archivedFor(u.id, req.query.offset);
-    },
-  );
-
-  app.get(
-    '/api/tables/code/:code',
-    { schema: { params: codeParams, response: responds(created) } },
-    async (req, reply) => {
-      if (!(await requireUser(req, reply))) return reply;
-      if (invites.blocked(req.ip)) return reply.code(429).send(errorBody('rate_limited'));
-      const t = manager.byCode(req.params.code);
-      if (t) return { id: t.id };
-      invites.failed(req.ip);
-      return reply.code(404).send(errorBody('table_not_found'));
-    },
-  );
-
-  const tableRoute = {
-    config: { rateLimit: { max: 30, timeWindow: '1 hour' } },
-    schema: { body: createTable, response: responds(created) },
-  } as const;
-  app.post('/api/tables', tableRoute, async (req, reply) => {
-    const u = await requireAccount(req, reply);
-    if (!u) return reply;
-    const t = manager.create(u.id, u.displayName, req.body.name, req.body.settings ?? DEFAULT_SETTINGS);
-    hub.adopt(t);
-    return { id: t.id };
-  });
-
-  // Full replayable record of a single hand, for analysis tooling.
-  app.get(
-    '/api/tables/:id/hands/:no',
-    { schema: { params: handParams, response: responds(hand) } },
-    async (req, reply) => {
-      const u = await requireUser(req, reply);
-      if (!u) return reply;
-      const { id, no } = req.params;
-      if (u.isGuest && !everMember(db, id, u.id)) return reply.code(403).send(errorBody('guest_forbidden'));
-      const row = query<{ record_json: string; result_json: string }>(
-        db,
-        'SELECT record_json, result_json FROM hands WHERE table_id = ? AND hand_no = ?',
-      ).get(id, no);
-      if (!row) return reply.code(404).send(errorBody('not_found'));
-      return { record: JSON.parse(row.record_json), result: JSON.parse(row.result_json) };
-    },
-  );
-
-  app.get('/api/users/:id/stats', { schema: { params: idParams, response: responds(stats) } }, async (req, reply) => {
-    const me = await requireAccount(req, reply);
-    if (!me) return reply;
-    return statsFor(db, req.params.id) ?? reply.code(404).send(errorBody('not_found'));
-  });
-
-  app.get(
-    '/api/me/stats',
-    { schema: { querystring: myStatsQuery, response: responds(myStats) } },
-    async (req, reply) => {
-      const me = await requireAccount(req, reply);
-      if (!me) return reply;
-      return myStatsFor(db, me.id, req.query.year, req.query.tz);
-    },
-  );
+  registerAccountRoutes(app, ctx);
+  registerAdminRoutes(app, ctx);
+  registerTableRoutes(app, ctx, { manager, hub, invites });
+  registerStatsRoutes(app, ctx);
 
   if (opts.staticDir) {
     await app.register(fastifyStatic, { root: opts.staticDir });

@@ -6,10 +6,17 @@ import { z } from 'zod';
 export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
 
 export const DISPLAY_NAME_MAX = 20;
+export const USERNAME_MIN = 2;
 export const USERNAME_MAX = 24;
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 200;
+export const EMAIL_MAX = 254;
+export const TABLE_NAME_MAX = 40;
+/** generous: a typed code may carry spaces and separators */
+export const INVITE_CODE_MAX = 40;
 
-const username = z.string().trim().min(2).max(USERNAME_MAX).regex(USERNAME_RE);
-const newPassword = z.string().min(8).max(200);
+const username = z.string().trim().min(USERNAME_MIN).max(USERNAME_MAX).regex(USERNAME_RE);
+const newPassword = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
 // a mark in a name would make it show as a deleted account or a guest
 const text = (max: number) =>
   z
@@ -19,12 +26,12 @@ const text = (max: number) =>
     .max(max)
     .refine((s) => !s.includes(DELETED_MARK) && !s.includes(GUEST_MARK));
 const displayName = text(DISPLAY_NAME_MAX);
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const email = z.string().trim().toLowerCase().max(EMAIL_MAX).pipe(z.email());
 const locale = z.enum(LOCALES);
 const intParam = z.coerce.number().int();
 
 export const idParams = z.object({ id: intParam });
-export const codeParams = z.object({ code: z.string().max(40) });
+export const codeParams = z.object({ code: z.string().max(INVITE_CODE_MAX) });
 export const pageQuery = z.object({ offset: intParam.min(0).default(0) });
 export const handParams = z.object({ id: intParam, no: intParam });
 /** year 0 is every year; tz is the viewer's offset from UTC in minutes, so years end at their midnight */
@@ -42,7 +49,7 @@ export const registration = z.object({
 export const guestSignIn = z.object({ name: displayName });
 export const credentials = z.object({
   username: z.string().trim().min(1).max(USERNAME_MAX),
-  password: z.string().min(1).max(200),
+  password: z.string().min(1).max(PASSWORD_MAX),
 });
 
 /** also parses the settings stored with each table, so a damaged row fails loudly instead of misbehaving */
@@ -56,7 +63,7 @@ export const tableSettings: z.ZodType<TableSettings> = z.object({
   scoringMode: z.enum(SCORING_MODE_IDS),
   seats: z.number().int().min(MIN_SEATS).max(MAX_SEATS).optional(),
 });
-export const createTable = z.object({ name: text(40), settings: tableSettings.optional() });
+export const createTable = z.object({ name: text(TABLE_NAME_MAX), settings: tableSettings.optional() });
 
 export const accountPatch = z.object({
   displayName: displayName.optional(),
@@ -120,7 +127,7 @@ const action = z.discriminatedUnion('type', [
   z.object({ type: z.literal('play'), card }),
 ]);
 export const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('join'), tableId: z.number().int(), code: z.string().max(40).optional() }),
+  z.object({ type: z.literal('join'), tableId: z.number().int(), code: z.string().max(INVITE_CODE_MAX).optional() }),
   z.object({ type: z.literal('leave') }),
   z.object({ type: z.literal('start') }),
   z.object({ type: z.literal('nextHand') }),

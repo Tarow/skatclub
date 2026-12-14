@@ -1,28 +1,23 @@
-import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { User } from './auth.ts';
+import type { FastifyRequest } from 'fastify';
+import type { User } from './auth/session.ts';
+import type { AuthSettings } from './auth/settings.ts';
 import type { AuthEnv } from './config.ts';
-import type { DB } from './db.ts';
-import type { AuthSettings } from './settings.ts';
+import type { Accounts } from './db/accounts.ts';
+import type { DB } from './db/db.ts';
 
+/** What the route modules share; built once by buildApp. */
 export interface Ctx {
   db: DB;
   env: AuthEnv;
+  accounts: Accounts;
   settings(): AuthSettings;
   /** drops the cached Better Auth instance after an auth settings change */
   authChanged(): void;
-  /** sends 401/403 and returns null when the request may not proceed */
-  requireUser(
-    req: FastifyRequest,
-    reply: FastifyReply,
-    opts?: { allowPendingPassword?: boolean },
-  ): Promise<User | null>;
+  /** the signed-in user; fails with not_signed_in, or must_set_password while a one-time password is pending */
+  requireUser(req: FastifyRequest, opts?: { allowPendingPassword?: boolean }): Promise<User>;
   /** requireUser for what guests may not do */
-  requireAccount(
-    req: FastifyRequest,
-    reply: FastifyReply,
-    opts?: { allowPendingPassword?: boolean },
-  ): Promise<User | null>;
-  requireAdmin(req: FastifyRequest, reply: FastifyReply): Promise<User | null>;
+  requireAccount(req: FastifyRequest, opts?: { allowPendingPassword?: boolean }): Promise<User>;
+  requireAdmin(req: FastifyRequest): Promise<User>;
   /** retires expired guests, or all of them once guests are switched off */
   sweepGuests(): void;
   /** ends all sessions and sockets of a user, optionally sparing the current session */

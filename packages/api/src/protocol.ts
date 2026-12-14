@@ -47,7 +47,8 @@ export interface TableView {
 }
 
 /** closed by the host between games, or after every member was gone for a while */
-export type ArchiveReason = 'manual' | 'auto';
+export const ARCHIVE_REASONS = ['manual', 'auto'] as const;
+export type ArchiveReason = (typeof ARCHIVE_REASONS)[number];
 
 export interface TableSummary {
   id: number;
@@ -92,6 +93,8 @@ export const WS_CLOSE = {
 
 /** Better Auth provider id of the configured OpenID Connect provider */
 export const OIDC_PROVIDER = 'oidc';
+/** what the provider is called on buttons until an admin names it */
+export const DEFAULT_OIDC_PROVIDER_NAME = 'SSO';
 
 /** languages the web app offers; an account without a stored one has none yet */
 export const LOCALES = ['de', 'en'] as const;

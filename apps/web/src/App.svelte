@@ -4,20 +4,20 @@
   import { accountLocaleSaved, reconcileAccountLocale } from './lib/i18n.svelte';
   import { guestRoute, links, parseRoute } from './lib/routes';
   import { logout, onGuestSignOut, onSignedOut } from './lib/session';
-  import AccountScreen from './components/AccountScreen.svelte';
-  import AdminScreen from './components/admin/AdminScreen.svelte';
-  import AppShell from './components/AppShell.svelte';
-  import ArchiveScreen from './components/ArchiveScreen.svelte';
-  import DeckGallery from './components/DeckGallery.svelte';
-  import GuestSignOut from './components/GuestSignOut.svelte';
-  import Lobby from './components/Lobby.svelte';
-  import Login from './components/Login.svelte';
-  import NewTable from './components/NewTable.svelte';
-  import SetPasswordScreen from './components/SetPasswordScreen.svelte';
-  import SettingsScreen from './components/SettingsScreen.svelte';
-  import StatsScreen from './components/StatsScreen.svelte';
-  import TableScreen from './components/table/TableScreen.svelte';
-  import Toaster from './components/Toaster.svelte';
+  import AccountScreen from './features/account/AccountScreen.svelte';
+  import AdminScreen from './features/admin/AdminScreen.svelte';
+  import AppShell from './components/shell/AppShell.svelte';
+  import ArchiveScreen from './features/archive/ArchiveScreen.svelte';
+  import DeckScreen from './features/settings/DeckScreen.svelte';
+  import GuestSignOut from './components/shell/GuestSignOut.svelte';
+  import LobbyScreen from './features/lobby/LobbyScreen.svelte';
+  import LoginScreen from './features/auth/LoginScreen.svelte';
+  import NewTableScreen from './features/lobby/NewTableScreen.svelte';
+  import SetPasswordScreen from './features/auth/SetPasswordScreen.svelte';
+  import SettingsScreen from './features/settings/SettingsScreen.svelte';
+  import StatsScreen from './features/stats/StatsScreen.svelte';
+  import TableScreen from './features/table/TableScreen.svelte';
+  import Toaster from './components/ui/Toaster.svelte';
 
   let me = $state<Me | null>(null);
   let ready = $state(false);
@@ -26,7 +26,7 @@
   onMount(() => {
     const onHash = () => (hash = location.hash);
     window.addEventListener('hashchange', onHash);
-    loadMe().finally(() => (ready = true));
+    void loadMe().finally(() => (ready = true));
     return () => window.removeEventListener('hashchange', onHash);
   });
 
@@ -61,7 +61,7 @@
 
 {#if ready}
   {#if !me}
-    <Login onLogin={loadMe} />
+    <LoginScreen onLogin={loadMe} />
   {:else if me.mustChangePassword}
     <SetPasswordScreen {me} onDone={setMe} onLogout={logout} />
   {:else if route.name === 'table'}
@@ -85,13 +85,13 @@
       {:else if route.name === 'settings'}
         <SettingsScreen />
       {:else if route.name === 'deck'}
-        <DeckGallery />
+        <DeckScreen />
       {:else if route.name === 'archive'}
         <ArchiveScreen {me} />
       {:else if route.name === 'newTable'}
-        <NewTable {me} />
+        <NewTableScreen {me} />
       {:else}
-        <Lobby {me} />
+        <LobbyScreen {me} />
       {/if}
     </AppShell>
   {/if}

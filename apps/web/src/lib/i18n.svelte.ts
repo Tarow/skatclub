@@ -1,42 +1,23 @@
 import { overwriteGetLocale, overwriteSetLocale, type Locale } from '../paraglide/runtime.js';
 import { detectLocale } from './locale';
+import { STORAGE_KEY, readStored, writeStored } from './storage';
 
 export type { Locale };
 
-const KEY = 'skatclub.locale';
-const CHOSEN_KEY = 'skatclub.localeChosenSignedOut';
-
-function stored(key = KEY): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-let current = $state<Locale>(detectLocale(stored(), navigator.languages ?? [navigator.language]));
+let current = $state<Locale>(detectLocale(readStored(STORAGE_KEY.locale), navigator.languages));
 // the person picked a language while signed out; signing in keeps that choice.
 // stored because OIDC sign-in leaves the page, and kept until the account has saved it
-let chosenSignedOut = stored(CHOSEN_KEY) === '1';
+let chosenSignedOut = readStored(STORAGE_KEY.localeChosenSignedOut) === '1';
 
 function setChosenSignedOut(v: boolean) {
   chosenSignedOut = v;
-  try {
-    if (v) localStorage.setItem(CHOSEN_KEY, '1');
-    else localStorage.removeItem(CHOSEN_KEY);
-  } catch {
-    /* storage blocked: the flag lasts for this visit */
-  }
+  writeStored(STORAGE_KEY.localeChosenSignedOut, v ? '1' : null);
 }
 
 function apply(l: Locale) {
   current = l;
   document.documentElement.lang = l;
-  try {
-    localStorage.setItem(KEY, l);
-  } catch {
-    /* storage blocked: the choice lasts for this visit */
-  }
+  writeStored(STORAGE_KEY.locale, l);
 }
 
 // messages read getLocale(); returning $state makes every m.*() call in a template reactive
@@ -63,5 +44,3 @@ export function reconcileAccountLocale(account: Locale | null): Locale | null {
 }
 
 export const accountLocaleSaved = () => setChosenSignedOut(false);
-
-export { collator, dateFmt, genitive, listNames, numFmt, relTime, rich } from './format';

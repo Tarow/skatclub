@@ -42,8 +42,8 @@ export default ts.config(
   },
   {
     // type-aware rules that catch real bugs; the stylistic and `any`-tracking ones cost more than they find here
-    files: ['**/*.ts'],
-    ignores: ['**/*.svelte.ts', '*.config.ts', 'apps/*/*.config.ts', 'packages/*/*.config.ts', 'e2e/**'],
+    files: ['**/*.ts', '**/*.svelte'],
+    ignores: ['*.config.ts', 'apps/*/*.config.ts', 'packages/*/*.config.ts', 'e2e/**'],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
