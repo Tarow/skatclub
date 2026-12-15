@@ -4,7 +4,8 @@ import { STORAGE_KEY, readStored, writeStored } from './storage';
 
 export type { Locale };
 
-let current = $state<Locale>(detectLocale(readStored(STORAGE_KEY.locale), navigator.languages));
+const initial = detectLocale(readStored(STORAGE_KEY.locale), navigator.languages);
+let current = $state<Locale>(initial);
 // the person picked a language while signed out; signing in keeps that choice.
 // stored because OIDC sign-in leaves the page, and kept until the account has saved it
 let chosenSignedOut = readStored(STORAGE_KEY.localeChosenSignedOut) === '1';
@@ -23,7 +24,7 @@ function apply(l: Locale) {
 // messages read getLocale(); returning $state makes every m.*() call in a template reactive
 overwriteGetLocale(() => current);
 overwriteSetLocale((l) => apply(l));
-document.documentElement.lang = current;
+document.documentElement.lang = initial;
 
 export const locale = () => current;
 
