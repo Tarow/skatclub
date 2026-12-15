@@ -91,9 +91,12 @@
   onclick={toggle}>
   {@render children()}
 </button>
-<!-- a copy of the cards, scaled up; aria-hidden since the trigger already names them -->
+<!-- a copy of the cards, scaled up; aria-hidden since the trigger already names them.
+     Only rendered while open so the DOM never holds a duplicate of the cards. -->
 <div bind:this={pop} popover="manual" class="pop" class:pinned={mode === 'pinned'} aria-hidden="true" onclick={close}>
-  <div bind:this={scaled}>{@render children()}</div>
+  <div bind:this={scaled}>
+    {#if mode !== 'closed'}{@render children()}{/if}
+  </div>
 </div>
 
 <style>
