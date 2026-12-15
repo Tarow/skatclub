@@ -60,6 +60,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .seat {
     display: flex;
     flex-direction: column;
@@ -95,7 +97,7 @@
     font-size: var(--fs-xs);
     text-align: center;
   }
-  @media (max-width: 1023px) {
+  @media not (--desktop) {
     .line:not(.keep) {
       display: none;
     }

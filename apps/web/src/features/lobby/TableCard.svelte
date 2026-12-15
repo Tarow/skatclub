@@ -42,6 +42,8 @@
 </article>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .card {
     position: relative;
     display: flex;
@@ -102,7 +104,7 @@
     border-radius: 50%;
   }
   /* phone: the compact card of the design */
-  @media (max-width: 760px) {
+  @media (--phone) {
     .card {
       padding: 12px 14px;
     }

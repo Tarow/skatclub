@@ -14,6 +14,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .period {
     display: flex;
     align-items: center;
@@ -45,7 +47,7 @@
     background: var(--fill);
     color: var(--onFill);
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .period {
       width: 100%;
     }

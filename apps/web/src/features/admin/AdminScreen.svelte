@@ -33,6 +33,8 @@
 </section>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .admin {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
@@ -82,7 +84,7 @@
     padding: var(--sp-5);
   }
 
-  @media (max-width: 1000px) {
+  @media (--single-column) {
     .admin {
       grid-template-columns: 1fr;
       gap: 12px;

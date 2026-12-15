@@ -54,6 +54,8 @@
 </section>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .card {
     display: flex;
     flex-direction: column;
@@ -164,7 +166,7 @@
   .titled li.sub span {
     padding-left: 16px;
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .titled {
       gap: 6px;
       padding: 14px 16px;

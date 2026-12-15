@@ -63,6 +63,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .table {
     position: relative;
     display: grid;
@@ -145,7 +147,7 @@
 
   /* desktop: the bid is the centre of attention, the face-down skat steps back;
      cqw is the table's width, so everything grows with it */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .take :global(.card),
     .stack:not(.skat) :global(.card) {
       --w: max(70px, 20cqw);

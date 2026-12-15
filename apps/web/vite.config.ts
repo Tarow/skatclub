@@ -7,6 +7,8 @@ export default defineConfig({
     svelte(),
     paraglideVitePlugin({ project: './project.inlang', outdir: './src/paraglide', emitTsDeclarations: true }),
   ],
+  // Lightning CSS resolves the @custom-media breakpoints from src/styles/breakpoints.css
+  css: { transformer: 'lightningcss', lightningcss: { drafts: { customMedia: true } } },
   server: {
     port: 5173,
     proxy: {

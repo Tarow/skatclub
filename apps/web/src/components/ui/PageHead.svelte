@@ -33,6 +33,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .page-head {
     display: flex;
     align-items: center;
@@ -65,12 +67,12 @@
   .extra {
     margin-left: auto;
   }
-  @media (min-width: 761px) {
+  @media not (--phone) {
     .back.phone {
       display: none;
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .page-head {
       flex-wrap: wrap;
       gap: 12px var(--sp-3);

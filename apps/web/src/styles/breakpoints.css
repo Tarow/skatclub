@@ -1,0 +1,7 @@
+/* Layout breakpoints. A component's <style> imports this file to use them, e.g. `@media (--phone)` or
+   `@media not (--desktop)`; the build replaces them with the widths and emits nothing for the import.
+   Scripts can't read these, so lib/breakpoints.ts repeats the widths it needs. */
+@custom-media --phone (width <= 760px);
+@custom-media --desktop (width >= 1024px);
+/* screens with two columns stack them up to this width */
+@custom-media --single-column (width <= 1000px);

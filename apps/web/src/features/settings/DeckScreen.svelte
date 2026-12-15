@@ -41,6 +41,8 @@
 </section>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   :global(.shell:has(.gallery) > .top) {
     display: none;
   }
@@ -104,7 +106,7 @@
       grid-template-columns: 110px repeat(8, minmax(0, 1fr));
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .gallery {
       gap: 12px;
     }

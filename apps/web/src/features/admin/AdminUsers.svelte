@@ -412,6 +412,8 @@
 </Dialog>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .create-bar {
     display: none;
   }
@@ -740,7 +742,7 @@
     user-select: all;
   }
 
-  @media (max-width: 1000px) {
+  @media (--single-column) {
     h1 {
       display: none;
     }

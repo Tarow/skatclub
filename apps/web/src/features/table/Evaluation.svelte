@@ -120,6 +120,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .evaluation {
     min-height: 100dvh;
     display: flex;
@@ -355,7 +357,7 @@
     border-top: var(--bw) solid var(--line);
   }
 
-  @media (max-width: 760px) {
+  @media (--phone) {
     .evaluation {
       padding: calc(env(safe-area-inset-top) + 10px) 16px 24px;
     }

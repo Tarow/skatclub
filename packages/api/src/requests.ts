@@ -1,19 +1,18 @@
 import { type Card, type TableSettings, MAX_SEATS, MIN_SEATS, SCORING_MODE_IDS, SUITS, isCard } from '@skat/engine';
 import { type ClientMessage, BOT_LEVELS, LOCALES } from './protocol.ts';
 import { DELETED_MARK, GUEST_MARK } from './errors.ts';
+import {
+  DISPLAY_NAME_MAX,
+  EMAIL_MAX,
+  INVITE_CODE_MAX,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  TABLE_NAME_MAX,
+  USERNAME_MAX,
+  USERNAME_MIN,
+  USERNAME_RE,
+} from './limits.ts';
 import { z } from 'zod';
-
-export const USERNAME_RE = /^[\p{L}\p{N}_.-]+$/u;
-
-export const DISPLAY_NAME_MAX = 20;
-export const USERNAME_MIN = 2;
-export const USERNAME_MAX = 24;
-export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 200;
-export const EMAIL_MAX = 254;
-export const TABLE_NAME_MAX = 40;
-/** generous: a typed code may carry spaces and separators */
-export const INVITE_CODE_MAX = 40;
 
 const username = z.string().trim().min(USERNAME_MIN).max(USERNAME_MAX).regex(USERNAME_RE);
 const newPassword = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);

@@ -13,6 +13,8 @@
 </header>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .top {
     display: flex;
     align-items: center;
@@ -21,7 +23,7 @@
     height: 72px;
     padding: 0 var(--sp-7);
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .top {
       display: none;
     }

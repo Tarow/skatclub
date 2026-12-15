@@ -1,6 +1,5 @@
 /**
- * Media queries the scripts need; they must match the CSS. The layout breakpoints (tokens.css documents them):
- * phone ≤ 760px, desktop ≥ 1024px; some screens switch their columns at 1000px.
+ * Media queries the scripts need; the layout widths must match styles/breakpoints.css.
  */
 export const MEDIA = {
   phone: '(max-width: 760px)',

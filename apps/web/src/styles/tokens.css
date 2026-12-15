@@ -6,8 +6,7 @@
    Themes override the role values only. The selectors are not limited to :root, so a theme preview can set
    data-theme on any element and render in that theme's colours.
 
-   Breakpoints (CSS can't read custom properties in @media, so components repeat the numbers; scripts use
-   lib/breakpoints.ts): phone ≤ 760px, desktop ≥ 1024px; screens with two columns switch them at 1000px. */
+   Breakpoints live in breakpoints.css. */
 :root,
 [data-theme='standard'] {
   --paper: #f4efe4;

@@ -186,6 +186,8 @@
 </section>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .stats {
     display: flex;
     flex-direction: column;
@@ -252,7 +254,7 @@
       grid-column: 1 / -1;
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .stats {
       gap: 0;
     }

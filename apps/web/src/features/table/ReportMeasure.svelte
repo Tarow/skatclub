@@ -110,6 +110,8 @@
 {/if}
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .measure {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -271,7 +273,7 @@
     font-size: 1.625rem;
   }
   /* desktop: the numbers sit either side of the bar */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .measure {
       grid-template-areas: 'a bar b';
       align-items: center;

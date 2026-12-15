@@ -70,6 +70,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .summary-card {
     flex: none;
     display: flex;
@@ -156,7 +158,7 @@
   }
 
   /* desktop: summary and calculation share one card */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .summary-card {
       gap: 0;
       overflow: hidden;

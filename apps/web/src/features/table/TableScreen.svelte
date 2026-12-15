@@ -347,6 +347,8 @@
 </Dialog>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .connecting {
     min-height: 100dvh;
     display: grid;
@@ -588,7 +590,7 @@
     display: none;
   }
   /* the hand stays on the felt above the game choice */
-  @media (max-width: 1023px) {
+  @media not (--desktop) {
     .screen.announcing .hand-bar {
       background: none;
       --card-focus: var(--onTable);
@@ -627,7 +629,7 @@
   }
 
   /* ---------- desktop ---------- */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .screen {
       height: 100dvh;
       min-height: 0;

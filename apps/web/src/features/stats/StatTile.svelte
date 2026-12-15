@@ -9,6 +9,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .tile {
     display: flex;
     flex-direction: column;
@@ -40,7 +42,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .value {
       font-size: 2.125rem;
     }

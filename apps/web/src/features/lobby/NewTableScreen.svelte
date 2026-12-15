@@ -153,6 +153,8 @@
 </form>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .unused {
     visibility: hidden;
   }
@@ -275,7 +277,7 @@
     gap: var(--sp-2);
   }
 
-  @media (min-width: 1001px) {
+  @media not (--single-column) {
     /* the left column stacks name, seats and scoring; the scoring row takes up the rules card's extra height */
     .new {
       display: grid;
@@ -336,7 +338,7 @@
       width: auto;
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .new {
       flex: 1;
     }

@@ -40,6 +40,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .switch-lang {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -93,7 +95,7 @@
     background: var(--fill);
     color: var(--onFill);
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .full button {
       height: 36px;
     }

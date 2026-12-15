@@ -236,6 +236,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .auth {
     display: flex;
     flex-direction: column;
@@ -421,7 +423,7 @@
     gap: 10px;
     margin-top: 10px;
   }
-  @media (max-width: 1000px) {
+  @media (--single-column) {
     h1 {
       display: none;
     }

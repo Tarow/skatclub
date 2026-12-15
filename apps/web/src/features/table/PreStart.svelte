@@ -97,6 +97,8 @@
 </Dialog>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   /* ---------- phone (default): a row of seats over the felt, the start in the bottom sheet ---------- */
   .stage {
     grid-area: stage;
@@ -222,7 +224,7 @@
   }
 
   /* ---------- desktop: seats around the table, rules beside it, the start in the hand bar ---------- */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .stage {
       display: grid;
       place-items: center;

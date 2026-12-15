@@ -140,6 +140,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .hand {
     display: grid;
     justify-content: center;
@@ -149,7 +151,7 @@
     touch-action: pan-y;
   }
   /* desktop cards are taller, so the lift needs more room */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .hand {
       padding-top: calc(var(--cw) * 0.4);
       /* keeps the bar's height once the last card is played, so the table doesn't jump */

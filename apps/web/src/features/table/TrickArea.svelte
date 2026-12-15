@@ -62,6 +62,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .trick {
     position: absolute;
     inset: 0;
@@ -84,7 +86,7 @@
     left: calc(50% + var(--tw) / 2 + var(--tg));
   }
   /* desktop: the seats sit on the circle's edge, so the row stays clear of their labels */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .trick {
       --tw: 21%;
       --tg: 2.5%;

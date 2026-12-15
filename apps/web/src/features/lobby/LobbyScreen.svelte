@@ -208,6 +208,8 @@
 </Dialog>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .lobby {
     display: flex;
     flex-direction: column;
@@ -318,7 +320,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .lobby {
       flex: 1;
       gap: var(--sp-4);

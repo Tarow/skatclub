@@ -166,6 +166,8 @@
 </section>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .settings {
     display: flex;
     flex-direction: column;
@@ -433,7 +435,7 @@
   }
 
   /* below desktop: one column, as in the phone design */
-  @media (max-width: 1000px) {
+  @media (--single-column) {
     .desk-only {
       display: none;
     }

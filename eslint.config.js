@@ -3,7 +3,6 @@ import prettier from 'eslint-config-prettier';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import svelteConfig from './apps/web/svelte.config.js';
 
 export default ts.config(
   {
@@ -33,12 +32,12 @@ export default ts.config(
     },
   },
   {
-    files: ['apps/web/**/*.{ts,svelte}'],
+    files: ['apps/web/**/*.{ts,svelte}', 'apps/web/public/**/*.js'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {
     files: ['**/*.svelte', '**/*.svelte.ts'],
-    languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: ['.svelte'], svelteConfig } },
+    languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: ['.svelte'] } },
   },
   {
     // type-aware rules that catch real bugs; the stylistic and `any`-tracking ones cost more than they find here

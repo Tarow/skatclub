@@ -164,6 +164,8 @@
 </article>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .report {
     display: flex;
     flex-direction: column;
@@ -315,7 +317,7 @@
   }
 
   /* desktop: compact report in the score sheet side panel, the tricks scroll inside it */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .report {
       flex: 1 1 auto;
       min-height: 0;

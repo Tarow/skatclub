@@ -190,6 +190,8 @@
 </Dialog>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .sign-out {
     align-self: flex-start;
     min-height: var(--tap);
@@ -313,7 +315,7 @@
     align-self: flex-start;
   }
 
-  @media (max-width: 1000px) {
+  @media (--single-column) {
     .account {
       gap: 12px;
       max-width: 36rem;
@@ -336,7 +338,7 @@
       align-self: center;
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .account {
       min-height: calc(100dvh - 2 * var(--sp-4) - env(safe-area-inset-top));
     }

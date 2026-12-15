@@ -278,6 +278,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .deals {
     display: inline-grid;
     place-items: center;
@@ -625,7 +627,7 @@
   }
 
   /* desktop: the standings band runs disc, number and name side by side */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .score-sheet {
       row-gap: 18px;
       padding-top: 14px;
@@ -701,7 +703,7 @@
     }
   }
 
-  @media (max-width: 1023px) {
+  @media not (--desktop) {
     .score-sheet {
       grid-template-columns: minmax(0, 1fr);
       padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px);

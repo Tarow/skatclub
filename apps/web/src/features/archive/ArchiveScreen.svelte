@@ -191,6 +191,8 @@
 {/snippet}
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .archive {
     display: flex;
     flex-direction: column;
@@ -440,7 +442,7 @@
     gap: 10px;
   }
 
-  @media (max-width: 760px) {
+  @media (--phone) {
     .archive {
       gap: var(--sp-3);
     }

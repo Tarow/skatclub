@@ -113,6 +113,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .scrim {
     position: fixed;
     inset: 0;
@@ -239,7 +241,7 @@
   }
 
   /* desktop: a popover over the list under the standings, the page stays undimmed */
-  @media (min-width: 761px) {
+  @media not (--phone) {
     .scrim {
       background: transparent;
     }
@@ -250,7 +252,7 @@
       transform: none;
     }
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     .card {
       left: 0;
       right: 0;

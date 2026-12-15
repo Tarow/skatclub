@@ -161,6 +161,8 @@
 </StatCard>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .plot {
     position: relative;
     min-width: 0;
@@ -264,7 +266,7 @@
     color: var(--muted);
     text-align: center;
   }
-  @media (max-width: 760px) {
+  @media (--phone) {
     text {
       font-size: 11px;
     }

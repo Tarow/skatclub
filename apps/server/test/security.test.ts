@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from '../src/app.ts';
 import { openDb } from '../src/db/db.ts';
+import { SECURITY_HEADERS } from '../src/http/securityHeaders.ts';
 import { listenLocal, sessionCookie } from './support.ts';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
@@ -47,6 +48,14 @@ describe('hardening', () => {
     await start();
     const res = await fetch(`http://${base}/api/health`);
     expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it('sends the security headers, also on errors', async () => {
+    await start();
+    for (const path of ['/api/health', '/api/nope']) {
+      const res = await fetch(`http://${base}${path}`);
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(res.headers.get(name)).toBe(value);
+    }
   });
 
   it('rate-limits failed logins per account name', async () => {

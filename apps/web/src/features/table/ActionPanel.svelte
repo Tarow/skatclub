@@ -252,6 +252,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .panel-body {
     display: flex;
     flex-direction: column;
@@ -443,7 +445,7 @@
   }
 
   /* desktop side panel: display heading, then full-width actions with the main one on top */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .bid-at {
       display: none;
     }

@@ -26,6 +26,7 @@ import { WS_MAX_PAYLOAD, createGameHub } from './game/hub.ts';
 import type { DealSource } from './game/table.ts';
 import { TableManager } from './game/tableManager.ts';
 import { fail, registerErrorHandler } from './http/errors.ts';
+import { registerSecurityHeaders } from './http/securityHeaders.ts';
 import { type ZodTypeProvider, serializerCompiler, validatorCompiler } from './http/zod.ts';
 import { registerAccountRoutes } from './routes/account.ts';
 import { registerAdminRoutes } from './routes/admin.ts';
@@ -70,6 +71,7 @@ export async function buildApp(opts: AppOptions) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   registerErrorHandler(app);
+  registerSecurityHeaders(app);
   await app.register(websocket, { options: { maxPayload: WS_MAX_PAYLOAD } });
   await app.register(rateLimit, { global: false, errorResponseBuilder: () => TOO_MANY });
 

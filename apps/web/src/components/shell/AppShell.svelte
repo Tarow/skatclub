@@ -15,6 +15,8 @@
 </div>
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .shell {
     min-height: 100dvh;
     display: grid;
@@ -27,7 +29,7 @@
     padding: var(--sp-1) var(--sp-7) var(--sp-10);
   }
 
-  @media (max-width: 760px) {
+  @media (--phone) {
     .shell {
       grid-template-rows: 1fr;
     }

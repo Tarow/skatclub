@@ -85,6 +85,8 @@
 <ArchiveDialog bind:open={archiveOpen} training={!!model.training} />
 
 <style>
+  @import '../../styles/breakpoints.css';
+
   .settle {
     grid-column: 1 / -1;
     grid-row: 1 / -1;
@@ -224,7 +226,7 @@
   }
 
   /* desktop: the content area of the game shell, below its header */
-  @media (min-width: 1024px) {
+  @media (--desktop) {
     .settle {
       grid-row: 2 / -1;
       gap: 20px;

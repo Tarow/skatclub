@@ -24,7 +24,7 @@ const FONTS: Record<ThemeId, () => Promise<unknown>[]> = {
   sorbet: () => [import('@fontsource-variable/fredoka/wght.css'), import('@fontsource-variable/nunito/wght.css')],
 };
 
-/** Standard is the default when no data-theme is set; index.html applies the stored theme before first paint. */
+/** Standard is the default when no data-theme is set; public/theme.js applies the stored theme before first paint. */
 export function applyTheme(id: ThemeId) {
   const root = document.documentElement;
   if (id === 'standard') delete root.dataset.theme;

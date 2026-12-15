@@ -1,4 +1,4 @@
-/** localStorage keys; index.html reads `settings` before first paint and repeats it (see storage.test.ts) */
+/** localStorage keys; public/theme.js reads `settings` before first paint and repeats it (see storage.test.ts) */
 export const STORAGE_KEY = {
   settings: 'skatclub.settings',
   locale: 'skatclub.locale',
