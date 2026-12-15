@@ -143,23 +143,28 @@
     line-height: 0.9;
   }
 
-  /* desktop: the bid is the centre of attention, the face-down skat steps back */
+  /* desktop: the bid is the centre of attention, the face-down skat steps back;
+     cqw is the table's width, so everything grows with it */
   @media (min-width: 1024px) {
     .take :global(.card),
     .stack:not(.skat) :global(.card) {
-      --w: 86px;
+      --w: max(70px, 20cqw);
+    }
+    .skat :global(.card) {
+      --w: max(44px, 11.5cqw);
     }
     .label {
-      font-size: var(--fs-md);
+      font-size: clamp(var(--fs-md), 3.4cqw, 1.5rem);
     }
     .bid {
       width: 51%;
       aspect-ratio: 1;
       border-radius: 50%;
       background: var(--felt);
+      font-size: clamp(var(--fs-md), 3.4cqw, 1.5rem);
     }
     .bid strong {
-      font-size: 6.875rem;
+      font-size: max(5rem, 25.5cqw);
     }
   }
 </style>

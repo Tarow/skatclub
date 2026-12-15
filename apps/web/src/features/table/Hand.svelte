@@ -3,6 +3,7 @@
   import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
   import { MediaQuery } from 'svelte/reactivity';
+  import { innerHeight } from 'svelte/reactivity/window';
   import { fly } from 'svelte/transition';
   import { motion } from '../../lib/cardMotion';
   import { cardName } from '../../lib/deck';
@@ -34,11 +35,15 @@
   const playing = $derived(model.myTurn && h.phase === 'playing');
 
   let width = $state(0);
-  // phone: 64px cards on a 32px step (tighter with 12 cards); desktop: 80px cards side by side, 72px while holding the skat;
+  // phone: 64px cards on a 32px step (tighter with 12 cards); wide: 80px cards side by side, 90% while holding the skat,
+  // growing with the window height on desktop so big screens get big cards;
   // the desktop bar shares its row with label and play button, so its hand can be narrower than 760px
   const desktop = new MediaQuery('min-width: 1024px');
   const wide = $derived(width >= 760 || desktop.current);
-  const cw = $derived(wide ? (cards.length > 10 ? 72 : 80) : 64);
+  const full = $derived(
+    desktop.current ? Math.min(150, Math.max(80, Math.round((innerHeight.current ?? 0) * 0.11))) : 80,
+  );
+  const cw = $derived(wide ? (cards.length > 10 ? Math.round(full * 0.9) : full) : 64);
   const maxStep = $derived(wide ? cw + (cards.length > 10 ? 8 : 10) : cw / 2);
   const step = $derived(cards.length > 1 ? Math.max(18, Math.min(maxStep, (width - cw) / (cards.length - 1))) : 0);
   const cols = $derived(cards.length > 1 ? `repeat(${cards.length - 1}, ${step}px) ${cw}px` : `${cw}px`);
@@ -112,7 +117,7 @@
   tabindex="-1"
   aria-label={m.hand_label()}
   aria-multiselectable={choosing || undefined}
-  style="--cw:{cw}px; grid-template-columns:{cols}"
+  style="--cw:{cw}px; --cw-full:{full}px; grid-template-columns:{cols}"
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
@@ -147,7 +152,9 @@
   /* desktop cards are taller, so the lift needs more room */
   @media (min-width: 1024px) {
     .hand {
-      padding-top: 32px;
+      padding-top: calc(var(--cw) * 0.4);
+      /* keeps the bar's height once the last card is played, so the table doesn't jump */
+      min-height: calc(var(--cw-full) * 0.4 + var(--cw-full) / (var(--card-ratio)));
     }
   }
   .slot :global(.card) {

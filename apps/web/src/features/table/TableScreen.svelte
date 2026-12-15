@@ -628,8 +628,8 @@
     .screen {
       height: 100dvh;
       min-height: 0;
-      /* 400px panels plus the 28px page margin, which .side keeps as its right padding */
-      grid-template-columns: minmax(0, 1fr) 428px;
+      /* 400–520px panels plus the 28px page margin, which .side keeps as its right padding */
+      grid-template-columns: minmax(0, 1fr) clamp(428px, 22vw + 28px, 548px);
       grid-template-rows: 72px auto minmax(0, 1fr) auto;
       grid-template-areas:
         'head head'
@@ -699,14 +699,17 @@
       display: grid;
       place-items: center;
       padding: 0 0 32px 28px;
+      container-type: size;
     }
+    /* the table fills the stage: the seats overhang ~14% on each side, the sit-out chip 24px on top */
     .ring {
       position: relative;
       flex: none;
       display: block;
-      width: min(430px, 54vh);
+      width: max(300px, min(66cqw, 88cqh - 32px, 780px));
       aspect-ratio: 1;
       padding: 0;
+      container-type: inline-size;
     }
     .center {
       position: absolute;
@@ -724,16 +727,19 @@
       top: 28%;
       /* above the played cards, so a tilted card never hides a seat's label */
       z-index: 5;
-      --seat-disc: 94px;
-      --seat-name: 1rem;
+      --seat-disc: clamp(72px, 20cqw, 150px);
+      --seat-name: clamp(0.875rem, 3cqw, 1.375rem);
       --seat-label-bg: var(--paper);
       --seat-line: var(--ink);
     }
+    /* centred just outside the circle, whatever the name's width */
     .seat-l {
-      left: -62px;
+      left: -3.5%;
+      transform: translateX(-50%);
     }
     .seat-r {
-      right: -62px;
+      right: -3.5%;
+      transform: translateX(50%);
     }
     .sitout {
       position: absolute;
