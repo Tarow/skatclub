@@ -9,7 +9,7 @@ import {
   HAND_SIZE,
 } from '@skat/engine';
 import { gameValue, heuristicBidLimit, winChance } from './heuristics.ts';
-import { POINTS, TRUMP, cardsOf, indexOf, maskOf, modelOf, pointsOf, popcount } from './model.ts';
+import { CARDS, type Model, POINTS, TRUMP, cardsOf, indexOf, maskOf, modelOf, pointsOf, popcount } from './model.ts';
 import { type Observation, otherSeats, playedBy } from './observation.ts';
 import { type World, sampleWorld } from './sampler.ts';
 import { type Budget, type Goal, OUT_OF_BUDGET, type Position, Solver, advance } from './solver.ts';
@@ -102,11 +102,16 @@ function forWorlds(opt: SearchOptions, sample: () => World, each: (w: World) => 
   return opt.worlds;
 }
 
-/** Average outcome per legal card over sampled worlds (Perfect Information Monte Carlo); null if none got solved. */
+/**
+ * Average outcome per legal card over sampled worlds (Perfect Information Monte Carlo); null if none got solved.
+ * Cards that tie on the outcome are told apart by the points they keep, as most cards win (or lose) every world.
+ */
 export function cardScores(o: Observation, opt: SearchOptions): Map<Card, number> | null {
   const m = modelOf(o.game!);
-  const scores = new Map<Card, number>(o.legal.map((c) => [c, 0]));
+  const roots = rootMoves(o, m);
+  const scores = new Map<Card, number>(roots.map((c) => [c, 0]));
   const accept = plausible(o, opt.inference);
+  const solved: { w: World; solver: Solver }[] = [];
   const done = forWorlds(
     opt,
     () => sampleWorld(o, opt.random, accept, FIT_TRIES),
@@ -115,16 +120,92 @@ export function cardScores(o: Observation, opt: SearchOptions): Map<Card, number
       const solver = new Solver(m, goal, opt.budget);
       const pos = position(o, w);
       const have = collected(o, w, goal);
-      const row = o.legal.map((c) => {
+      const row = roots.map((c) => {
         const next = advance(m, goal, pos, indexOf(c));
         return outcome(o, solver, goal, next.pos, have + next.gained);
       });
-      o.legal.forEach((c, i) => scores.set(c, scores.get(c)! + row[i]!));
+      roots.forEach((c, i) => scores.set(c, scores.get(c)! + row[i]!));
+      solved.push({ w, solver });
     },
   );
   if (!done) return null;
   for (const [c, v] of scores) scores.set(c, v / done);
-  return scores;
+  breakTies(o, m, scores, solved.slice(0, done));
+  const out = new Map<Card, number>();
+  for (const c of o.legal) out.set(c, scores.get(equivalent(o, m, c))!);
+  return out;
+}
+
+/** below the smallest gap between two outcome averages, so the points only order cards that tie */
+const MARGIN_WEIGHT = 0.01;
+
+/** Adds the points margin to the cards tied for best, over as many solved worlds as the budget still allows. */
+function breakTies(o: Observation, m: Model, scores: Map<Card, number>, solved: { w: World; solver: Solver }[]) {
+  const top = Math.max(...scores.values());
+  const tied = [...scores.keys()].filter((c) => scores.get(c)! >= top - 1e-9);
+  if (tied.length < 2 || !hasMargin(o)) return;
+  const sums = tied.map(() => 0);
+  let done = 0;
+  try {
+    for (const { w, solver } of solved) {
+      const goal = goalFor(o, w);
+      const pos = position(o, w);
+      const have = collected(o, w, goal);
+      const row = tied.map((c) => {
+        const next = advance(m, goal, pos, indexOf(c));
+        return margin(o, solver, next.pos, have + next.gained);
+      });
+      row.forEach((x, i) => (sums[i]! += x));
+      done++;
+    }
+  } catch (e) {
+    if (e !== OUT_OF_BUDGET) throw e;
+  }
+  if (done) tied.forEach((c, i) => scores.set(c, top + (MARGIN_WEIGHT * sums[i]!) / done));
+}
+
+const hasMargin = (o: Observation) => o.game!.kind !== 'null' && !o.announcements.schwarz;
+
+/** points range the margin tells apart: Schneider-free for the defenders up to Schneider for the declarer */
+const MARGIN_LOW = 30;
+const MARGIN_HIGH = 90;
+
+/**
+ * How well the counted side's points end up, from 0 (worst for `o.seat`) to 1, played double-dummy from `pos`.
+ * The window keeps the search narrow: totals outside it no longer change the score sheet.
+ */
+function margin(o: Observation, s: Solver, pos: Position, have: number): number {
+  const ramsch = o.game!.kind === 'ramsch';
+  const [lo, hi] = ramsch ? [0, 61] : [MARGIN_LOW, MARGIN_HIGH + 1];
+  const total = have + (have >= hi ? 0 : s.value(pos, lo - have, hi - have));
+  const x = (Math.min(hi, Math.max(lo, total)) - lo) / (hi - lo);
+  // Ramsch counts the seat's own points, the other games the declarer's
+  return ramsch || o.seat !== o.declarer ? 1 - x : x;
+}
+
+/** The legal cards less those that play the same as a stronger one: touching cards of equal points. */
+function rootMoves(o: Observation, m: Model): Card[] {
+  return o.legal.filter((c) => equivalent(o, m, c) === c);
+}
+
+/**
+ * The strongest of the run of touching cards `c` belongs to in its own hand. Cards of the running trick still
+ * count as live, as they decide which card beats it.
+ */
+function equivalent(o: Observation, m: Model, c: Card): Card {
+  const byPoints = hasMargin(o);
+  const gone = maskOf([...o.tricks.flatMap((t) => t.cards.map((x) => x.card)), ...(o.discarded ?? [])]);
+  const hand = maskOf(o.hand);
+  const i = indexOf(c);
+  const order = m.order[m.group[i]!]!;
+  let rep = i;
+  for (let k = order.indexOf(i) - 1; k >= 0; k--) {
+    const d = order[k]!;
+    if ((gone >>> d) & 1) continue;
+    if (!((hand >>> d) & 1) || (byPoints && POINTS[d] !== POINTS[i])) break;
+    rep = d;
+  }
+  return CARDS[rep]!;
 }
 
 /** The declarer's chance to win from the current position, as seen by `o.seat`; null if none got solved. */

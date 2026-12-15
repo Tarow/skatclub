@@ -12,8 +12,8 @@ import {
   suitOf,
   sumPoints,
 } from '@skat/engine';
-import { POINTS, TRUMP, beats, indexOf, modelOf } from './model.ts';
-import type { Observation } from './observation.ts';
+import { CARDS, POINTS, TRUMP, beats, indexOf, modelOf } from './model.ts';
+import { type Observation, allPlayed } from './observation.ts';
 
 export const DECLARABLE: GameType[] = [
   { kind: 'grand' },
@@ -132,7 +132,15 @@ export function heuristicCard(o: Observation): Card {
   if (!o.trick.length) {
     if (g.kind === 'null') return declarer ? legal.reduce((a, b) => (power(b) < power(a) ? b : a)) : lowest(legal);
     const trumps = legal.filter((c) => isTrumpCard(c, g));
-    if (declarer && trumps.length >= 3) return highest(trumps);
+    if (declarer && trumps.length >= 3) {
+      const top = highest(trumps);
+      const seen = new Set([...o.hand, ...allPlayed(o), ...(o.discarded ?? [])]);
+      const higherOut = CARDS.some((c) => !seen.has(c) && isTrumpCard(c, g) && power(c) > power(top));
+      if (!higherOut) return top;
+      // a higher trump is out: draw it with a low trump instead of feeding it an Ace or Ten
+      const low = trumps.filter((c) => pts(c) < 10);
+      if (low.length) return lowest(low);
+    }
     const aces = legal.filter((c) => !isTrumpCard(c, g) && rankOf(c) === 'A');
     if (aces.length && g.kind !== 'ramsch') return aces[0]!;
     const plain = legal.filter((c) => !isTrumpCard(c, g));
