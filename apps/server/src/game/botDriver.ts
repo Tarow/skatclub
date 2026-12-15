@@ -82,6 +82,8 @@ export interface BotDriverOptions {
   brain: Brain;
   /** least time a bot takes for a move, so people can follow the game */
   delayMs: number;
+  /** least time before a bot leads the next trick, so people can read the finished one */
+  trickDelayMs: number;
   /** after a bot acted: broadcast, which pokes the driver again */
   refresh(t: Table): void;
   log(e: unknown): void;
@@ -144,6 +146,8 @@ export function createBotDriver(o: BotDriverOptions) {
     const state = t.current!.state;
     thinking.add(t);
     const started = Date.now();
+    const leads = ask.obs.toAct === ask.seat && ask.obs.trick.length === 0 && ask.obs.tricks.length > 0;
+    const delay = leads ? o.trickDelayMs : o.delayMs;
     const finish = (action: Action | null, fallBack = true): void => {
       thinking.delete(t);
       if (disposed) return;
@@ -164,7 +168,7 @@ export function createBotDriver(o: BotDriverOptions) {
       o.refresh(t);
     };
     o.brain.think(`${t.id}:${ask.userId}`, t.bots, ask.obs).then(
-      (action) => later(Math.max(0, o.delayMs - (Date.now() - started)), () => finish(action)),
+      (action) => later(Math.max(0, delay - (Date.now() - started)), () => finish(action)),
       (e: unknown) => {
         // terminating the worker at shutdown rejects what it was still working on
         if (disposed) return;

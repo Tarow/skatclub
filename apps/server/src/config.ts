@@ -83,7 +83,9 @@ export const SERVER_DEFAULTS = {
   /** how long a table stays active after its last member disconnected */
   archiveAfterMs: 2 * 60 * 60 * 1000,
   /** least time a bot takes for a move, so people can follow the game */
-  botDelayMs: 800,
+  botDelayMs: 1000,
+  /** least time before a bot leads the next trick: the finished trick stays readable, then slides to its winner */
+  botTrickDelayMs: 2600,
 };
 
 export interface ServerEnv {

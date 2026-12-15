@@ -5,7 +5,10 @@ export const motion = (ms: number) => (settings.motionOff ? 0 : ms);
 /** Trick timing from the design spec. */
 export const FLY_MS = 560;
 export const FADE_MS = 260;
-export const TRICK_PAUSE_MS = 600;
+export const TRICK_PAUSE_MS = 1200;
+
+/** from the third card's arrival until the trick has slid to its winner (the server's bot trick delay covers it) */
+export const trickShownMs = () => (settings.motionOff ? 2 * FADE_MS : 2 * FLY_MS) + TRICK_PAUSE_MS;
 
 export interface FlyFrom {
   x: number;

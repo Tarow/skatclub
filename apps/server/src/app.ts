@@ -53,6 +53,8 @@ export interface AppOptions {
   botBrain?: Brain;
   /** least time a bot takes for a move */
   botDelayMs?: number;
+  /** least time before a bot leads the next trick */
+  botTrickDelayMs?: number;
 }
 
 export async function buildApp(opts: AppOptions) {
@@ -104,6 +106,7 @@ export async function buildApp(opts: AppOptions) {
     archiveAfterMs: opts.archiveAfterMs ?? SERVER_DEFAULTS.archiveAfterMs,
     botBrain: opts.botBrain ?? workerBrain(),
     botDelayMs: opts.botDelayMs ?? SERVER_DEFAULTS.botDelayMs,
+    botTrickDelayMs: opts.botTrickDelayMs ?? SERVER_DEFAULTS.botTrickDelayMs,
   });
   // after a restart nobody is connected, so every loaded table starts its idle clock
   for (const t of manager.tables.values()) hub.adopt(t);

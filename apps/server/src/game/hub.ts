@@ -38,6 +38,7 @@ export interface GameHubOptions {
   invites: InviteLimiter;
   botBrain: Brain;
   botDelayMs: number;
+  botTrickDelayMs: number;
 }
 
 /** The game sockets: who watches which table, the reconnect and idle timers, and the `/ws` route. */
@@ -107,6 +108,7 @@ export function createGameHub(app: App, o: GameHubOptions) {
   const bots = createBotDriver({
     brain: o.botBrain,
     delayMs: o.botDelayMs,
+    trickDelayMs: o.botTrickDelayMs,
     refresh: (t) => refresh(t),
     log: (e) => app.log.error(e),
   });

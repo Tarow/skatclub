@@ -448,7 +448,7 @@
   --z-toast: 60;
 }
 
-/* Reduced motion keeps the 600 ms trick pause so every player can read the trick. */
+/* Reduced motion keeps the trick pause so every player can read the trick. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-lift: 0ms;

@@ -4,7 +4,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { fly } from 'svelte/transition';
   import type { Me } from '../../lib/api';
-  import { motion } from '../../lib/cardMotion';
+  import { motion, trickShownMs } from '../../lib/cardMotion';
   import { logout } from '../../lib/session';
   import { settings } from '../../lib/settings.svelte';
   import { turnChime } from '../../lib/sound';
@@ -127,7 +127,21 @@
   let leaveOpen = $state(false);
   let archiveOpen = $state(false);
 
-  const settling = $derived(h?.phase === 'done' && !!t?.lastResult);
+  // the last trick plays out on the table before the result replaces it
+  let holding = $state(false);
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  let prevPhase: string | undefined;
+  $effect(() => {
+    const p = h?.phase;
+    if (p === 'done' && prevPhase === 'playing') {
+      holding = true;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => (holding = false), trickShownMs());
+    } else if (p !== 'done') holding = false;
+    prevPhase = p;
+  });
+  onDestroy(() => clearTimeout(holdTimer));
+  const settling = $derived(h?.phase === 'done' && !!t?.lastResult && !holding);
   // after Nächstes Spiel: announce the new hand and move focus to the table
   let awaitingNext = $state(false);
   let announce = $state('');
@@ -173,7 +187,7 @@
 {:else if view === 'evaluation'}
   <Evaluation {model} />
 {:else}
-  <div class="screen on-table" class:playing={h?.phase === 'playing'} class:announcing class:settling>
+  <div class="screen on-table" class:playing={h?.phase === 'playing' || holding} class:announcing class:settling>
     <header class="bar">
       <div class="lead">
         <a class="back" href={links.lobby} aria-label={m.tm_back()}>

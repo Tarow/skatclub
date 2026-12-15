@@ -9,7 +9,7 @@ let app: Awaited<ReturnType<typeof buildApp>>;
 let base: string;
 
 beforeAll(async () => {
-  app = await buildApp({ dbPath: ':memory:', botBrain: localBrain(), botDelayMs: 0 });
+  app = await buildApp({ dbPath: ':memory:', botBrain: localBrain(), botDelayMs: 0, botTrickDelayMs: 0 });
   base = await listenLocal(app);
 });
 afterAll(() => app.close());

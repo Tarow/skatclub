@@ -13,6 +13,8 @@
   const h = $derived(model.h!);
   const b = $derived(h.bidding);
   const canTake = $derived(model.myTurn && h.phase === 'skat');
+  // a finished hand still on the table is its last trick playing out
+  const tricks = $derived(h.phase === 'playing' || (h.phase === 'done' && !!h.lastTrick));
   const pressing = $derived(h.phase === 'declaring' && h.declarer === model.you && h.skatTaken === true);
   // big bid disc (desktop): the bid that stands and who stands by it, "Anna hält 20"
   const standing = $derived.by(() => {
@@ -24,8 +26,8 @@
   });
 </script>
 
-<div class="table" class:wide={h.phase === 'playing'}>
-  {#if h.phase === 'playing'}
+<div class="table" class:wide={tricks}>
+  {#if tricks}
     <TrickArea {model} />
   {:else if announcing}
     <div class="bid" aria-hidden="true"><span>{m.center_bid()}</span><strong>{h.bid}</strong></div>
