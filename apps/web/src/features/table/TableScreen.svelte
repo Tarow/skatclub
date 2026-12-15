@@ -17,6 +17,7 @@
   import Dialog from '../../components/ui/Dialog.svelte';
   import Disc from '../../components/ui/Disc.svelte';
   import PlayingCard from '../../components/cards/PlayingCard.svelte';
+  import CardZoom from '../../components/cards/CardZoom.svelte';
   import ActionPanel from './ActionPanel.svelte';
   import ArchiveDialog from './ArchiveDialog.svelte';
   import Hand from './Hand.svelte';
@@ -163,17 +164,19 @@
 
 {#snippet trickCards()}
   {#if h?.lastTrick}
-    <div class="last">
-      {#each h.lastTrick.cards as c (c.card)}
-        {@const tone = model!.seatToneOf(c.seat)}
-        <span>
-          <PlayingCard card={c.card} size="sm" />
-          <b style="background:{TONE_VAR[tone]}; color:{TONE_TEXT[tone]}">
-            {initial(model!.nameOf(model!.seatUser(c.seat)))}
-          </b>
-        </span>
-      {/each}
-    </div>
+    <CardZoom>
+      <div class="last">
+        {#each h.lastTrick.cards as c (c.card)}
+          {@const tone = model!.seatToneOf(c.seat)}
+          <span>
+            <PlayingCard card={c.card} size="sm" />
+            <b style="background:{TONE_VAR[tone]}; color:{TONE_TEXT[tone]}">
+              {initial(model!.nameOf(model!.seatUser(c.seat)))}
+            </b>
+          </span>
+        {/each}
+      </div>
+    </CardZoom>
   {/if}
 {/snippet}
 

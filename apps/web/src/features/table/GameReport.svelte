@@ -9,6 +9,7 @@
   import { m } from '../../paraglide/messages.js';
 
   import PlayingCard from '../../components/cards/PlayingCard.svelte';
+  import CardZoom from '../../components/cards/CardZoom.svelte';
   import GameSummary from './GameSummary.svelte';
   import type { TableModel } from './model';
 
@@ -68,27 +69,33 @@
       <div class="panel skat ramsch">
         <div>
           <span>{m.gr_skat_points({ points: sumPoints(record.skat) })}</span>
-          <div class="cards">
-            {#each record.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
-          </div>
+          <CardZoom scale={2.25}>
+            <div class="cards">
+              {#each record.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
+            </div>
+          </CardZoom>
         </div>
       </div>
     {:else}
       <div class="panel skat">
         <div>
           <span>{m.res_in_skat()}</span>
-          <div class="cards">
-            {#each record.initial.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
-          </div>
+          <CardZoom scale={2.25}>
+            <div class="cards">
+              {#each record.initial.skat as c (c)}<PlayingCard card={c} size="xs" />{/each}
+            </div>
+          </CardZoom>
         </div>
         {#if record.discarded}
           <div>
             <span>
               {isNull ? m.res_discarded() : m.center_discarded({ points: sumPoints(record.discarded) })}
             </span>
-            <div class="cards">
-              {#each record.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
-            </div>
+            <CardZoom scale={2.25}>
+              <div class="cards">
+                {#each record.discarded as c (c)}<PlayingCard card={c} size="xs" />{/each}
+              </div>
+            </CardZoom>
           </div>
         {/if}
       </div>
@@ -97,9 +104,11 @@
     {#if openCards.length}
       <div class="panel open">
         <span>{m.gr_open_played()}</span>
-        <div class="cards">
-          {#each openCards as c (c)}<PlayingCard card={c} size="xs" />{/each}
-        </div>
+        <CardZoom>
+          <div class="cards">
+            {#each openCards as c (c)}<PlayingCard card={c} size="xs" />{/each}
+          </div>
+        </CardZoom>
       </div>
     {/if}
 
@@ -131,19 +140,21 @@
                   {isNull ? taker : `${taker} +${t.points}`}
                 </span>
               </div>
-              <div class="tc">
-                {#each t.cards as c (c.card)}
-                  {@const id = record.players[c.seat]!}
-                  <span class="played">
-                    <PlayingCard card={c.card} size="xs" />
-                    <span
-                      class="ini"
-                      style="background:{TONE_VAR[model.toneOf(id)]}; color:{TONE_TEXT[model.toneOf(id)]}">
-                      {initial(model.nameOf(id))}
+              <CardZoom scale={2.25}>
+                <div class="tc">
+                  {#each t.cards as c (c.card)}
+                    {@const id = record.players[c.seat]!}
+                    <span class="played">
+                      <PlayingCard card={c.card} size="xs" />
+                      <span
+                        class="ini"
+                        style="background:{TONE_VAR[model.toneOf(id)]}; color:{TONE_TEXT[model.toneOf(id)]}">
+                        {initial(model.nameOf(id))}
+                      </span>
                     </span>
-                  </span>
-                {/each}
-              </div>
+                  {/each}
+                </div>
+              </CardZoom>
             </li>
           {/each}
         </ol>

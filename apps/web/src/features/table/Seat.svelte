@@ -4,6 +4,7 @@
   import { displayHand } from '../../lib/settings.svelte';
   import Disc from '../../components/ui/Disc.svelte';
   import PlayingCard from '../../components/cards/PlayingCard.svelte';
+  import CardZoom from '../../components/cards/CardZoom.svelte';
   import { m } from '../../paraglide/messages.js';
   import { position, type TableModel } from './model';
 
@@ -50,9 +51,11 @@
     <span class="line" class:keep={offline}>{line}</span>
   {/if}
   {#if open}
-    <div class="open" aria-label={m.seat_open_cards({ name })}>
-      {#each open as c (c)}<PlayingCard card={c} size="xs" />{/each}
-    </div>
+    <CardZoom>
+      <div class="open" aria-label={m.seat_open_cards({ name })}>
+        {#each open as c (c)}<PlayingCard card={c} size="xs" />{/each}
+      </div>
+    </CardZoom>
   {/if}
 </div>
 
