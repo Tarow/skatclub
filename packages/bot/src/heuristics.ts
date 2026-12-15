@@ -3,6 +3,7 @@ import {
   type Card,
   type GameType,
   type Suit,
+  NO_ANN,
   SUITS,
   baseValue,
   levelsOf,
@@ -13,13 +14,7 @@ import {
   sumPoints,
 } from '@skat/engine';
 import { CARDS, POINTS, TRUMP, beats, indexOf, modelOf } from './model.ts';
-import { type Observation, allPlayed } from './observation.ts';
-
-export const DECLARABLE: GameType[] = [
-  { kind: 'grand' },
-  ...SUITS.map((trump) => ({ kind: 'suit', trump }) as const),
-  { kind: 'null' },
-];
+import { DECLARABLE, type Observation, allPlayed } from './observation.ts';
 
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 
@@ -79,10 +74,9 @@ export function winChance(cards: readonly Card[], game: GameType, hand: boolean,
 export function heuristicBidLimit(cards: readonly Card[], forehand: boolean, threshold: number): number {
   let best = 0;
   for (const game of DECLARABLE) {
-    const ann = { hand: false, schneider: false, schwarz: false, ouvert: false };
-    if (winChance(cards, game, false, forehand) >= threshold) best = Math.max(best, gameValue(cards, game, ann));
+    if (winChance(cards, game, false, forehand) >= threshold) best = Math.max(best, gameValue(cards, game, NO_ANN));
     if (game.kind !== 'null' && winChance(cards, game, true, forehand) >= threshold + 0.1)
-      best = Math.max(best, gameValue(cards, game, { ...ann, hand: true }));
+      best = Math.max(best, gameValue(cards, game, { ...NO_ANN, hand: true }));
   }
   return best;
 }

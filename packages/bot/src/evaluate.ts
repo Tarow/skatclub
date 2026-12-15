@@ -1,12 +1,14 @@
 import {
-  type Announcements,
   type Card,
   type GameType,
   type Seat,
   FOREHAND,
-  SCHNEIDER_POINTS,
-  WIN_POINTS,
   HAND_SIZE,
+  LOST_FACTOR,
+  NO_ANN,
+  SCHNEIDER_POINTS,
+  SEATS,
+  WIN_POINTS,
 } from '@skat/engine';
 import { gameValue, heuristicBidLimit, winChance } from './heuristics.ts';
 import { CARDS, type Model, POINTS, TRUMP, cardsOf, indexOf, maskOf, modelOf, pointsOf, popcount } from './model.ts';
@@ -14,23 +16,21 @@ import { type Observation, otherSeats, playedBy } from './observation.ts';
 import { type World, sampleWorld } from './sampler.ts';
 import { type Budget, type Goal, OUT_OF_BUDGET, type Position, Solver, advance } from './solver.ts';
 
-const SEATS3 = [0, 1, 2] as const;
 /** weight of reaching (or preventing) Schneider next to winning the game */
 const SCHNEIDER_WEIGHT = 0.3;
 const SCHNEIDER_FROM_TRICK = 4;
-export const NO_ANN: Announcements = { hand: false, schneider: false, schwarz: false, ouvert: false };
 
 function goalFor(o: Observation, w: World): Goal {
   const g = o.game!;
   if (g.kind === 'ramsch')
     return {
-      counted: SEATS3.map((s) => s === o.seat),
-      maximizer: SEATS3.map((s) => s !== o.seat),
+      counted: SEATS.map((s) => s === o.seat),
+      maximizer: SEATS.map((s) => s !== o.seat),
       unit: 'points',
       lastTrickBonus: pointsOf(w.skat),
     };
   const d = o.declarer!;
-  const decl = SEATS3.map((s) => s === d);
+  const decl = SEATS.map((s) => s === d);
   if (g.kind === 'null') return { counted: decl, maximizer: decl.map((x) => !x), unit: 'tricks', lastTrickBonus: 0 };
   return { counted: decl, maximizer: decl, unit: o.announcements.schwarz ? 'tricks' : 'points', lastTrickBonus: 0 };
 }
@@ -361,7 +361,7 @@ export function biddingOptions(
 
 /** Whether the declarer wins the whole hand double-dummy; `away` holds the Skat cards counted for the declarer. */
 function solveFromStart(game: GameType, declarer: Seat, hands: World['hands'], away: number, budget: Budget): boolean {
-  const decl = SEATS3.map((s) => s === declarer);
+  const decl = SEATS.map((s) => s === declarer);
   const pos: Position = { hands, trick: [], leader: FOREHAND };
   if (game.kind === 'null') {
     const goal: Goal = { counted: decl, maximizer: decl.map((x) => !x), unit: 'tricks', lastTrickBonus: 0 };
@@ -372,4 +372,5 @@ function solveFromStart(game: GameType, declarer: Seat, hands: World['hands'], a
 }
 
 /** Expected score of an option for the declarer: lost games cost double. */
-export const expectedValue = (x: { win: number; value: number }): number => x.win * x.value - (1 - x.win) * 2 * x.value;
+export const expectedValue = (x: { win: number; value: number }): number =>
+  x.win * x.value - (1 - x.win) * LOST_FACTOR * x.value;

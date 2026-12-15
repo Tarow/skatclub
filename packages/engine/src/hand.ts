@@ -174,7 +174,7 @@ export interface HandState {
   endedAt: number | null;
 }
 
-const NO_ANN: Announcements = { hand: false, schneider: false, schwarz: false, ouvert: false };
+export const NO_ANN: Readonly<Announcements> = { hand: false, schneider: false, schwarz: false, ouvert: false };
 
 export function newHand(seed: number, config: HandConfig, at = Date.now()): HandState {
   return newHandFromDeal(deal(seed), config, at, seed);

@@ -187,5 +187,3 @@ export function createBotDriver(o: BotDriverOptions) {
     },
   };
 }
-
-export type BotDriver = ReturnType<typeof createBotDriver>;

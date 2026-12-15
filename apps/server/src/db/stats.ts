@@ -1,7 +1,7 @@
 import type { HandRole, MyStats, Stats } from '@skat/api';
 import { type GameKey, type ScoringModeId, MIN_SEATS, SCORING_MODE_IDS, SUITS } from '@skat/engine';
 import type { SQLInputValue } from 'node:sqlite';
-import { leftEarlySql } from './archive.ts';
+import { LAST_AT_SQL, PLAYED_ARCHIVED_SQL, leftEarlySql } from './archive.ts';
 import { type DB, TABLE_STATUS, lit, query } from './db.ts';
 import { nameSql } from './users.ts';
 
@@ -124,12 +124,8 @@ export function myStatsFor(db: DB, id: number, year: number, tz: number): MyStat
   // finished tables count in the year of their last game; the archive lists them the same way
   const tables = q<{ id: number; name: string; mode: ScoringModeId; lastAt: number; left: number }>(
     `SELECT * FROM (
-       SELECT t.id, t.name, t.scoring_mode AS mode, ${leftEarlySql('me')} AS left,
-              (SELECT MAX(h.ended_at) FROM hands h WHERE h.table_id = t.id) AS lastAt
-         FROM tables t JOIN table_members me ON me.table_id = t.id AND me.user_id = :id
-         WHERE t.status = :archived AND EXISTS (
-           SELECT 1 FROM hand_players hp JOIN hands h ON h.id = hp.hand_id
-           WHERE h.table_id = t.id AND hp.user_id = :id AND hp.seat IS NOT NULL))
+       SELECT t.id, t.name, t.scoring_mode AS mode, ${leftEarlySql('me')} AS left, ${LAST_AT_SQL} AS lastAt
+         ${PLAYED_ARCHIVED_SQL})
      WHERE lastAt >= :from AND lastAt < :to ORDER BY lastAt, id`,
   ).all();
   const totals = new Map<number, { userId: number; delta: number }[]>();

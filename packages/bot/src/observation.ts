@@ -1,82 +1,42 @@
 import {
   type Action,
-  type Announcements,
-  type Bidding,
   type Card,
   type GameType,
   type HandConfig,
   type HandState,
-  type Phase,
   type Seat,
+  type SeatView,
   type TrickRecord,
   BID_VALUES,
   SEATS,
   SUITS,
-  canKontra,
-  canRe,
-  legalMoves,
   nullValue,
-  toAct,
+  seatView,
 } from '@skat/engine';
 
-/** Everything one seat may know about a running hand. Bots decide from this only, never from `HandState`. */
-export interface Observation {
+/**
+ * Everything one seat may know about a running hand. Bots decide from this only, never from `HandState`.
+ * Beyond the seat's view it holds what a careful player remembers: the own Skat and discard, and every trick.
+ */
+export interface Observation extends SeatView {
   seat: Seat;
   config: HandConfig;
-  phase: Phase;
-  hand: Card[];
-  bidding: Bidding;
-  bidLog: { seat: Seat; action: Action }[];
-  declarer: Seat | null;
-  bid: number;
-  skatTaken: boolean | null;
   /** the Skat the declarer picked up, known to the declarer only */
   skat: Card[] | null;
   /** the declarer's discard, known to the declarer only */
   discarded: Card[] | null;
-  game: GameType | null;
-  announcements: Announcements;
-  kontra: Seat | null;
-  re: boolean;
   tricks: TrickRecord[];
-  trick: { seat: Seat; card: Card }[];
-  /** the declarer's remaining cards in an Ouvert game */
-  ouvert: Card[] | null;
-  handCounts: [number, number, number];
-  toAct: Seat | null;
-  legal: Card[];
-  canKontra: boolean;
-  canRe: boolean;
 }
 
 export function observe(s: HandState, seat: Seat): Observation {
   const isDeclarer = seat === s.declarer;
   return structuredClone({
+    ...seatView(s, seat),
     seat,
     config: s.config,
-    phase: s.phase,
-    hand: s.hands[seat],
-    bidding: s.bidding,
-    bidLog: s.log
-      .filter((l) => l.action.type === 'bid' || l.action.type === 'hold' || l.action.type === 'pass')
-      .map(({ seat, action }) => ({ seat, action })),
-    declarer: s.declarer,
-    bid: s.bid,
-    skatTaken: s.skatTaken,
     skat: isDeclarer && s.skatTaken ? s.initial.skat : null,
     discarded: isDeclarer ? s.discarded : null,
-    game: s.phase === 'playing' || s.phase === 'done' ? s.game : null,
-    announcements: s.announcements,
-    kontra: s.kontra,
-    re: s.re,
     tricks: s.tricks,
-    trick: s.trick,
-    ouvert: s.announcements.ouvert && s.phase === 'playing' && s.declarer !== null ? s.hands[s.declarer] : null,
-    handCounts: [s.hands[0].length, s.hands[1].length, s.hands[2].length],
-    toAct: toAct(s),
-    legal: legalMoves(s, seat),
-    canKontra: canKontra(s, seat),
-    canRe: canRe(s, seat),
   });
 }
 
@@ -90,7 +50,8 @@ export function playedBy(o: Observation, seat: Seat): Card[] {
 export const allPlayed = (o: Observation): Card[] =>
   [...o.tricks.flatMap((t) => t.cards), ...o.trick].map((c) => c.card);
 
-const DECLARABLE: GameType[] = [
+/** the games a declarer may announce */
+export const DECLARABLE: GameType[] = [
   { kind: 'grand' },
   ...SUITS.map((trump) => ({ kind: 'suit', trump }) as const),
   { kind: 'null' },

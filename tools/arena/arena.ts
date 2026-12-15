@@ -8,10 +8,11 @@ import {
   type HandConfig,
   type HandState,
   type Seat,
-  DEFAULT_VARIANTS,
+  DEFAULT_SETTINGS,
   SEATS,
   apply,
   gameKey,
+  handConfigFor,
   newHand,
   seegerFabian,
   toAct,
@@ -72,7 +73,7 @@ function merge(into: Tally, t: Tally) {
 }
 
 function config(o: Options): HandConfig {
-  return { ...DEFAULT_VARIANTS, kontra: o.kontra, ramsch: o.ramsch, jungfrau: true, durchmarsch: true, bock: 1 };
+  return handConfigFor({ ...DEFAULT_SETTINGS, kontra: o.kontra, ramsch: o.ramsch }, 1);
 }
 
 /** Plays one hand; `sides[seat]` says which level sits there. */

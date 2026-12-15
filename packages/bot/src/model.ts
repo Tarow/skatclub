@@ -1,4 +1,4 @@
-import { type Card, type GameType, fullDeck, rankOf, suitOf, sumPoints } from '@skat/engine';
+import { type Card, type GameKey, type GameType, fullDeck, gameKey, rankOf, suitOf, sumPoints } from '@skat/engine';
 
 /** Cards as bit indices 0..31 in `fullDeck()` order, sets of cards as 32-bit masks. */
 export const CARDS: readonly Card[] = fullDeck();
@@ -54,10 +54,10 @@ export interface Model {
   order: number[][];
 }
 
-const models = new Map<string, Model>();
+const models = new Map<GameKey, Model>();
 
 export function modelOf(game: GameType): Model {
-  const key = game.kind === 'suit' ? game.trump : game.kind;
+  const key = gameKey(game);
   let m = models.get(key);
   if (!m) models.set(key, (m = buildModel(game)));
   return m;

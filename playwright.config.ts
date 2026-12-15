@@ -12,9 +12,9 @@ const WEB_DIST = join(import.meta.dirname, 'apps/web/dist');
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
-  // each game test drives three browsers through a whole hand
+  // each game test drives three browsers through a whole hand, so locally one at a time to stay within RAM
   timeout: 120_000,
-  workers: process.env.CI ? 2 : 3,
+  workers: process.env.CI ? 2 : 1,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     locale: 'de-DE',
@@ -25,10 +25,9 @@ export default defineConfig({
   },
   projects: [
     {
-      // the built app on a fresh database, as the Docker image runs it; its tests share users, so they run in order
+      // the built app on a fresh database, as the Docker image runs it
       name: 'smoke',
       testMatch: 'smoke.spec.ts',
-      fullyParallel: false,
       use: { baseURL: `http://127.0.0.1:${SMOKE_PORT}` },
     },
     {

@@ -222,8 +222,6 @@
   "kontra_say_label": "Say Kontra",
   "card_playable": "{card}, playable",
   "card_not_playable": "{card}, not playable",
-  "live_kontra": "{name} says Kontra",
-  "live_trick": "Trick to {name}",
   "rb_jungfrau": "Jungfrau {name}",
   "rb_overbid_row": "Overbid · bid {bid}",
   "center_bid": "bid",

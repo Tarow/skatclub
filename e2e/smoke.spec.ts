@@ -43,13 +43,14 @@ test('three players register, meet at a table and pass a hand in', async ({ brow
   }).toPass({ timeout: 15_000 });
 });
 
-test('the env admin signs in and sees the user list', async ({ page }) => {
+test('the env admin signs in and sees the user list', async ({ browser, page }) => {
+  await register(browser, 'dora');
   await page.goto('/');
   await page.getByLabel('Benutzername').fill('chef');
   await page.getByLabel('Passwort', { exact: true }).fill('e2e-admin-pass');
   await page.getByRole('button', { name: 'Anmelden' }).click();
   await page.goto('/#/admin');
-  await expect(page.getByRole('button', { name: /^anna @anna/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^dora @dora/ })).toBeVisible();
   await page.getByRole('button', { name: 'Dein Menü' }).click();
   await page.getByRole('menuitem', { name: 'Abmelden' }).click();
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();

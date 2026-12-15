@@ -222,8 +222,6 @@
   "kontra_say_label": "Kontra sagen",
   "card_playable": "{card}, spielbar",
   "card_not_playable": "{card}, nicht spielbar",
-  "live_kontra": "{name} sagt Kontra",
-  "live_trick": "Stich an {name}",
   "rb_jungfrau": "Jungfrau {name}",
   "rb_overbid_row": "Überreizt · gereizt {bid}",
   "center_bid": "gereizt",

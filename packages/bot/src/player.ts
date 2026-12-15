@@ -1,17 +1,28 @@
-import { type Action, type Card, type GameType, BID_VALUES, FOREHAND, baseValue, nullValue, rng } from '@skat/engine';
+import {
+  type Action,
+  type Card,
+  type GameType,
+  BID_VALUES,
+  FOREHAND,
+  LOST_FACTOR,
+  NO_ANN,
+  baseValue,
+  gameKey,
+  nullValue,
+  rng,
+} from '@skat/engine';
 import {
   type GameOption,
   type SearchOptions,
-  NO_ANN,
   biddingOptions,
   cardScores,
   declareOptions,
   declarerWinChance,
   expectedValue,
 } from './evaluate.ts';
-import { DECLARABLE, discards, gameValue, heuristicBidLimit, heuristicCard, winChance } from './heuristics.ts';
+import { discards, gameValue, heuristicBidLimit, heuristicCard, winChance } from './heuristics.ts';
 import { type LevelConfig, type LevelId, LEVELS } from './levels.ts';
-import { type Observation, legalActions, nextBid, playedBy } from './observation.ts';
+import { DECLARABLE, type Observation, legalActions, nextBid, playedBy } from './observation.ts';
 
 /** games worth a closer look, by rules of thumb */
 const SHORTLIST = 3;
@@ -127,7 +138,7 @@ export class Bot {
       if (x.value >= o.bid) return expectedValue(x);
       // overbid: lost at the next multiple of the base value that reaches the bid
       const base = baseValue(x.game) || 1;
-      return -2 * Math.ceil(o.bid / base) * base;
+      return -LOST_FACTOR * Math.ceil(o.bid / base) * base;
     };
     const best = scored.reduce((a, b) => (evOf(b) > evOf(a) ? b : a));
     return { type: 'declare', game: best.game, discard: best.discard };
@@ -137,7 +148,7 @@ export class Bot {
     const forehand = o.seat === FOREHAND;
     if (this.level.gameWorlds && !this.options) this.bidLimit(o);
     if (this.options) {
-      const hand = this.options.filter((x) => x.hand && allowed.some((g) => sameGame(g, x.game)));
+      const hand = this.options.filter((x) => x.hand && allowed.some((g) => gameKey(g) === gameKey(x.game)));
       if (hand.length) return hand;
     }
     return allowed.map((game) => ({
@@ -177,13 +188,12 @@ export class Bot {
     const scores = cardScores(o, this.search('play'));
     if (!scores) return heuristicCard(o);
     const t = this.level.temperature;
+    const top = Math.max(...scores.values());
     if (t > 0) {
-      const top = Math.max(...scores.values());
       const weights = [...scores].map(([c, v]) => [c, Math.exp((v - top) / t)] as const);
       let x = this.random() * weights.reduce((n, [, w]) => n + w, 0);
       for (const [c, w] of weights) if ((x -= w) < 0) return c;
     }
-    const top = Math.max(...scores.values());
     const best = [...scores].filter(([, v]) => v >= top - 1e-9).map(([c]) => c);
     const preferred = heuristicCard(o);
     return best.includes(preferred) ? preferred : best[0]!;
@@ -225,9 +235,6 @@ function dealt(o: Observation): Card[] {
   const skat = o.skat ?? [];
   return [...o.hand, ...playedBy(o, o.seat), ...(o.discarded ?? [])].filter((c) => !skat.includes(c));
 }
-
-const sameGame = (a: GameType, b: GameType) =>
-  a.kind === b.kind && (a.kind !== 'suit' || (b.kind === 'suit' && a.trump === b.trump));
 
 /** the game variants worth simulating for a pre-skat hand; Hand games only when they look close */
 function shortlist(cards: readonly Card[], forehand: boolean): { game: GameType; hand: boolean }[] {

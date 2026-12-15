@@ -267,16 +267,18 @@ export function createGameHub(app: App, o: GameHubOptions) {
     );
   });
 
+  /** closes the sockets of the matching users, e.g. after a sign-out or password change */
+  const disconnect = (match: (user: User) => boolean) => {
+    for (const c of conns) if (match(c.user)) c.socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+  };
+
   return {
     adopt,
     refresh,
-    /** closes the sockets of the matching users, e.g. after a sign-out or password change */
-    disconnect(match: (user: User) => boolean) {
-      for (const c of conns) if (match(c.user)) c.socket.close(WS_CLOSE.unauthorized, 'unauthorized');
-    },
+    disconnect,
     /** a retired guest: closes its sockets and gives up its seats */
     retire(userId: number) {
-      for (const c of conns) if (c.user.id === userId) c.socket.close(WS_CLOSE.unauthorized, 'unauthorized');
+      disconnect((u) => u.id === userId);
       for (const t of [...manager.tables.values()])
         if (t.isMember(userId)) {
           // no new deal includes them, also while their seat is still needed
