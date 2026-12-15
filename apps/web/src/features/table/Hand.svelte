@@ -129,7 +129,6 @@
       in:fly={{ y: 60, duration: motion(420), delay: motion(Math.min(i, 11) * 45), easing: cubicOut, opacity: 0 }}>
       <PlayingCard
         card={c}
-        playable={hints && !choosing && playing && h.legal.includes(c) && selected !== c}
         selected={choosing ? discard.includes(c) : selected === c}
         off={hints && playing && !h.legal.includes(c)}
         picking={slide?.at === c && slide.at !== slide.start}

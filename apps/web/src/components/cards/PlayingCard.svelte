@@ -11,7 +11,6 @@
   let {
     card = null,
     size = 'md',
-    playable = false,
     selected = false,
     off = false,
     picking = false,
@@ -22,7 +21,6 @@
   }: {
     card?: Card | null;
     size?: Size;
-    playable?: boolean;
     selected?: boolean;
     /** blocked: not playable right now, but the index stays readable */
     off?: boolean;
@@ -106,13 +104,11 @@
   const label = $derived(rank ? deck.ranks[rank].label : '');
   const court = $derived<CourtRank | null>(rank === 'J' || rank === 'Q' || rank === 'K' ? rank : null);
   const name = $derived(card ? cardName(card, deck) : m.card_face_down());
-  // Karo/Schellen tabs are light enough to need ink text
-  const tabInk = $derived(suit === 'D' && deck.id === 'french');
 </script>
 
 {#snippet index(flip: boolean)}
   <span class="index" class:flip>
-    <span class="tab" class:ink={tabInk} class:ten={rank === '10'}>{label}</span>
+    <span class="tab" class:ten={rank === '10'}>{label}</span>
     <span class="idx-suit"><SuitIcon suit={suit!} deck={deck.id} size="100%" cut="var(--card-face)" /></span>
   </span>
 {/snippet}
@@ -151,7 +147,6 @@
     type="button"
     role="option"
     class="card face {size}"
-    class:playable
     class:selected
     class:off
     class:picking
@@ -257,9 +252,6 @@
     font-size: 22cqw;
     letter-spacing: -0.07em;
   }
-  .tab.ink {
-    color: var(--card-ink);
-  }
   .idx-suit {
     display: block;
     width: 19cqw;
@@ -312,10 +304,6 @@
   button.face {
     cursor: pointer;
   }
-  /* ringed cards drop the hard base shadow, or it paints over the bottom of the ring */
-  .playable .surface {
-    box-shadow: 0 0 0 max(2px, 2.5cqw) var(--you);
-  }
   /* selected: lifted above its neighbours, --you ring inside an outline in the container's focus colour */
   .selected {
     z-index: 3;
@@ -356,8 +344,5 @@
   button.face:focus-visible .surface {
     outline: 3px solid var(--card-focus, var(--ink));
     outline-offset: 4px;
-  }
-  button.face.playable:focus-visible:not(.selected) .surface {
-    box-shadow: 0 0 0 max(2px, 3.5cqw) var(--you);
   }
 </style>

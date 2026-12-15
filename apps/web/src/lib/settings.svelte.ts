@@ -13,7 +13,7 @@ interface Stored {
   /** on: double-tap plays a card; off: a tap selects and the button plays */
   doubleTap: boolean;
   turnSound: boolean;
-  /** on: playable cards are lifted and the others dimmed */
+  /** on: unplayable cards are dimmed */
   highlightPlayable: boolean;
   /** left: highest card on the left; right: the sorted hand mirrored */
   highCard: HighCard;

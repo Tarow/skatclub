@@ -18,10 +18,10 @@
   const t = $derived(model.t);
   // every finished hand, also a passed one, has its row on the score sheet
   const row = $derived(t.scores.at(-1)!);
-  // mirrors the server's rotation: the next active member after this dealer, in seat order
+  // who sits out next: the next dealer, only at a table of four or more; mirrors the server's rotation
   const next = $derived.by(() => {
     const active = t.members.flatMap((x, i) => (x.active ? [i] : []));
-    if (active.length < PLAYERS) return null;
+    if (active.length <= PLAYERS) return null;
     const prev = t.members.findIndex((x) => x.userId === t.dealer);
     return t.members[active[nextDealer(active, prev < 0 ? null : prev)]!]!.userId;
   });
@@ -229,10 +229,11 @@
       grid-row: 2 / -1;
       gap: 20px;
       width: 100%;
-      max-width: 760px;
+      max-width: 768px;
       min-height: 0;
       justify-self: center;
-      padding: 8px 0 0;
+      /* side padding keeps the loss rings of the outer standings inside the scroll area */
+      padding: 8px 4px 0;
       overflow: auto;
     }
     .nav {
